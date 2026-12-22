@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+package ballast.gateway.v1;
+
+import "ballast/device/v1/device.proto";
+import "ballast/dispatch/v1/dispatch.proto";
+
+option csharp_namespace = "Ballast.Contracts.Gateway.V1";
+option go_package = "github.com/vpetreski/ballast/contracts/gen/go/ballast/gateway/v1;gatewayv1";
+option java_multiple_files = true;
+option java_package = "io.vanja.ballast.contracts.gateway.v1";
+
+// One stream per concentrator (about 100 homes) over mutual TLS. Orders and evidence are signed end to end, so neither
+// the concentrator nor the gateway is trusted with money or control.
+service DeviceGatewayService {
+  rpc Connect(stream ConnectRequest) returns (stream ConnectResponse);
+}
+
+message ConnectRequest {
+  oneof frame {
+    Hello hello = 1;
+    ballast.device.v1.Reading reading = 2;
+    ballast.device.v1.DeviceState state = 3;
+    ballast.device.v1.Evidence evidence = 4;
+    ballast.device.v1.MeterReading meter = 5;
+    ballast.device.v1.CommandAck ack = 6;
+  }
+}
+
+message Hello {
+  string concentrator_id = 1;
+  repeated string device_ids = 2;
+}
+
+message ConnectResponse {
+  oneof frame {
+    ballast.dispatch.v1.Command command = 1;
+    // Kafka has it. The device may now forget it.
+    Durable durable = 2;
+    // The gateway is shedding live readings: send fewer.
+    SlowDown slow_down = 3;
+  }
+}
+
+message Durable {
+  repeated string message_ids = 1;
+}
+
+message SlowDown {
+  int32 min_interval_ms = 1;
+}

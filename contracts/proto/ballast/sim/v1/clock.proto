@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package ballast.sim.v1;
+
+import "ballast/common/v1/meta.proto";
+import "google/protobuf/timestamp.proto";
+
+option csharp_namespace = "Ballast.Contracts.Sim.V1";
+option go_package = "github.com/vpetreski/ballast/contracts/gen/go/ballast/sim/v1;simv1";
+option java_multiple_files = true;
+option java_package = "io.vanja.ballast.contracts.sim.v1";
+
+// Topic sim.clock.v1, compacted, key "clock". scenario = anchor_scenario + (wall - anchor_wall) * speed.
+message ClockAnchor {
+  ballast.common.v1.Meta meta = 1;
+  google.protobuf.Timestamp anchor_wall = 2;
+  int64 anchor_scenario_us = 3;
+  // Scenario seconds per wall second, in thousandths: 1000 is real time.
+  int64 speed_milli = 4;
+  // Grows by one with every new anchor. A consumer ignores an older revision.
+  int64 revision = 5;
+}

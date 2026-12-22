@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+package ballast.common.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option csharp_namespace = "Ballast.Contracts.Common.V1";
+option go_package = "github.com/vpetreski/ballast/contracts/gen/go/ballast/common/v1;commonv1";
+option java_multiple_files = true;
+option java_package = "io.vanja.ballast.contracts.common.v1";
+
+// Units, everywhere: frequency in microhertz, power in watts, energy in joules, money in millionths of a currency unit,
+// scenario time in microseconds. Integers only: no float crosses a service boundary.
+
+// Meta is the first field of every message on every topic.
+message Meta {
+  // Unique per message. A producer that retries sends the same id.
+  string message_id = 1;
+  // When it happened, in scenario time. Business rules use this and only this.
+  int64 event_time_us = 2;
+  // When the producer wrote it, wall clock. For operations, never for business rules.
+  google.protobuf.Timestamp produced_at = 3;
+  // The service that wrote it, for example "dispatch".
+  string producer = 4;
+}

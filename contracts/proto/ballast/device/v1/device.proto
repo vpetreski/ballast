@@ -1,0 +1,100 @@
+syntax = "proto3";
+
+package ballast.device.v1;
+
+import "ballast/common/v1/meta.proto";
+
+option csharp_namespace = "Ballast.Contracts.Device.V1";
+option go_package = "github.com/vpetreski/ballast/contracts/gen/go/ballast/device/v1;devicev1";
+option java_multiple_files = true;
+option java_package = "io.vanja.ballast.contracts.device.v1";
+
+enum DeviceHealth {
+  DEVICE_HEALTH_UNSPECIFIED = 0;
+  DEVICE_HEALTH_OK = 1;
+  DEVICE_HEALTH_DEGRADED = 2;
+  DEVICE_HEALTH_FAULT = 3;
+}
+
+// Topic device.state.v1, compacted, key device_id. What a home battery could give right now.
+message DeviceState {
+  ballast.common.v1.Meta meta = 1;
+  string device_id = 2;
+  string district_id = 3;
+  int32 rated_power_w = 4;
+  int64 capacity_j = 5;
+  int64 stored_j = 6;
+  // What the household keeps for itself. Reserve is sold only above this.
+  int64 household_floor_j = 7;
+  DeviceHealth health = 8;
+  // The newest order the device accepted.
+  int64 armed_epoch = 9;
+  int64 armed_version = 10;
+}
+
+// Topic telemetry.readings.v1, key device_id. LIVE PATH: lossy by design, the newest wins, never used for money.
+message Reading {
+  ballast.common.v1.Meta meta = 1;
+  string device_id = 2;
+  string district_id = 3;
+  // Per device, strictly increasing across reboots.
+  int64 sequence = 4;
+  int64 frequency_uhz = 5;
+  // Positive exports to the grid.
+  int32 power_w = 6;
+  int64 stored_j = 7;
+}
+
+message EvidenceSample {
+  int64 at_us = 1;
+  int64 frequency_uhz = 2;
+  int32 power_w = 3;
+}
+
+// Topic device.evidence.v1, key device_id. EVIDENCE PATH: the device keeps it until the gateway confirms that Kafka did.
+// Settlement reads this and never the live path.
+message Evidence {
+  ballast.common.v1.Meta meta = 1;
+  string device_id = 2;
+  string district_id = 3;
+  string award_id = 4;
+  // The order the device was holding when it acted.
+  int64 epoch = 5;
+  int64 version = 6;
+  int64 from_us = 7;
+  int64 to_us = 8;
+  int64 delivered_j = 9;
+  repeated EvidenceSample samples = 10;
+  // Ed25519 by the device key over the serialized message with this field empty.
+  bytes signature = 11;
+}
+
+// Topic meter.readings.v1, key device_id. An independent meter in the same home with its own key: how a lie gets a name.
+message MeterReading {
+  ballast.common.v1.Meta meta = 1;
+  string device_id = 2;
+  string meter_id = 3;
+  int64 from_us = 4;
+  int64 to_us = 5;
+  int64 exported_j = 6;
+  bytes signature = 7;
+}
+
+enum AckOutcome {
+  ACK_OUTCOME_UNSPECIFIED = 0;
+  ACK_OUTCOME_ACCEPTED = 1;
+  ACK_OUTCOME_REJECTED_STALE = 2;
+  ACK_OUTCOME_REJECTED_EXPIRED = 3;
+  ACK_OUTCOME_REJECTED_SIGNATURE = 4;
+  ACK_OUTCOME_REJECTED_CAPACITY = 5;
+}
+
+// Topic device.acks.v1, key device_id. Resent by the device until durably accepted.
+message CommandAck {
+  ballast.common.v1.Meta meta = 1;
+  string device_id = 2;
+  string award_id = 3;
+  int64 epoch = 4;
+  int64 version = 5;
+  AckOutcome outcome = 6;
+}

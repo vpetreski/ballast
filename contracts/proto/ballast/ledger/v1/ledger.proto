@@ -1,0 +1,37 @@
+syntax = "proto3";
+
+package ballast.ledger.v1;
+
+import "ballast/common/v1/meta.proto";
+
+option csharp_namespace = "Ballast.Contracts.Ledger.V1";
+option go_package = "github.com/vpetreski/ballast/contracts/gen/go/ballast/ledger/v1;ledgerv1";
+option java_multiple_files = true;
+option java_package = "io.vanja.ballast.contracts.ledger.v1";
+
+enum PostingKind {
+  POSTING_KIND_UNSPECIFIED = 0;
+  POSTING_KIND_AVAILABILITY = 1;
+  POSTING_KIND_UTILISATION = 2;
+  POSTING_KIND_PENALTY = 3;
+  POSTING_KIND_FEE = 4;
+  POSTING_KIND_REVERSAL = 5;
+}
+
+// Topic ledger.postings.v1, key account_id/posting_id. One side of a balanced journal entry.
+message Posting {
+  ballast.common.v1.Meta meta = 1;
+  string posting_id = 2;
+  string entry_id = 3;
+  // "operator", "platform" or "member:<device_id>".
+  string account_id = 4;
+  PostingKind kind = 5;
+  // Millionths of a currency unit. Positive credits the account, negative debits it. An entry sums to zero.
+  int64 amount_micros = 6;
+  string currency = 7;
+  string award_id = 8;
+  // Empty for availability.
+  string event_id = 9;
+  // Set on a reversal: the entry it cancels.
+  string reverses_entry_id = 10;
+}

@@ -1,0 +1,81 @@
+syntax = "proto3";
+
+package ballast.dispatch.v1;
+
+import "ballast/common/v1/meta.proto";
+
+option csharp_namespace = "Ballast.Contracts.Dispatch.V1";
+option go_package = "github.com/vpetreski/ballast/contracts/gen/go/ballast/dispatch/v1;dispatchv1";
+option java_multiple_files = true;
+option java_package = "io.vanja.ballast.contracts.dispatch.v1";
+
+enum CommandKind {
+  COMMAND_KIND_UNSPECIFIED = 0;
+  COMMAND_KIND_ARM = 1;
+  COMMAND_KIND_RELEASE = 2;
+}
+
+// The response a device owes. Output is integer watts, see conformance/vectors/droop.json.
+message DroopCurve {
+  int64 nominal_uhz = 1;
+  // No response inside this distance from nominal.
+  int64 deadband_uhz = 2;
+  // Full response at and beyond this distance from nominal.
+  int64 full_at_uhz = 3;
+  int32 power_limit_w = 4;
+}
+
+// Topic dispatch.commands.v1, key device_id. A device obeys the highest (epoch, version) it has ever accepted.
+message Command {
+  ballast.common.v1.Meta meta = 1;
+  string device_id = 2;
+  string award_id = 3;
+  CommandKind kind = 4;
+  // Leadership term: grows with every new dispatch leader.
+  int64 epoch = 5;
+  // Order of commands to this device inside one epoch.
+  int64 version = 6;
+  int64 valid_from_us = 7;
+  int64 until_us = 8;
+  DroopCurve curve = 9;
+  // Ed25519 by dispatch over the serialized message with this field empty.
+  bytes signature = 10;
+}
+
+enum DeliveryVerdict {
+  DELIVERY_VERDICT_UNSPECIFIED = 0;
+  DELIVERY_VERDICT_DELIVERED = 1;
+  DELIVERY_VERDICT_SHORT = 2;
+  DELIVERY_VERDICT_ABSENT = 3;
+  // Evidence and meter disagree beyond tolerance.
+  DELIVERY_VERDICT_DISPUTED = 4;
+}
+
+// Topic delivery.verified.v1, key device_id. Exactly one per device and event.
+message DeliveryVerified {
+  ballast.common.v1.Meta meta = 1;
+  string event_id = 2;
+  string award_id = 3;
+  string device_id = 4;
+  string district_id = 5;
+  int64 from_us = 6;
+  int64 to_us = 7;
+  // What the curve it was armed with asked for, at the frequency it measured.
+  int64 owed_j = 8;
+  int64 evidence_j = 9;
+  int64 metered_j = 10;
+  // The energy that is paid.
+  int64 accepted_j = 11;
+  DeliveryVerdict verdict = 12;
+}
+
+// Topic delivery.manifest.v1, key event_id. Lets a consumer prove that it saw every delivery of an event.
+message DeliveryManifest {
+  ballast.common.v1.Meta meta = 1;
+  string event_id = 2;
+  string award_id = 3;
+  int32 deliveries = 4;
+  int64 accepted_j = 5;
+  // SHA-256, lowercase hex, over the sorted lines "device_id:accepted_j", each ended by a newline.
+  string deliveries_sha256 = 6;
+}

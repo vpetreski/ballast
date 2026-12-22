@@ -1,0 +1,53 @@
+syntax = "proto3";
+
+package ballast.copilot.v1;
+
+import "ballast/common/v1/meta.proto";
+
+option csharp_namespace = "Ballast.Contracts.Copilot.V1";
+option go_package = "github.com/vpetreski/ballast/contracts/gen/go/ballast/copilot/v1;copilotv1";
+option java_multiple_files = true;
+option java_package = "io.vanja.ballast.contracts.copilot.v1";
+
+message Citation {
+  // A pulse telemetry query and the hash of its result: the same query must give the same hash.
+  string query_id = 1;
+  string result_sha256 = 2;
+}
+
+message Claim {
+  string text = 1;
+  repeated Citation citations = 2;
+}
+
+// Topic copilot.proposals.v1, key proposal_id. The copilot proposes. It holds no credential that can act.
+message Proposal {
+  ballast.common.v1.Meta meta = 1;
+  string proposal_id = 2;
+  string event_id = 3;
+  repeated Claim findings = 4;
+  ParameterChange change = 5;
+  Claim rationale = 6;
+}
+
+// The only thing a proposal may ask for: a bounded change to the next award's curve.
+message ParameterChange {
+  int64 deadband_uhz = 1;
+  int64 full_at_uhz = 2;
+}
+
+enum DecisionOutcome {
+  DECISION_OUTCOME_UNSPECIFIED = 0;
+  DECISION_OUTCOME_APPROVED = 1;
+  DECISION_OUTCOME_REJECTED = 2;
+}
+
+// Topic operator.decisions.v1, key proposal_id. Written only for a signed-in person.
+message OperatorDecision {
+  ballast.common.v1.Meta meta = 1;
+  string proposal_id = 2;
+  DecisionOutcome outcome = 3;
+  string operator_id = 4;
+  string reason = 5;
+  ParameterChange change = 6;
+}

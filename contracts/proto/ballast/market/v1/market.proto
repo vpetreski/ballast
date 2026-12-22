@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package ballast.market.v1;
+
+import "ballast/common/v1/meta.proto";
+
+option csharp_namespace = "Ballast.Contracts.Market.V1";
+option go_package = "github.com/vpetreski/ballast/contracts/gen/go/ballast/market/v1;marketv1";
+option java_multiple_files = true;
+option java_package = "io.vanja.ballast.contracts.market.v1";
+
+// Topic forecast.availability.v1, key "fleet" or a district id.
+message AvailabilityForecast {
+  ballast.common.v1.Meta meta = 1;
+  // "fleet", or a district for display. District quantiles do not add up to the fleet's; only the fleet's is bid.
+  string scope = 2;
+  int64 period_start_us = 3;
+  int64 period_end_us = 4;
+  repeated PowerQuantile quantiles = 5;
+  string model_version = 6;
+}
+
+message PowerQuantile {
+  // Probability in thousandths: 100 is P10.
+  int32 probability_milli = 1;
+  int64 power_w = 2;
+}
+
+// Topic market.awards.v1, key award_id. What the operator bought from us, fixed at gate closure.
+message Award {
+  ballast.common.v1.Meta meta = 1;
+  string award_id = 2;
+  int64 period_start_us = 3;
+  int64 period_end_us = 4;
+  int64 awarded_w = 5;
+  // Paid for standing ready: millionths of a currency unit per megawatt and hour.
+  int64 availability_price_micros_per_mw_h = 6;
+  // Paid for energy delivered: millionths per megawatt hour.
+  int64 utilisation_price_micros_per_mwh = 7;
+  string currency = 8;
+}

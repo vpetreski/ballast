@@ -1,0 +1,8 @@
+version: v2
+modules:
+  - path: proto
+lint:
+  use: [STANDARD, COMMENTS]
+  except: [COMMENT_ENUM, COMMENT_ENUM_VALUE, COMMENT_FIELD, COMMENT_MESSAGE, COMMENT_ONEOF, COMMENT_RPC]
+breaking:
+  use: [FILE]
