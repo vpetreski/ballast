@@ -35,7 +35,8 @@ flowchart LR
 | `Leader.kt`, `Main.kt` | one step after another; any failure throws the leader away and starts from the database |
 
 **Arming.** Eligible homes are healthy and can give full power for 15 minutes without touching the household's floor. They get
-equal shares. An order that nobody answers is repeated after 5 and 15 seconds and given up after 35. A home that refuses, falls
+equal shares. An order that nobody answers is repeated after 5 and 15 seconds and given up after 35, but only when every
+acknowledgement in Kafka has been read: otherwise the slow one may be dispatch itself. A home that refuses, falls
 silent or reports a fault is ordered back to what it last confirmed, and its share moves to the homes with the most room.
 
 **Commitment.** An order whose fate is unknown counts as accepted. Everything that may be out there, added up, never passes a
@@ -43,7 +44,8 @@ ceiling fixed in the snapshot: the award plus 5 %, or the capacity of the snapsh
 share move at once. When a whole district falls silent, the 5 % is used up quickly, and further shares move only when an old
 order is known to be dead: released, answered or expired. So homes that come back can never add up to a second award.
 
-**Verdicts.** What a home owed is its own curve at the frequencies it recorded, straight lines between samples.
+**Verdicts.** What a home owed is its own curve at the frequencies it recorded. Samples come at irregular moments, so this
+integrates over time, with trapezoids between samples; the number of samples does not matter.
 
 | Verdict | When | Paid |
 |---|---|---|
@@ -52,9 +54,9 @@ order is known to be dead: released, answered or expired. So homes that come bac
 | `DELIVERED` | they agree on enough | what was proven, at most 5 % above what was owed |
 | `ABSENT` | evidence or meter is still missing 15 minutes (scenario time) after the event closed | nothing |
 
-No tolerance is smaller than half a second at the home's full power, since evidence has one sample a second. A home that never
-confirmed an order and sent no evidence owed nothing and gets no verdict. A verdict is final: what comes later goes to
-`set_aside`, with the reason.
+The 15 minutes are well above the 30 seconds of calm after which a home closes its evidence. No tolerance is smaller than half a
+second at the home's full power, since evidence may have only one sample a second. A home that never confirmed an order and sent
+no evidence owed nothing and gets no verdict. A verdict is final: what comes later goes to `set_aside`, with the reason.
 
 **The curve.** An approved change from the operator shapes the next award that is planned, once; the one after it has the
 standard curve again. Outside 10 to 50 mHz of deadband and 200 to 800 mHz to full power it is refused, whoever approved it.
@@ -80,14 +82,26 @@ What this does not give:
   restored from an old backup, epochs would repeat and homes would refuse the new orders until the epoch passes the old one.
 - **It protects against confusion, not theft.** Both instances sign with the same key. Whoever has the key can sign any epoch.
 
-`spec/Dispatch.tla` checks the protocol: homes, a network that loses, repeats and reorders, and leaders that crash or freeze.
-TLC also has to refute two broken versions of it. One result surprised us: behind the database fence, the epoch inside the
-order is redundant. The version alone is already safe, because every version comes from the same fenced rows. And the epoch at
-the home cannot replace the fence, since a home that has heard nothing from the new leader has nothing to compare with. We
-keep both; the epoch still protects homes if a version counter is ever wrong.
+`spec/Dispatch.tla` checks the protocol: homes, a network that loses, repeats and reorders, and leaders that crash or freeze. It
+is exhaustive for three homes, two instances and one change of leader, not for larger islands. TLC also has to refute two broken
+versions of it. One result surprised us: behind the database fence, the epoch inside the order is redundant. The version alone
+is already safe, because every version comes from the same fenced rows. And the epoch at the home cannot replace the fence,
+since a home that has heard nothing from the new leader has nothing to compare with. We keep both; the epoch still protects
+homes if a version counter is ever wrong.
 
     $ spec/check.sh
-@@SPEC@@
+    ok  Safety: the design holds
+        291,506 distinct states, 04s
+    ok  Liveness: every award is armed or released
+        40,189 distinct states, 02s
+    ok  NoFence: without the fence in the database, the homes together hold more than the ceiling
+        345,157 distinct states, 05s
+    ok  NoEpochAnywhere: without any epoch, a home obeys the old leader over the new one
+        1,395 distinct states, 00s
+    ok  NoEpochAtHome: behind the fence, the version alone already protects a home
+        291,506 distinct states, 04s
+
+(Shortened. The counts of the two refuted variants change from run to run, because TLC stops at the first violation.)
 
 The Kotlin saga is tied to that model twice (`SagaTest.kt`). TLC exports 300 random paths (`spec/check.sh traces`); the saga
 takes the same steps and must have the same books after each. That covers the saga's transitions, not the SQL around it. In the
@@ -103,7 +117,13 @@ Everything, with real Kafka and PostgreSQL in containers (needs Docker and Java 
 silent, refuse, break, lie, deliver too little and go offline. At the end every order in the database has reached Kafka, every
 home at work has exactly one verdict, and the manifest matches. Its second test arms and settles 10,000 homes:
 
-@@SCALE@@
+    $ ./gradlew test --tests '*StoryTest' && grep -h 'ten thousand homes,' build/test-results/test/*StoryTest.xml
+    ten thousand homes, first state sent to last state stored: 2031 ms
+    ten thousand homes, award to every home ordered: 7370 ms
+    ten thousand homes, last order to award armed: 148 ms
+    ten thousand homes, evidence of a minute to the manifest: 12965 ms
+
+One run on a laptop that was doing other work. It says that the size is no problem, not how fast the service can be.
 
 In the platform: `./ballast up`, then `curl localhost:7430/v1/awards/award-1`.
 

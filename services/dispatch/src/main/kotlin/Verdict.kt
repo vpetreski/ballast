@@ -14,7 +14,7 @@ data class Judgement(
 private const val DELIVERY_PERCENT = 5
 private const val AGREEMENT_PERCENT = 2
 
-/** Never less than half a second at full power: with one sample a second, nobody can know better than that. */
+/** Never less than half a second at full power: evidence may have only one sample a second, and nobody can know better than that. */
 private fun allowanceJ(
     joules: Long,
     percent: Int,
