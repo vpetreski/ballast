@@ -1,0 +1,10 @@
+services:
+  control-room:
+    build: { context: ., dockerfile: services/control-room/Dockerfile }
+    restart: on-failure:5
+    ports: ["127.0.0.1:${BALLAST_PORTS:-74}00:7400"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
