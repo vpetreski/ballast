@@ -536,7 +536,8 @@ namespace Ballast.Contracts.Copilot.V1 {
 
   /**
    * <summary>
-   *  Topic copilot.proposals.v1, key proposal_id. The copilot proposes. It holds no credential that can act.
+   *  Topic copilot.proposals.v1, key proposal_id. The copilot proposes, and a person decides. The process that talks to a
+   *  model holds no password.
    * </summary>
    */
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
