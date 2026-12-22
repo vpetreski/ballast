@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Tests this module alone, in containers. Usage: services/gateway/check [unit | integration [TEST] | load [TEST] | lint | fuzz]
+# Without an argument: lint, unit and integration. BALLAST_PROJECT and BALLAST_PORTS choose the stack, as for ./ballast.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+
+readonly PROJECT=${BALLAST_PROJECT:-ballast}
+readonly GO=(-v "$PWD:/src" -v ballast-gateway-mod:/go/pkg/mod -v ballast-gateway-build:/root/.cache -w /src/services/gateway)
+readonly IMAGE=golang:1.27.5-trixie LINT=golangci/golangci-lint:v2.16.0
+
+platform() { # Kafka with its topics, and the keys of 10,000 homes
+  local name
+  for name in POSTGRES PULSE_DB DISPATCH_DB MARKET_DB LEDGER_DB MEMBERS_DB COPILOT_DB; do
+    export "${name}_PASSWORD=not-used-here" # compose wants them even for services that do not start
+  done
+  export BALLAST_HOMES=10000
+  local compose=(docker compose --project-directory . -f compose.yaml)
+  "${compose[@]}" up --build --detach --quiet-pull --quiet-build topics identity 2>/dev/null
+  "${compose[@]}" wait topics identity >/dev/null
+}
+
+against_kafka() {
+  platform
+  docker run --rm --network "${PROJECT}_default" "${GO[@]}" \
+    -v "${PROJECT}_keys-public:/keys/public:ro" -v "${PROJECT}_keys-gateway:/keys/gateway:ro" \
+    -v "${PROJECT}_keys-edge:/keys/edge:ro" -v "${PROJECT}_keys-dispatch:/keys/dispatch:ro" \
+    -v /var/run/docker.sock:/var/run/docker.sock -e KAFKA_CONTAINER="${PROJECT}-kafka-1" \
+    "$IMAGE" go test -tags integration -count 1 -timeout 9m -v "$@" .
+}
+
+lint() { docker run --rm "${GO[@]}" "$LINT" golangci-lint run; }
+unit() { docker run --rm "${GO[@]}" "$IMAGE" go test -race -count 1 .; }
+integration() { against_kafka -race -run "${1:-TestStack}"; }
+load() { against_kafka -run "${1:-TestLoad}"; }
+fuzz() { docker run --rm "${GO[@]}" "$IMAGE" go test -run '^$' -fuzz FuzzFrames -fuzztime 60s -parallel 4 .; }
+
+case "${1:-all}" in
+  all) lint && unit && integration ;;
+  unit | integration | load | lint | fuzz) "$@" ;;
+  *) echo "usage: $0 [unit | integration [TEST] | load [TEST] | lint | fuzz]" >&2; exit 2 ;;
+esac
