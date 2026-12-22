@@ -39,7 +39,7 @@ const KNOBS = [
     max: LABELS_MW,
     step: 1,
     digits: 0,
-    help: `All ${scenario.homes.toLocaleString("en-US")} batteries together. The lost unit made ${scenario.lostMw}\u00a0MW.`,
+    help: `From ${scenario.homes.toLocaleString("en-US")} batteries. The lost unit made ${scenario.lostMw}\u00a0MW.`,
   },
 ] as const satisfies { key: keyof Settings; [more: string]: unknown }[];
 

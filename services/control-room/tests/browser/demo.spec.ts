@@ -1,4 +1,13 @@
-import { expect, island, moveTo, overflow, seriousFindings, test } from "./page.ts";
+import {
+  expect,
+  island,
+  landOutsideItsMap,
+  moveTo,
+  namesCutOff,
+  overflow,
+  seriousFindings,
+  test,
+} from "./page.ts";
 
 const MOMENT = /^Moment/;
 
@@ -136,7 +145,7 @@ test("everything works from the keyboard", async ({ page, demo, browserName }) =
   await page.keyboard.press("ArrowRight");
   await expect(page.locator(".clock")).toContainText("−0.48 s");
   await page.keyboard.press("End");
-  await expect(page.locator(".clock")).toContainText("+7.00 s");
+  await expect(page.locator(".clock")).toContainText("+9.00 s");
 });
 
 test("asked for less motion, it shows the result and does not play by itself", async ({ page, demo }) => {
@@ -179,6 +188,20 @@ test("it does not mention the article before the article exists", async ({ page,
   await expect(page.locator('a[href*="vanja.io"]')).toHaveCount(0);
 });
 
+test("the trace marks every cut once, also after it had no size", async ({ page, demo }) => {
+  await page.goto(demo.url);
+  // Three cuts on A and three on C, each drawn once in the faint and once in the full curves.
+  await expect(page.locator(".trace .notch")).toHaveCount(12);
+  const show = (display: string) =>
+    page.locator(".trace").evaluate(async (trace: HTMLElement, value) => {
+      trace.style.display = value;
+      await new Promise((done) => setTimeout(done, 300));
+    }, display);
+  await show("none");
+  await show("");
+  await expect(page.locator(".trace .notch")).toHaveCount(12);
+});
+
 for (const width of [320, 390, 1024, 1440, 2560]) {
   test(`at ${width} px: nothing serious from axe, nothing wider than the screen`, async ({ page, demo }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -187,5 +210,8 @@ for (const width of [320, 390, 1024, 1440, 2560]) {
     await expect(page.locator(".paper")).toHaveAttribute("data-exact", "true");
     expect(await seriousFindings(page)).toEqual([]);
     expect(await overflow(page)).toBe(0);
+    expect(await landOutsideItsMap(page)).toEqual([]);
+    await moveTo(page, MOMENT, 9);
+    expect(await namesCutOff(page)).toEqual([]);
   });
 }

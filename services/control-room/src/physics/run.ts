@@ -12,7 +12,8 @@ export interface Settings {
 
 /** Times in this page count from the trip: 0 is the moment the unit is lost. */
 export const START_S = -0.5;
-export const END_S = 7;
+/** The latest cut within the range of the controls comes 8.2 s after the trip, on a heavy island that falls slowly. */
+export const END_S = 9;
 
 /** The first `count` samples are `1 / perSecond` apart; the first was taken at `firstAt`. */
 export interface Run {

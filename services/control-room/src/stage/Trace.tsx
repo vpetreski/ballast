@@ -30,6 +30,8 @@ function line(run: Run, x: (at: number) => number, y: (hz: number) => number): s
   return `M${points.join("L")}`;
 }
 
+const SECONDS = Array.from({ length: END_S + 1 }, (_, at) => at);
+
 interface Props {
   player: Player;
   runs: Runs | null;
@@ -59,7 +61,7 @@ export function Trace({ player, runs, outcomes }: Props) {
       CASES.map((name) => ({
         name,
         path: line(runs[name], x, y),
-        cuts: cutsOf(runs[name]).map(({ at }) => ({ at: x(at), hz: y(momentAt(runs[name], at).hz) })),
+        cuts: cutsOf(runs[name]).map(({ at }) => ({ at, x: x(at), y: y(momentAt(runs[name], at).hz) + 5 })),
       })),
     [runs, x, y],
   );
@@ -89,7 +91,7 @@ export function Trace({ player, runs, outcomes }: Props) {
     <g key={name} className={`curve ${name}`}>
       <path d={path} />
       {cuts.map((cut) => (
-        <path key={cut.at} className="notch" d={`M${cut.at} ${cut.hz + 5}v9`} />
+        <path key={cut.at} className="notch" d={`M${cut.x} ${cut.y}v9`} />
       ))}
     </g>
   ));
@@ -108,18 +110,12 @@ export function Trace({ player, runs, outcomes }: Props) {
         {TICKS_HZ.map((hz) => (
           <g key={hz} className={hz === scenario.nominalHz ? "rule nominal" : "rule"}>
             <line x1="0" x2={width} y1={y(hz)} y2={y(hz)} />
-            <text x={width} y={y(hz) - 5} textAnchor="end">
-              {hz} Hz
-            </text>
           </g>
         ))}
         <g className="rule limit">
           <line x1="0" x2={width} y1={y(scenario.firstCutHz)} y2={y(scenario.firstCutHz)} />
-          <text x={width} y={y(scenario.firstCutHz) + 14} textAnchor="end">
-            {scenario.firstCutHz} Hz: relays start to cut
-          </text>
         </g>
-        {[0, 1, 2, 3, 4, 5, 6, 7].map((at) => (
+        {SECONDS.map((at) => (
           <g key={at} className="rule">
             <line className="second" x1={x(at)} x2={x(at)} y1={height} y2={height + 5} />
             <text x={x(at)} y={height + 17} textAnchor={at === END_S ? "end" : "middle"}>
@@ -132,6 +128,17 @@ export function Trace({ player, runs, outcomes }: Props) {
           {curves}
         </g>
         <g clipPath={`url(#${id}shown)`}>{curves}</g>
+        {/* On the side where every island is still at 50 Hz, so no curve runs through a number. */}
+        <g className="rule scale">
+          {TICKS_HZ.map((hz) => (
+            <text key={hz} x="0" y={y(hz) - 5}>
+              {hz} Hz
+            </text>
+          ))}
+          <text className="first" x={width - 10} y={y(scenario.firstCutHz) + 14} textAnchor="end">
+            {scenario.firstCutHz} Hz: relays start to cut
+          </text>
+        </g>
         {beyond !== null && (
           <text className="beyond" x={x(3.4)} y="14">
             ↑ C goes on to {beyond.toFixed(1)} Hz, off this scale

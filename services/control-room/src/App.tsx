@@ -56,7 +56,11 @@ export function App() {
         <strong>Ballast</strong>
         <p>Simulation of a fictional island</p>
         <nav aria-label="Project">
-          {__LIVE__ && <a href="#live">Live system</a>}
+          {__LIVE__ && (
+            <a href="#live">
+              Live<span className="roomy"> system</span>
+            </a>
+          )}
           {ARTICLE_IS_PUBLISHED && <a href={ARTICLE}>Article</a>}
           <a href={REPOSITORY}>
             Code<span className="roomy"> on GitHub</span>

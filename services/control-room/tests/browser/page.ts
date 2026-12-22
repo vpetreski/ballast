@@ -44,5 +44,24 @@ export async function seriousFindings(page: Page) {
     .map(({ id, nodes }) => ({ id, where: nodes.map((n) => n.target.join(" ")) }));
 }
 
+/** The lights are fitted into the box of their map. Land that is larger than this box is not under its lights. */
+export const landOutsideItsMap = (page: Page) =>
+  page.locator(".land").evaluateAll((all) =>
+    all
+      .map((land) => {
+        const [drawn, box] = [land.getBoundingClientRect(), land.parentElement?.getBoundingClientRect()];
+        return box ? Math.round(Math.max(drawn.width - box.width, drawn.height - box.height)) : Number.NaN;
+      })
+      .filter((extra) => !(extra <= 1)),
+  );
+
+/** What is drawn past the edge of the screen does not make the page wider: it is only cut off. */
+export const namesCutOff = (page: Page) =>
+  page
+    .locator(".head text")
+    .evaluateAll((all) =>
+      all.filter((e) => e.getBoundingClientRect().right > innerWidth).map((e) => e.textContent),
+    );
+
 export const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

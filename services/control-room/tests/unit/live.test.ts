@@ -6,8 +6,8 @@ import { clock, energy, money, power } from "../../src/live/units.ts";
 
 const at = (at_us: number) => ({ at_us, frequency_uhz: 50_000_000 });
 
-test("in any order and with any holes, the history stays in order, inside its window, and ends with the newest", () => {
-  fc.assert(
+test("in any order and with any holes, the history stays in order, inside its window, and ends with the newest", async () => {
+  await fc.assert(
     fc.property(fc.array(fc.option(fc.integer({ min: 0, max: 3 * WINDOW_US }), { freq: 5 })), (stream) => {
       const history = stream.reduce<History>((h, us) => (us === null ? interrupt(h) : extend(h, at(us))), []);
       const times = history.flatMap((p) => (p === null ? [] : [p.at_us]));

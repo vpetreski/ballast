@@ -55,9 +55,9 @@ describe.each(CASES)("case %s against the Python reference", (name) => {
   });
 });
 
-test("a moment lies between its two samples, and a cut never comes early", () => {
+test("a moment lies between its two samples, and a cut never comes early", async () => {
   const run = simulate("C", USUAL);
-  fc.assert(
+  await fc.assert(
     fc.property(moment, (at) => {
       const place = (at - run.firstAt) * run.perSecond;
       const [a, b] = [run.hz[Math.floor(place + 1e-6)] ?? 0, run.hz[Math.ceil(place)] ?? 0];
@@ -70,9 +70,9 @@ test("a moment lies between its two samples, and a cut never comes early", () =>
   );
 });
 
-test("scrubbing back and forth shows the same moment as playing", () => {
+test("scrubbing back and forth shows the same moment as playing", async () => {
   const run = simulate("A", USUAL);
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(moment, { minLength: 1 }), moment, (wandering, at) => {
       const direct = momentAt(run, at);
       for (const stop of wandering) momentAt(run, stop);
@@ -81,17 +81,26 @@ test("scrubbing back and forth shows the same moment as playing", () => {
   );
 });
 
-test("whatever the controls say, no more is cut after the page stops looking", () => {
-  fc.assert(
+test("whatever the controls say, no more is cut after the page stops looking", async () => {
+  await fc.assert(
     fc.property(settings, fc.constantFrom(...CASES), (chosen, name) => {
       expect(outcomeOf(simulate(name, chosen)).cutMw).toBe(outcomeOf(simulate(name, chosen, 60)).cutMw);
     }),
-    { numRuns: 400 },
+    {
+      numRuns: 400,
+      // The latest cuts that a search over the steps of the controls found.
+      examples: [
+        [{ homesMw: 12, inertiaS: 10, roundTripS: 0.1 }, "C"],
+        [{ homesMw: 13, inertiaS: 9.7, roundTripS: 0.4 }, "C"],
+        [{ homesMw: 12, inertiaS: 9.75, roundTripS: 1.5 }, "B"],
+        [{ homesMw: 14, inertiaS: 8.788524717721726, roundTripS: 0 }, "B"],
+      ],
+    },
   );
 });
 
-test("cuts only ever add up, and are whole stages of the scenario", () => {
-  fc.assert(
+test("cuts only ever add up, and are whole stages of the scenario", async () => {
+  await fc.assert(
     fc.property(settings, (chosen) => {
       const cuts = cutsOf(simulate("C", chosen)).map((cut) => cut.cutMw);
       expect(cuts).toEqual(cuts.toSorted((a, b) => a - b));

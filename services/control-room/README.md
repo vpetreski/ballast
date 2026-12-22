@@ -6,7 +6,7 @@ same page also follows one real event from the order to the explanation.
 
 ## Why TypeScript
 
-The page takes data from seven services in six languages and must not believe any of them. TypeScript with its strictest settings and a
+The page takes data from seven services in seven languages and must not believe any of them. TypeScript with its strictest settings and a
 schema at the border ([`shapes.ts`](src/live/shapes.ts)) make the difference between "checked" and "hoped for" visible in the types: no
 component can touch an answer that was not read first. React fits a page in which a few controls change everything else. The
 physics is not written here at all: it is the Rust of [`services/edge`](../edge), compiled to WebAssembly.
@@ -34,11 +34,11 @@ flowchart LR
 
 **The lights.** Each stands for a ten-thousandth of the demand, 40 kW. The physics says how much is cut and when; the drawing
 decides where. Relays open feeders and not houses, so the lights are divided into 40 neighbourhoods of 250, the largest size of
-which every relay stage is a whole number ([`island.ts`](src/stage/island.ts)). One WebGL call per island draws them; without WebGL
-a plain canvas does.
+which every relay stage is a whole number ([`island.ts`](src/stage/island.ts)). Two WebGL calls per island draw them, the glow and
+the lamps, and only in frames in which a light is going out. Without WebGL a plain canvas does it.
 
-**The controls.** Every change computes all three islands again, from rest to seven seconds after the trip. A property test
-checks that nothing more is cut after that, anywhere in the range of the controls.
+**The controls.** Every change computes all three islands again, from rest to nine seconds after the trip. The latest
+cut that a search over the steps of the controls found comes after 8.2 s. A property test looks for a later one than nine.
 
 **The map.** A worker tries 61 round trips for 46 values of inertia, coarse first. It shows where the cloud is good enough, and the
 text next to it says so too: with enough inertia it is.
@@ -92,4 +92,5 @@ The typeface is [B612](https://github.com/polarsys/b612), drawn for cockpit disp
 - **Know who you are.** Whether you may approve a proposal is decided by the copilot. The page sends the decision and shows the refusal.
 - **Keep anything.** Reload it and the live line starts empty. History belongs to pulse.
 - **Bring the light back.** People reconnect customers step by step, and the model ends before that.
-- **Send telemetry.** nginx writes one JSON line per request. Traces begin at the services.
+- **Send telemetry.** nginx writes one JSON line per request, except for the successful readings an open page asks for all the
+  time. Traces begin at the services.

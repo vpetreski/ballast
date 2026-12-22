@@ -1,4 +1,4 @@
-import { expect, overflow, seriousFindings, test } from "./page.ts";
+import { expect, landOutsideItsMap, overflow, seriousFindings, test } from "./page.ts";
 import { EVENT } from "./server.ts";
 
 const step = (name: string) => `[data-step=${name}]`;
@@ -36,10 +36,12 @@ test("a missing service leaves one calm panel, and comes back by itself", async 
 });
 
 test("with every service missing the page still works", async ({ page, live }) => {
-  for (const name of ["edge", "pulse", "dispatch", "market", "ledger", "members", "copilot"])
-    live.away.add(name);
+  const all = ["edge", "pulse", "dispatch", "market", "ledger", "members", "copilot"];
+  for (const name of all) live.away.add(name);
   await page.goto(live.url);
-  await expect(page.locator("[data-trouble=away]")).toHaveCount(6);
+  // Service by service: a count would also be right for a moment while the answers are still coming in.
+  for (const name of all)
+    await expect(page.locator(`[data-service=${name}][data-trouble=away]`).first()).toBeVisible();
   await expect(page.locator(".verdict")).toContainText("as many as with no homes at all");
   expect(await seriousFindings(page)).toEqual([]);
 });
@@ -135,5 +137,6 @@ for (const width of [390, 1440, 2560]) {
     await expect(page.locator("[data-step][data-state=done]")).toHaveCount(6);
     expect(await seriousFindings(page)).toEqual([]);
     expect(await overflow(page)).toBe(0);
+    expect(await landOutsideItsMap(page)).toEqual([]);
   });
 }

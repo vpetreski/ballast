@@ -51,9 +51,9 @@ test("a frame is drawn again only while a light is going out", () => {
   expect(at(2)).toBe(at(7));
 });
 
-test("playing never leaves the track, never goes back and never jumps", () => {
+test("playing never leaves the track, never goes back and never jumps", async () => {
   const track = { start: -0.5, end: 7 };
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.double({ min: -0.5, max: 7, noNaN: true }),
       fc.double({ min: -50, max: 1e7, noNaN: true }),
@@ -67,8 +67,8 @@ test("playing never leaves the track, never goes back and never jumps", () => {
   );
 });
 
-test("the player remembers how far the visitor has seen, until a reset", () => {
-  fc.assert(
+test("the player remembers how far the visitor has seen, until a reset", async () => {
+  await fc.assert(
     fc.property(fc.array(fc.double({ min: -9, max: 99, noNaN: true }), { minLength: 1 }), (stops) => {
       const player = new Player({ start: -0.5, end: 7 }, 1);
       let furthest = player.time;

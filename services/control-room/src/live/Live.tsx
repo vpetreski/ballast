@@ -68,7 +68,7 @@ function Story() {
   const sold = useService("market", "awards", awards, 5_000);
   const awardId = judged.data?.manifest?.award_id;
   const award = sold.data?.find((a) => a.award_id === awardId) ?? newest(sold.data, (a) => a.period_start_us);
-  // The stand-in market has no door, but dispatch knows the award of any judged event, and the first is always award-1.
+  // The stand-in market has no door. Dispatch knows the award of a judged event; before one, only the stand-in's own award-1 can be asked for.
   const armed = useService("dispatch", `awards/${award?.award_id ?? awardId ?? "award-1"}`, arming, 3_000);
   const accounts = useService("ledger", "books", books, 3_000);
   const paid = useService("members", `statements/${encodeURIComponent(device)}`, statement, 3_000);
