@@ -59,23 +59,25 @@ def patiently(ask):
 
 
 class Reader:
-    """Follows one topic from its beginning; every call returns what is new up to the end of this moment."""
+    """Follows one topic, from its beginning or from now; every call returns what is new up to the end of this moment."""
 
-    def __init__(self, topic: str):
+    def __init__(self, topic: str, from_now: bool = False):
         self.topic = topic
         settings = {"group.id": "failures", "enable.auto.commit": False, "auto.offset.reset": "earliest"}
         # Questions queue behind a fetch that waits for news, so no fetch may wait long.
         self.consumer = Consumer(KAFKA | settings | {"fetch.wait.max.ms": 10})
         found = self.consumer.list_topics(topic, timeout=PATIENCE_S).topics[topic]
         self.next = dict.fromkeys(found.partitions, OFFSET_BEGINNING)
-        self.consumer.assign([TopicPartition(topic, p, OFFSET_BEGINNING) for p in self.next])
+        if from_now:
+            self.next = {p: high for p, (_, high) in self.edges().items()}
+        self.consumer.assign([TopicPartition(topic, p, offset) for p, offset in self.next.items()])
+
+    def edges(self) -> dict[int, tuple[int, int]]:
+        ask = self.consumer.get_watermark_offsets
+        return {p: patiently(lambda p=p: ask(TopicPartition(self.topic, p), timeout=PATIENCE_S)) for p in self.next}
 
     def news(self) -> list:
-        ends = {}
-        for p in self.next:
-            low, high = patiently(lambda p=p: self.consumer.get_watermark_offsets(TopicPartition(self.topic, p), timeout=PATIENCE_S))
-            if high > low:
-                ends[p] = high
+        ends = {p: high for p, (low, high) in self.edges().items() if high > low}
         found, deadline = [], time.monotonic() + PATIENCE_S
         while any(self.next[p] < end for p, end in ends.items()):
             if time.monotonic() > deadline:
@@ -84,11 +86,13 @@ class Reader:
             if m and not m.error():  # an error is a broker that is away for now; the deadline decides
                 found.append(m)
                 self.next[m.partition()] = m.offset() + 1
+                deadline = time.monotonic() + PATIENCE_S
         return found
 
 
 readers: dict[str, Reader] = {}
-taken: list = []
+live: list[tuple] = []  # every live reading since `listen`: when, partition, key, the message, and its two numbers
+taken: list[tuple] = []
 
 
 def raw(topic: str) -> list:
@@ -112,11 +116,29 @@ def read(topic: str) -> list[dict]:
     return out
 
 
+def listen() -> None:
+    """The live topic is long, and only the run that begins now matters."""
+    live.clear()
+    readers[LIVE] = Reader(LIVE, from_now=True)
+
+
+def hear() -> None:
+    reading = message_type(TOPICS[LIVE]["message"])
+    for m in raw(LIVE):
+        r = reading.FromString(m.value())
+        live.append((r.meta.event_time_us, m.partition(), m.key(), m.value(), r.sequence, r.frequency_uhz))
+
+
+def readings(from_us: int, to_us: int) -> list[tuple]:
+    """The live readings of a while as (device, sequence, microseconds, microhertz)."""
+    hear()
+    return [(key.decode(), sequence, at, uhz) for at, _, key, _, sequence, uhz in live if from_us <= at < to_us]
+
+
 def take(from_us: int) -> int:
     """Remembers the live readings since a moment, exactly as the gateway wrote them."""
-    reading = message_type(TOPICS[LIVE]["message"])
-    taken[:] = [(reading.FromString(m.value()).meta.event_time_us, m.partition(), m.key(), m.value()) for m in raw(LIVE)]
-    taken[:] = sorted(row for row in taken if row[0] >= from_us)
+    hear()
+    taken[:] = sorted(row[:4] for row in live if row[0] >= from_us)
     return len(taken)
 
 
@@ -170,7 +192,7 @@ def forget_group(group: str) -> None:
     patiently(lambda: admin.delete_consumer_groups([group])[group].result(PATIENCE_S))
 
 
-ORDERS = {f.__name__: f for f in (read, take, replay, lag, forget_group)}
+ORDERS = {f.__name__: f for f in (read, listen, readings, take, replay, lag, forget_group)}
 for line in sys.stdin:
     name, arguments = json.loads(line)
     try:

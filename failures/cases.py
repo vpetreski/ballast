@@ -44,11 +44,12 @@ class Trip:
         self.homes, self.speed = state["homes"], speed
         self.fall = fall(award["awarded_w"] // self.homes)
         # The name of an event contains the second in which it opens. Fall well inside one, so that there is one right name.
+        stack.kafka("listen")
         just_before()
         state = stack.get("10/v1/state")
         time.sleep((0.35 - state["scenario_us"] / US - self.fall.opens_s) % 1)
         told = stack.ask("10/v1/trips", {"case": "B", "speed": speed})
-        self.stack, self.began_us, self.trips_us, self.ends_us = stack, told["began_us"], told["trips_at_us"], told["ends_at_us"]
+        self.stack, self.began_us, self.ends_us = stack, told["began_us"], told["ends_at_us"]
         self.opens_us = self.began_us + round(self.fall.opens_s * US)
 
     def after_s(self, state: dict) -> float:
@@ -93,20 +94,27 @@ def named(stack: Stack, trip: Trip) -> dict[str, list[dict]]:
     return events
 
 
-def closed(stack: Stack, trip: Trip, patience_s: float = 120) -> dict:
+def closed(stack: Stack, trip: Trip, patience_s: float = 150) -> dict:
     def last():
         return next((e for told in named(stack, trip).values() for e in told if e["phase"] == "CLOSED"), None)
 
     return until("the end of the event in grid.events.v1", last, patience_s)
 
 
-def one_right_name(case: Case, stack: Stack, trip: Trip) -> dict:
+def one_right_name(case: Case, stack: Stack, trip: Trip, late_s: float = 1.0) -> dict:
+    """One event with the name that a second reader of the same topic gives it, and it is the fall of the model."""
     event = closed(stack, trip)
-    case.check("one event, named after the second in which the model falls below 49.8 Hz",
-               [island.event_id("island", trip.opens_us)], sorted(named(stack, trip)))  # fmt: skip
+    wanted = expected.heard(stack.kafka("readings", from_us=trip.began_us, to_us=trip.ends_us))
+    case.check("one event, named after the second in which most homes were first heard below 49.8 Hz",
+               [wanted["event_id"]], sorted(named(stack, trip)))  # fmt: skip
+    late = (event["opened_at_us"] - trip.opens_us) / US
+    case.check("it opens when the model falls", f"up to {late_s:.0f} s later", f"{late:.2f} s later", -0.15 <= late <= late_s)
+    return event
+
+
+def as_deep(case: Case, trip: Trip, event: dict) -> None:
     case.check("its depth is the model's", f"{trip.fall.nadir_hz:.3f} Hz ± {NEAR_HZ}", f"{event['nadir_uhz'] / US:.3f} Hz",
                abs(event["nadir_uhz"] / US - trip.fall.nadir_hz) <= NEAR_HZ)  # fmt: skip
-    return event
 
 
 def paid(case: Case, stack: Stack, trip: Trip, event_id: str, liar: str = "") -> dict[str, dict]:
@@ -216,15 +224,11 @@ def cloud_dead(case: Case, stack: Stack) -> None:
     case.check("Kafka, the gateway and dispatch are dead when the unit trips, and for seven seconds after",
                (dict.fromkeys(cloud, "exited"), 0), (dead, max(s["gateway"]["streams"] for s in states)))  # fmt: skip
     as_the_model(case, trip, states)
-    back_us = states[-1]["scenario_us"]
     stack.each("start", *cloud)
-    case.note(f"the cloud comes back {(back_us - trip.trips_us) / US:.0f} s after the trip")
+    case.note("the cloud comes back")
 
-    event = closed(stack, trip, 150)
-    again_us = trip.began_us + round(trip.fall.above_again_s * US)
-    case.check("pulse names one event, from the moment it can hear again", f"1, opened {back_us} to {again_us}",
-               f"{len(named(stack, trip))}, opened {event['opened_at_us']}",
-               len(named(stack, trip)) == 1 and back_us <= event["opened_at_us"] <= again_us)  # fmt: skip
+    # Pulse did not hear the beginning, so it opens the event late: with the first homes that are heard again.
+    event = one_right_name(case, stack, trip, late_s=trip.fall.above_again_s - trip.fall.opens_s)
     paid(case, stack, trip, event["event_id"])
     talk_freely(stack)
 
@@ -260,7 +264,9 @@ def killed_while_arming(case: Case, stack: Stack) -> None:
         leading = [c for c in both if '"leading"' in docker("logs", c)]
         case.check("of two dispatches one leads", 1, len(leading))
         docker("kill", leading[0])
-        case.note(f"the leader is killed with {len(side.topic(ORDERS))} orders out and {len(side.topic(ACKS))} answered")
+        out, answers = len(side.topic(ORDERS)), len(side.topic(ACKS))
+        case.check("the leader is killed between its orders and their answers", "some orders, 0 answers", f"{out} orders, {answers} answers",
+                   out > 0 and answers == 0)  # fmt: skip
         side.each("unpause", "gateway")
 
         def answered():
@@ -287,6 +293,7 @@ def killed_while_arming(case: Case, stack: Stack) -> None:
 
 def killed_while_settling(case: Case, stack: Stack) -> None:
     first, second = stack.container("dispatch"), f"{stack.project}-dispatch-beside"
+    epoch = int(stack.sql("dispatch", "select epoch from lease"))
     stack.compose("run", "--detach", "--no-deps", "--name", second, "dispatch", services=("dispatch",))
     try:
         trip = Trip(stack, speed=10)
@@ -297,8 +304,10 @@ def killed_while_settling(case: Case, stack: Stack) -> None:
             names = {docker("inspect", "--format={{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}", c): c for c in (first, second)}
             docker("kill", names[leader])
         event = one_right_name(case, stack, trip)
-        out = sum(m["event_id"] == event["event_id"] for m in stack.topic(MANIFESTS))
-        case.note(f"the leader is killed while it settles, with {out} manifests out")
+        as_deep(case, trip, event)
+        until("the other one to lead", lambda: int(stack.sql("dispatch", "select epoch from lease")) > epoch, 30)
+        case.check("the leader is killed inside the transaction that settles; the other one took over", f"epoch {epoch + 1}",
+                   "epoch " + stack.sql("dispatch", "select epoch from lease"))  # fmt: skip
         paid(case, stack, trip, event["event_id"])
     finally:
         if stack.state("dispatch") != "running":
@@ -324,6 +333,7 @@ def kafka_restarted(case: Case, stack: Stack) -> None:
                f"{waiting} messages", waiting >= 2 * trip.homes)  # fmt: skip
     stack.each("start", "kafka")
     event = one_right_name(case, stack, trip)
+    as_deep(case, trip, event)
     paid(case, stack, trip, event["event_id"])
     for topic in (EVIDENCE, METERS):
         ids = {m["meta"]["message_id"] for m in stack.topic(topic) if trip.began_us <= m["inner"]["from_us"] < trip.ends_us}
@@ -337,6 +347,7 @@ def kafka_restarted(case: Case, stack: Stack) -> None:
 def live_disturbed(case: Case, stack: Stack) -> None:
     trip = Trip(stack, speed=10)
     live = one_right_name(case, stack, trip)
+    as_deep(case, trip, live)
     paid(case, stack, trip, live["event_id"])
     until("the run to end", lambda: quiet(stack), 60)
 
@@ -379,6 +390,9 @@ def slow_consumers(case: Case, stack: Stack) -> None:
 
     stack.each("unpause", "pulse")
     event = one_right_name(case, stack, trip)
+    as_deep(case, trip, event)
+    alone = expected.heard(stack.kafka("readings", from_us=trip.began_us, to_us=trip.ends_us))
+    case.check("what pulse caught up with is what a reader finds who was never frozen", alone, {k: event[k] for k in alone})
     until("dispatch to settle", lambda: any(m["event_id"] == event["event_id"] for m in stack.topic(MANIFESTS)), 90)
     case.check("dispatch settles while the ledger is still frozen", "paused", stack.state("ledger"))
     stack.each("unpause", "ledger")
@@ -393,6 +407,7 @@ def lying_home(case: Case, stack: Stack) -> None:
     stack.ask("10/v1/faults", {"lying_device": liar})
     trip = Trip(stack, speed=10)
     event = one_right_name(case, stack, trip)
+    as_deep(case, trip, event)
     verdicts = paid(case, stack, trip, event["event_id"], liar=liar)
     case.check("the liar is named, and nobody else", [liar], [d for d, v in verdicts.items() if v["verdict"] == "DISPUTED"])
     got = Counter()
@@ -401,7 +416,8 @@ def lying_home(case: Case, stack: Stack) -> None:
     case.check("it is paid nothing for the event", 0, got[f"member:{liar}"])
     price = next(a for a in stack.topic(AWARDS) if a["award_id"] == "award-1")["utilisation_price_micros_per_mwh"]
     worth = trip.fall.home_j * price // expected.JOULES_PER_MWH
-    case.check("what its meter saw is held back for it, not kept", f"{worth} ± {NEAR_J:.1%}", got[f"held:{liar}"], abs(got[f"held:{liar}"] - worth) <= NEAR_J * worth)
+    case.check("what its meter saw is held back for it, not kept", f"{worth} ± {NEAR_J:.1%}", got[f"held:{liar}"],
+               abs(got[f"held:{liar}"] - worth) <= NEAR_J * worth)  # fmt: skip
 
 
 # 7
@@ -412,6 +428,7 @@ def wrong_clock(case: Case, stack: Stack) -> None:
     stack.ask("10/v1/faults", {"clock_skew_device": early})
     trip = Trip(stack, speed=10)
     event = one_right_name(case, stack, trip)
+    as_deep(case, trip, event)
     verdicts = paid(case, stack, trip, event["event_id"])
     begins = {t: next(m["inner"]["from_us"] for m in stack.topic(t) if m["device_id"] == early and trip.began_us <= m["inner"]["from_us"] < trip.ends_us)
               for t in (EVIDENCE, METERS)}  # fmt: skip
@@ -431,9 +448,9 @@ def ledger_rebuilt(case: Case, stack: Stack) -> None:
     before = books_of(stack, wanted_books(stack))
     told = len(stack.topic(POSTINGS))
     stack.each("stop", "ledger")
-    stack.empty_database("ledger")
     # The ledger keeps its place in Kafka, not in its database. Whoever empties one must rewind the other.
     stack.kafka("forget_group", group="ledger")
+    stack.empty_database("ledger")
     stack.each("start", "ledger")
     stack.get("80/healthz")
     until("the ledger to have read everything again",
@@ -443,8 +460,9 @@ def ledger_rebuilt(case: Case, stack: Stack) -> None:
     changed = [a for a in before if before[a] != after[a]]
     case.check(f"none of {len(before)} balances has changed", (short(before), []), (short(after), changed))
     contents = defaultdict(set)
+    said = ("account_id", "entry_id", "kind", "amount_micros", "currency", "award_id", "event_id", "reverses_entry_id")
     for p in stack.topic(POSTINGS):
-        contents[p["posting_id"]].add(tuple(p[k] for k in ("account_id", "entry_id", "kind", "amount_micros", "currency", "award_id", "event_id", "reverses_entry_id")))
+        contents[p["posting_id"]].add(tuple(p[k] for k in said))
     case.note(f"the topic had {told} postings and has {len(stack.topic(POSTINGS))}")
     case.check("no posting id has two contents in the topic", 0, sum(len(c) > 1 for c in contents.values()))
 

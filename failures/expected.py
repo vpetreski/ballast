@@ -45,6 +45,41 @@ class Fall:
 fall = cache(Fall)
 
 
+def heard(readings: list[tuple[str, int, int, int]]) -> dict | None:
+    """The first event in these live readings, (device, sequence, microseconds, microhertz), in whatever order they come.
+
+    The live path may lose readings, so the model cannot say in which second the homes were *heard* to be in trouble. This
+    can. It follows the rule in services/pulse/README.md and shares no code with pulse, and it sees everything at once.
+    """
+    slots: dict[int, dict[str, tuple[int, int]]] = {}
+    for device, sequence, at_us, uhz in readings:
+        slot = slots.setdefault(at_us // 100_000, {})
+        slot[device] = max(slot.get(device, (0, 0)), (sequence, uhz))
+    low, high, wait_us = (round(SC["detector"][k] * US) for k in ("open_below_hz", "close_above_hz", "close_after_s"))
+    votes: dict[str, tuple[int, int]] = {}
+    event, calm_us, before_us = None, None, None
+    for number in sorted(slots):
+        for device, reading in slots[number].items():
+            votes[device] = max(votes.get(device, (0, 0)), reading)
+        if len(votes) < 5:
+            continue  # two broken sensors must not decide: the next tenth of a second joins this one
+        uhz = sorted(f for _, f in votes.values())[(len(votes) - 1) // 2]
+        votes, at_us = {}, number * 100_000
+        if event is None and uhz < low:
+            event = {"event_id": island.event_id("island", at_us), "opened_at_us": at_us, "nadir_uhz": uhz, "nadir_at_us": at_us}
+        elif event:
+            if uhz < event["nadir_uhz"]:
+                event |= {"nadir_uhz": uhz, "nadir_at_us": at_us}
+            if uhz <= high:
+                calm_us = None
+            elif calm_us is None or at_us - before_us > 2 * US:
+                calm_us = at_us
+            if calm_us is not None and at_us - calm_us >= wait_us:
+                return event | {"closed_at_us": at_us}
+        before_us = at_us
+    return event
+
+
 def split(whole: int, weights: dict[str, int]) -> Counter:
     """Rounded down, and what is left over goes to the largest remainders, ties to the smaller name."""
     total = sum(weights.values())

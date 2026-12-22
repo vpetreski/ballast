@@ -47,19 +47,18 @@ def main(wanted: list[int]) -> int:
                 rest(stack)
                 story(case, stack)
                 passed = True
-            except Failed as e:
-                print("FAIL", e, flush=True)
+            except Exception as e:  # whatever it was, the other cases still have something to say
+                print("FAIL", e if isinstance(e, Failed) else repr(e), flush=True)
                 failed.append(number)
             seconds = round(time.monotonic() - began)
             case.note(f"{'passed' if passed else 'FAILED'} in {seconds} s")
             report[str(number)] = {"name": name, "passed": passed, "asserted": case.asserted, "seconds": seconds}
+        if set(wanted) == set(CASES):
+            body = {"commit": measured(), "date": datetime.now(UTC).isoformat(timespec="seconds"), "machine": machine(), "cases": report}
+            (ROOT / "reports/chaos.json").write_text(json.dumps(body, indent=2, ensure_ascii=False) + "\n")
         rest(stack)
     finally:
         stack.close()
-    if set(wanted) == set(CASES):
-        body = {"commit": measured(), "date": datetime.now(UTC).isoformat(timespec="seconds"), "machine": machine(), "cases": report}
-        (ROOT / "reports").mkdir(exist_ok=True)
-        (ROOT / "reports/chaos.json").write_text(json.dumps(body, indent=2, ensure_ascii=False) + "\n")
     print(f"\n{len(wanted) - len(failed)} of {len(wanted)} hold" + (f", not {failed}" if failed else ""))
     return bool(failed)
 
