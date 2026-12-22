@@ -1,0 +1,24 @@
+# Paths start at the repository root: ./ballast passes it as the project directory.
+services:
+  forecast:
+    build: {context: ., dockerfile: services/forecast/Dockerfile}
+    depends_on:
+      topics: {condition: service_completed_successfully}
+    environment:
+      KAFKA_BROKERS: kafka:9092
+      BALLAST_HOMES: ${BALLAST_HOMES:-50}
+      # The market's stand-in takes every forecast for the fleet's. Say yes, or drop the line, once the real market reads `scope`.
+      FORECAST_PUBLISH_DISTRICTS: ${FORECAST_PUBLISH_DISTRICTS:-no}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    ports: ["127.0.0.1:${BALLAST_PORTS:-74}50:7450"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:7450/healthz', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m

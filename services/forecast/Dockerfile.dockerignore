@@ -1,0 +1,7 @@
+*
+!contracts/gen/python
+!services/forecast/pyproject.toml
+!services/forecast/uv.lock
+!services/forecast/src
+!services/forecast/model/model.json
+**/__pycache__
