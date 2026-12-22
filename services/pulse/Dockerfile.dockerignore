@@ -1,0 +1,7 @@
+*
+!contracts/gen/elixir
+!services/pulse/mix.exs
+!services/pulse/mix.lock
+!services/pulse/config
+!services/pulse/priv
+!services/pulse/lib
