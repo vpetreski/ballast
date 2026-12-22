@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Tests this module alone. Usage: services/forecast/check [static | unit | integration | train]
+# Without an argument: static, unit and integration. BALLAST_PROJECT and BALLAST_PORTS choose the stack, as for ./ballast.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+export PYTHONPATH=src:.:../../contracts/gen/python OMP_NUM_THREADS=4 OMP_WAIT_POLICY=passive
+
+static() { uv run ruff format --check .; uv run ruff check .; uv run mypy; uv lock --check; }
+unit() { uv run pytest -m "not stack" "$@"; }
+train() { uv run python -m training.train; } # writes model/ and MODEL_CARD.md
+
+integration() { # real Kafka with the real topics; the service runs as a process of its own
+  local name compose=(docker compose --project-directory ../.. -f ../../compose.yaml)
+  for name in POSTGRES PULSE_DB DISPATCH_DB MARKET_DB LEDGER_DB MEMBERS_DB COPILOT_DB; do
+    export "${name}_PASSWORD=not-used-here" # compose wants them even for services that do not start
+  done
+  "${compose[@]}" up --build --detach --quiet-pull --quiet-build topics
+  "${compose[@]}" wait topics >/dev/null
+  KAFKA_BROKERS="127.0.0.1:${BALLAST_PORTS:-74}92" uv run pytest -m stack "$@"
+}
+
+case "${1:-all}" in
+  all) static; unit; integration ;;
+  static | unit | integration | train) "$@" ;;
+  *) echo "usage: $0 [static | unit | integration | train]" >&2; exit 2 ;;
+esac
