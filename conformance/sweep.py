@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "conformance/reference"))
-import island  # noqa: E402
+import island
 
 SOLD_MW = island.SCENARIO["homes"]["awarded_mw"]
 ROUND_TRIP_S = island.SCENARIO["cloud_loop"]["round_trip_s"]
