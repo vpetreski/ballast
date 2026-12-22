@@ -70,13 +70,19 @@ updates:
     open-pull-requests-limit: 3
     groups: { small: { update-types: [minor, patch] } }
 
-  - package-ecosystem: npm
-    directory: /services/control-room
+  - package-ecosystem: bundler
+    directory: /services/members
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }
     open-pull-requests-limit: 3
     groups: { small: { update-types: [minor, patch] } }
 
-  # PLUG members: bundler in /services/members, npm in /services/members/browser
+  - package-ecosystem: npm
+    directories: [/services/control-room, /services/members/browser]
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 3
+    groups: { small: { update-types: [minor, patch] } }
+
   # PLUG infra: terraform in the directories of infra/cloud, docker in /infra/policy
   # PLUG observability: /infra/observability joins the directories of docker-compose

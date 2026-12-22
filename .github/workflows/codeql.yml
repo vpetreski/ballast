@@ -26,7 +26,7 @@ jobs:
           - { language: javascript-typescript, build: none }
           - { language: python, build: none }
           - { language: rust, build: none }
-          # PLUG members: { language: ruby, build: none }
+          - { language: ruby, build: none }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }

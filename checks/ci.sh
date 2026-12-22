@@ -10,7 +10,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 # Every job of check.yml that may be left out. A service without a line here fails the plan.
-readonly SERVICES=(edge gateway pulse dispatch forecast copilot market ledger control-room)
+readonly SERVICES=(edge gateway pulse dispatch forecast copilot market ledger members control-room)
 readonly JOBS=("${SERVICES[@]}" contracts model island stack code-scanning)
 
 needed_for() { # one changed path

@@ -253,8 +253,18 @@ jobs:
             gradle:9.8.1-jdk25 gradle check
       - run: sudo chown -R "$USER" ~/.cache/ballast
 
-  # PLUG members: the job of `gateway` without its cache, plus actions/setup-node as in `control-room`, and
-  #   - run: services/members/check
+  members:
+    needs: plan
+    if: fromJSON(needs.plan.outputs.run).members
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 26.15.1, cache: npm, cache-dependency-path: services/members/browser/package-lock.json }
+      - run: services/members/check
 
   control-room:
     needs: plan
@@ -346,7 +356,7 @@ jobs:
     # Started by hand it has another name, so that a run of two jobs cannot satisfy the branch rule.
     name: ${{ github.event_name == 'workflow_dispatch' && 'verdict (by hand)' || 'verdict' }}
     needs:
-      [plan, repository, edge, gateway, pulse, dispatch, forecast, copilot, market, ledger, control-room, contracts, model, island, stack, code-scanning]
+      [plan, repository, edge, gateway, pulse, dispatch, forecast, copilot, market, ledger, members, control-room, contracts, model, island, stack, code-scanning]
     if: always()
     runs-on: ubuntu-slim
     timeout-minutes: 5
