@@ -64,25 +64,20 @@ impl Fleet {
         for (owed, curve) in self.owed_w.iter_mut().zip(&self.curves) {
             *owed = curve.map_or(0.0, |c| f64::from(c.power_w(frequency_uhz)));
         }
-        let homes = self
-            .power_w
-            .iter_mut()
-            .zip(&mut self.sellable_j)
-            .zip(&mut self.logged_mj)
-            .zip(&self.curve_of);
+        // Neighbours usually hold the same curve. Taken together they need no lookup, and the compiler can use wide
+        // registers.
+        let mut home = 0;
         let mut total = 0.0;
-        for (((power, sellable), logged), curve) in homes {
-            let wanted = *power + (self.owed_w[*curve as usize] - *power) * self.approach;
-            // Below a milliwatt the inverter is off; otherwise the tail decays into subnormal floats, which are slow.
-            let wanted = if wanted < 1e-3 { 0.0 } else { wanted };
-            // The inverter's lag must not drain the household after the target is already zero.
-            *power = wanted.min(*sellable / STEP_S);
-            *sellable = (*sellable - *power * STEP_S).max(0.0);
-            #[allow(clippy::cast_possible_truncation)] // whole watts are what the controller counts
-            {
-                *logged += *power as i64;
-            }
-            total += *power;
+        for alike in self.curve_of.chunk_by(|a, b| a == b) {
+            let these = home..home + alike.len();
+            home = these.end;
+            total += follow(
+                self.owed_w[alike[0] as usize],
+                self.approach,
+                &mut self.power_w[these.clone()],
+                &mut self.sellable_j[these.clone()],
+                &mut self.logged_mj[these],
+            );
         }
         total
     }
@@ -116,6 +111,30 @@ impl Fleet {
     pub fn logged_mj(&self, home: usize) -> i64 {
         self.logged_mj[home]
     }
+}
+
+/// One step of homes that are owed the same. Returns the watts they export together.
+fn follow(owed_w: f64, approach: f64, power_w: &mut [f64], sellable_j: &mut [f64], logged_mj: &mut [i64]) -> f64 {
+    for ((power, sellable), logged) in power_w.iter_mut().zip(sellable_j).zip(logged_mj) {
+        let wanted = *power + (owed_w - *power) * approach;
+        // Below a milliwatt the inverter is off; otherwise the tail decays into subnormal floats, which are slow.
+        let wanted = if wanted < 1e-3 { 0.0 } else { wanted };
+        // The inverter's lag must not drain the household after the target is already zero.
+        *power = wanted.min(*sellable / STEP_S);
+        *sellable = (*sellable - *power * STEP_S).max(0.0);
+        #[allow(clippy::cast_possible_truncation)] // whole watts are what the controller counts
+        {
+            *logged += *power as i64;
+        }
+    }
+    // Eight partial sums, always the same eight: fast, and still the same bits on every machine.
+    let mut sums = [0.0; 8];
+    for some in power_w.chunks(sums.len()) {
+        for (sum, power) in sums.iter_mut().zip(some) {
+            *sum += power;
+        }
+    }
+    sums.iter().sum()
 }
 
 /// `exp(-x)` for a small non-negative step, by its series: `core` has no `exp`. Exact to the last bits below x = 0.1.

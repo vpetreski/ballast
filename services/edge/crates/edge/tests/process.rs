@@ -171,7 +171,7 @@ fn spawn(dir: &std::path::Path, gateway: &str, http: &str, brokers: &str) -> Chi
 }
 
 async fn eventually<F: Future<Output = bool>>(what: &str, mut check: impl FnMut() -> F) {
-    let deadline = Instant::now() + Duration::from_secs(40);
+    let deadline = Instant::now() + Duration::from_secs(60);
     while !check().await {
         assert!(Instant::now() < deadline, "never happened: {what}");
         sleep(Duration::from_millis(50)).await;
@@ -186,7 +186,7 @@ async fn a_trip_is_delivered_measured_and_confirmed() {
     rig.arm_everybody().await;
     assert_eq!(rig.post("/v1/trips", json!({"case": "D"})).await, 400);
     assert_eq!(rig.post("/v1/trips", json!({"case": "B", "speed": 1000})).await, 400);
-    assert_eq!(rig.post("/v1/trips", json!({"case": "B", "speed": 20})).await, 202);
+    assert_eq!(rig.post("/v1/trips", json!({"case": "B", "speed": 10})).await, 202);
     assert_eq!(rig.post("/v1/trips", json!({"case": "A"})).await, 409);
     assert_eq!(rig.post("/v1/faults", json!({"wrong_curve_share": 0.5})).await, 409);
 
@@ -232,7 +232,7 @@ async fn killed_at_any_moment_it_loses_nothing_and_doubles_nothing() {
     .await;
 
     // Killed in the middle of the trip: the run is computed again and every home still tells the whole story.
-    assert_eq!(rig.post("/v1/trips", json!({"case": "B", "speed": 20})).await, 202);
+    assert_eq!(rig.post("/v1/trips", json!({"case": "B", "speed": 10})).await, 202);
     sleep(Duration::from_secs(1)).await;
     assert!(!rig.state().await["trip"].is_null());
     rig.gateway.confirm(false);
@@ -275,7 +275,7 @@ async fn the_homes_hold_the_grid_while_the_gateway_is_dead() {
     let rig = Rig::start("cut", NOWHERE).await;
     rig.arm_everybody().await;
     rig.gateway.die();
-    assert_eq!(rig.post("/v1/trips", json!({"case": "B", "speed": 20})).await, 202);
+    assert_eq!(rig.post("/v1/trips", json!({"case": "B", "speed": 10})).await, 202);
     eventually("the run ended without the gateway", || async {
         let state = rig.state().await;
         assert_eq!(state["customers_cut_w"], 0);
@@ -320,7 +320,7 @@ async fn forgeries_are_refused_liars_are_measured_and_readings_give_way() {
     assert_eq!(rig.post("/v1/faults", json!({"lying_device": "home-99999"})).await, 400);
     let faults = json!({"lying_device": "home-00003", "clock_skew_device": "home-00004"});
     assert_eq!(rig.post("/v1/faults", faults).await, 200);
-    assert_eq!(rig.post("/v1/trips", json!({"case": "B", "speed": 20})).await, 202);
+    assert_eq!(rig.post("/v1/trips", json!({"case": "B", "speed": 10})).await, 202);
     eventually("all evidence arrived", || async {
         let heard = rig.gateway.heard();
         heard.evidence.len() >= HOMES && heard.meters.len() >= HOMES
@@ -363,7 +363,7 @@ async fn the_clock_reaches_kafka_and_only_ever_moves_forward() {
     let mut rig = Rig::start("clock", &brokers).await;
     let healthy = || async { rig.call("GET", "/healthz", Value::Null).await.unwrap().0 == 200 };
     eventually("healthy once the clock is published", healthy).await;
-    assert_eq!(rig.post("/v1/trips", json!({"case": "A", "speed": 20})).await, 202);
+    assert_eq!(rig.post("/v1/trips", json!({"case": "A", "speed": 10})).await, 202);
     eventually("the run is over", || async { rig.state().await["trip"].is_null() }).await;
     rig.kill_and_start().await;
     let healthy = || async { rig.call("GET", "/healthz", Value::Null).await.unwrap().0 == 200 };
@@ -394,7 +394,7 @@ async fn the_clock_reaches_kafka_and_only_ever_moves_forward() {
     let told: Vec<_> = anchors.iter().map(|a| (a.revision, a.speed_milli)).collect();
     assert_eq!(
         told,
-        [(1, 1000), (2, 20_000), (3, 1000), (3, 1000)],
+        [(1, 1000), (2, 10_000), (3, 1000), (3, 1000)],
         "the last one repeated by the new process"
     );
     assert!(anchors.is_sorted_by_key(|a| a.anchor_scenario_us));

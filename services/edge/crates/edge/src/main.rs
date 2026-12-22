@@ -22,6 +22,7 @@ use std::{
     time::Duration,
 };
 
+use contracts::dispatch::Command;
 use serde_json::json;
 use tokio::{
     net::TcpListener,
@@ -36,25 +37,28 @@ use keeper::{Ask, Frame, Keeper};
 use recorder::Recording;
 use world::{Decided, News, Reading, Status, World};
 
-/// Readings that may wait for a concentrator: about a second of its homes.
-const READINGS: usize = 2 * PER_CONCENTRATOR;
+/// Moments that may wait for a concentrator before their readings are dropped.
+const MOMENTS: usize = 100;
 
 /// Carries the world's news away without ever making it wait.
 struct Wires {
-    readings: Vec<mpsc::Sender<Reading>>,
+    readings: Vec<mpsc::Sender<Vec<Reading>>>,
     keeper: blocking::Sender<Ask>,
     links: Arc<Links>,
 }
 
 impl News for Wires {
-    fn reading(&mut self, reading: Reading) {
-        if self.readings[reading.home / PER_CONCENTRATOR]
-            .try_send(reading)
-            .is_err()
-        {
-            self.links
-                .readings_dropped
-                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    // Neighbours speak in the same millisecond, so one hand-over usually serves them all.
+    fn readings(&mut self, readings: Vec<Reading>) {
+        for together in readings.chunk_by(|a, b| a.home / PER_CONCENTRATOR == b.home / PER_CONCENTRATOR) {
+            if self.readings[together[0].home / PER_CONCENTRATOR]
+                .try_send(together.to_vec())
+                .is_err()
+            {
+                self.links
+                    .readings_dropped
+                    .fetch_add(together.len() as u64, std::sync::atomic::Ordering::Relaxed);
+            }
         }
     }
 
@@ -79,13 +83,37 @@ async fn main() -> ExitCode {
     }
 }
 
+/// Starts one task per hundred homes. Returns the way in for frames that must arrive, and one for each task's readings.
+fn start_concentrators(
+    held: &[Option<Arc<Command>>],
+    shared: &Shared,
+) -> (impl Fn(Frame) + use<>, Vec<mpsc::Sender<Vec<Reading>>>) {
+    let (mut frames, mut readings) = (Vec::new(), Vec::new());
+    for (number, held) in held.chunks(PER_CONCENTRATOR).enumerate() {
+        let (frame, frames_in) = mpsc::unbounded_channel::<Frame>();
+        let (reading, readings_in) = mpsc::channel(MOMENTS);
+        frames.push(frame);
+        readings.push(reading);
+        tokio::spawn(Concentrator::new(number, held.to_vec(), shared.clone(), frames_in, readings_in).run());
+    }
+    (
+        move |frame: Frame| drop(frames[frame.home / PER_CONCENTRATOR].send(frame)),
+        readings,
+    )
+}
+
 async fn run() -> Result<(), Box<dyn Error>> {
     let config = config::Config::from_env()?;
     let keys = identity::Keys::load(&config.keys)?;
     let messages = messages::Messages::new(keys.fleet, config.scenario.homes.clone());
-    let keeper = Keeper::open(&config.data.join("edge.sqlite"), config.homes, messages)?;
-    let island = keeper.island();
     let (links, status) = (Arc::new(Links::default()), Arc::new(Mutex::new(Status::default())));
+    let keeper = Keeper::open(
+        &config.data.join("edge.sqlite"),
+        config.homes,
+        messages,
+        Arc::clone(&links),
+    )?;
+    let island = keeper.island();
     let exporters = telemetry::Exporters::start(&links, &status)?;
 
     let (ask, asks) = blocking::channel();
@@ -95,7 +123,7 @@ async fn run() -> Result<(), Box<dyn Error>> {
             .tls_config(keys.tls)?
             .connect_timeout(Duration::from_secs(5))
             .http2_keep_alive_interval(Duration::from_secs(5))
-            .keep_alive_timeout(Duration::from_secs(5))
+            .keep_alive_timeout(Duration::from_secs(10))
             .keep_alive_while_idle(true),
         dispatch: keys.dispatch,
         island: island.clone(),
@@ -104,15 +132,7 @@ async fn run() -> Result<(), Box<dyn Error>> {
         rated_power_w: config.scenario.homes.rated_power_w,
         districts: config.scenario.homes.districts,
     };
-    let (mut frames, mut readings) = (Vec::new(), Vec::new());
-    for (number, held) in keeper.held().chunks(PER_CONCENTRATOR).enumerate() {
-        let (frame, frames_in) = mpsc::unbounded_channel::<Frame>();
-        let (reading, readings_in) = mpsc::channel(READINGS);
-        frames.push(frame);
-        readings.push(reading);
-        tokio::spawn(Concentrator::new(number, held.to_vec(), shared.clone(), frames_in, readings_in).run());
-    }
-    let send = move |frame: Frame| drop(frames[frame.home / PER_CONCENTRATOR].send(frame));
+    let (send, readings) = start_concentrators(keeper.held(), &shared);
     keeper.unsaid()?.into_iter().for_each(&send);
 
     let resumed = island.borrow().clone();
@@ -177,9 +197,12 @@ async fn run() -> Result<(), Box<dyn Error>> {
         _ = interrupt.recv() => Ok(()),
     };
     if ended.is_ok() {
-        // Everything else may be cut off at any moment; only a commit under way deserves to finish.
+        // Let a commit under way finish. If it takes too long, being cut off is what the process is built for.
         drop(ask.send(Ask::Stop));
-        keeper_stopped.await??;
+        match tokio::time::timeout(Duration::from_secs(5), keeper_stopped).await {
+            Ok(end) => end??,
+            Err(_) => telemetry::warn("stopping in the middle of a commit", &json!({})),
+        }
         telemetry::info("stopped", &json!({}));
     }
     exporters.stop();

@@ -24,8 +24,8 @@ use crate::{
     world::{Faults, RUN_US, Status},
 };
 
-/// The bench in `island-core` shows how far above this one core can go.
-const FASTEST: f64 = 20.0;
+/// Ten thousand homes need a few hundredths of a core at speed 1. Ten times that leaves room on a busy machine.
+const FASTEST: f64 = 10.0;
 
 #[derive(Clone)]
 pub struct App {

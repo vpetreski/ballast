@@ -26,6 +26,8 @@ pub const RUN_US: i64 = 150_000_000;
 const SKEW_US: i64 = 30_000_000;
 /// Readings older than this are of no use to anybody.
 const STALE_US: i64 = 1_000_000;
+/// Steps of a run computed in one go, so that a world that is behind still listens and shows itself.
+const BITE: u32 = 2_000;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Trip {
@@ -100,7 +102,8 @@ pub struct Reading {
 
 /// Where the world's news goes. Nothing here may block.
 pub trait News {
-    fn reading(&mut self, reading: Reading);
+    /// Live readings of one moment, in the order of the homes.
+    fn readings(&mut self, readings: Vec<Reading>);
     fn recorded(&mut self, recording: Recording);
     fn finished(&mut self, stored_j: Vec<f64>);
 }
@@ -192,47 +195,55 @@ impl World {
         }
     }
 
-    /// Brings the world to `until_us`. After a gap only the last second is told live; a run is always computed in full.
-    pub fn advance(&mut self, until_us: i64, news: &mut impl News) {
+    /// Brings the world towards `until_us`, and says whether it got there. After a gap only the last second is told
+    /// live; a run is always computed in full.
+    pub fn advance(&mut self, until_us: i64, news: &mut impl News) -> bool {
         let recent = until_us - STALE_US;
         if self.now_us < recent {
             self.now_us = recent - recent.rem_euclid(STEP_US);
         }
-        while self.now_us + STEP_US <= until_us {
-            self.now_us += STEP_US;
-            if self.running.is_some() {
-                self.catch_up(news);
-            } else {
-                self.obey(self.now_us);
+        for _ in 0..BITE {
+            if self.run_us() >= self.now_us {
+                if self.now_us + STEP_US > until_us {
+                    return true;
+                }
+                self.now_us += STEP_US;
             }
-            self.read_out(news);
+            if self.running.is_some() {
+                self.step_run(news);
+            }
+            // While the run is catching up, what the homes measure is not yet what they measure now.
+            if self.run_us() >= self.now_us {
+                self.obey(self.now_us);
+                self.read_out(news);
+            }
         }
+        false
     }
 
-    fn catch_up(&mut self, news: &mut impl News) {
-        while let Some(at_us) = self.running.as_ref().map(Running::now_us) {
-            if at_us >= self.now_us {
-                self.obey(self.now_us);
-                return;
-            }
-            self.obey(at_us);
-            let Some(Running { trip, run }) = self.running.as_mut() else {
-                return;
-            };
-            run.step(&mut self.fleet);
-            let (at_us, measured) = (at_us + STEP_US, run.measured_uhz());
-            let mut recording = self.recorder.observe(at_us, measured, &self.fleet, &self.acting);
-            let over = at_us - trip.began_us >= RUN_US;
-            if over {
-                recording = recording.or_else(|| self.recorder.close(at_us, measured, &self.fleet));
-            }
-            if let Some(recording) = recording.filter(|r| r.to_us > trip.recorded_until_us) {
-                news.recorded(recording);
-            }
-            if over {
-                self.running = None;
-                news.finished((0..self.fleet.len()).map(|home| self.fleet.stored_j(home)).collect());
-            }
+    /// The moment the physics has reached. Without a run there is nothing to compute.
+    fn run_us(&self) -> i64 {
+        self.running.as_ref().map_or(self.now_us, Running::now_us)
+    }
+
+    fn step_run(&mut self, news: &mut impl News) {
+        self.obey(self.run_us());
+        let Some(Running { trip, run }) = self.running.as_mut() else {
+            return;
+        };
+        run.step(&mut self.fleet);
+        let (at_us, measured) = (trip.began_us + run.grid().elapsed_us(), run.measured_uhz());
+        let mut recording = self.recorder.observe(at_us, measured, &self.fleet, &self.acting);
+        let over = at_us - trip.began_us >= RUN_US;
+        if over {
+            recording = recording.or_else(|| self.recorder.close(at_us, measured, &self.fleet));
+        }
+        if let Some(recording) = recording.filter(|r| r.to_us > trip.recorded_until_us) {
+            news.recorded(recording);
+        }
+        if over {
+            self.running = None;
+            news.finished((0..self.fleet.len()).map(|home| self.fleet.stored_j(home)).collect());
         }
     }
 
@@ -288,16 +299,22 @@ impl World {
         let homes = self.fleet.len();
         let slot = usize::try_from(self.now_us.rem_euclid(1_000_000) / STEP_US).unwrap_or(0);
         let frequency_uhz = self.measured_uhz();
-        for home in (slot * homes).div_ceil(1000)..((slot + 1) * homes).div_ceil(1000) {
-            news.reading(Reading {
-                home,
-                at_us: self.now_us + if self.skewed == Some(home) { SKEW_US } else { 0 },
-                sequence: self.now_us / STEP_US,
-                frequency_uhz,
-                power_w: self.fleet.power_w(home) as i32,
-                stored_j: self.fleet.stored_j(home) as i64,
-            });
+        let speaking = (slot * homes).div_ceil(1000)..((slot + 1) * homes).div_ceil(1000);
+        if speaking.is_empty() {
+            return;
         }
+        news.readings(
+            speaking
+                .map(|home| Reading {
+                    home,
+                    at_us: self.now_us + if self.skewed == Some(home) { SKEW_US } else { 0 },
+                    sequence: self.now_us / STEP_US,
+                    frequency_uhz,
+                    power_w: self.fleet.power_w(home) as i32,
+                    stored_j: self.fleet.stored_j(home) as i64,
+                })
+                .collect(),
+        );
     }
 
     fn measured_uhz(&self) -> i64 {
@@ -326,9 +343,14 @@ pub fn turn(
     news: &mut impl News,
     status: &Mutex<Status>,
 ) {
-    let mut step_ns = 0;
+    let (mut step_ns, mut there) = (0, true);
     loop {
-        match decided.recv_timeout(Duration::from_millis(1)) {
+        // Behind the clock there is no time to rest, only to listen.
+        match decided.recv_timeout(if there {
+            Duration::from_millis(1)
+        } else {
+            Duration::ZERO
+        }) {
             Ok(first) => {
                 world.hear(first);
                 for next in decided.try_iter() {
@@ -339,14 +361,14 @@ pub fn turn(
             Err(mpsc::RecvTimeoutError::Disconnected) => return,
         }
         let anchor = island.borrow().anchor;
-        let (from_us, until_us) = (world.now_us, anchor.at(clock::wall_us()));
+        let (from_us, until_us) = (world.run_us(), anchor.at(clock::wall_us()));
         let watch = clock::stopwatch();
-        world.advance(until_us, news);
-        let steps = (world.now_us - from_us) / STEP_US;
+        there = world.advance(until_us, news);
+        let steps = (world.run_us() - from_us) / STEP_US;
         if steps > 0 {
             step_ns = i64::try_from(watch.elapsed().as_nanos()).unwrap_or(i64::MAX) / steps;
         }
-        let behind_us = anchor.at(clock::wall_us()) - world.now_us;
+        let behind_us = anchor.at(clock::wall_us()) - world.run_us();
         if let Ok(mut shown) = status.lock() {
             *shown = Status {
                 behind_us,
@@ -370,8 +392,8 @@ mod tests {
     }
 
     impl News for Heard {
-        fn reading(&mut self, reading: Reading) {
-            self.readings.push(reading);
+        fn readings(&mut self, readings: Vec<Reading>) {
+            self.readings.extend(readings);
         }
         fn recorded(&mut self, recording: Recording) {
             self.recordings.push(recording);
@@ -413,7 +435,7 @@ mod tests {
         let mut now = 0;
         for bite in [700, 1_000, 5_300, 40_000].into_iter().cycle() {
             now += bite;
-            world.advance(now, &mut heard);
+            while !world.advance(now, &mut heard) {}
             if now > RUN_US + 1_000_000 {
                 return heard;
             }
@@ -479,7 +501,12 @@ mod tests {
         let whole = tell(&mut armed_world(7, Faults::default(), Some(trip(Case::C))));
         // Back after everything is over: one step of the clock, and the whole run at once.
         let mut late = Heard::default();
-        armed_world(7, Faults::default(), Some(trip(Case::C))).advance(RUN_US * 3, &mut late);
+        let mut world = armed_world(7, Faults::default(), Some(trip(Case::C)));
+        while !world.advance(RUN_US * 3, &mut late) {}
+        assert!(
+            late.readings.iter().all(|r| r.frequency_uhz == 50_000_000),
+            "an old frequency told as a new one"
+        );
         assert_eq!(whole.recordings, late.recordings);
         assert_eq!(whole.stored_j, late.stored_j);
         // Back after the first recording was stored: it is not told again.
@@ -488,7 +515,8 @@ mod tests {
             ..trip(Case::C)
         };
         let mut rest = Heard::default();
-        armed_world(7, Faults::default(), Some(stored)).advance(RUN_US * 3, &mut rest);
+        let mut world = armed_world(7, Faults::default(), Some(stored));
+        while !world.advance(RUN_US * 3, &mut rest) {}
         assert_eq!(rest.recordings, whole.recordings[1..]);
     }
 

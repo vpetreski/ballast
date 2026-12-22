@@ -41,11 +41,14 @@ use crate::{
     world::Reading,
 };
 
-/// Frames waiting for the network. Small on purpose: when it is full, readings are dropped rather than aged.
-const IN_FLIGHT: usize = 64;
-/// How long a frame may stay unconfirmed before it is offered again; doubles up to the longest.
-const PATIENCE: Duration = Duration::from_secs(3);
-const LONGEST_PATIENCE: Duration = Duration::from_mins(1);
+/// Frames waiting for the network: room for every home of the stream to speak at once, and little more. When it is full,
+/// readings are dropped rather than aged.
+const IN_FLIGHT: usize = 2 * home::PER_CONCENTRATOR;
+/// Frames offered and not yet confirmed. After a trip every home has evidence at once; without this limit a slow
+/// gateway would be asked for everything again and again, and get slower. One per home.
+const WINDOW: usize = home::PER_CONCENTRATOR;
+/// How long a frame may stay unconfirmed before its place goes to another and it queues again.
+const PATIENCE: Duration = Duration::from_secs(10);
 const FIRST_RETRY: Duration = Duration::from_millis(200);
 const LONGEST_RETRY: Duration = Duration::from_secs(10);
 /// One home never reports faster than this, however fast scenario time runs.
@@ -57,6 +60,7 @@ const RECOVERY: Duration = Duration::from_secs(10);
 #[derive(Default)]
 pub struct Links {
     pub connected: AtomicUsize,
+    /// Frames on disk that Kafka is not known to have.
     pub unconfirmed: AtomicUsize,
     pub readings_sent: AtomicU64,
     pub readings_dropped: AtomicU64,
@@ -76,7 +80,7 @@ pub struct Shared {
 
 struct Pending {
     frame: Frame,
-    offers: u32,
+    /// When it may be offered. In the future while an offer waits for its answer.
     due: Instant,
 }
 
@@ -87,9 +91,9 @@ pub struct Concentrator {
     can_sell: Vec<bool>,
     shared: Shared,
     frames: mpsc::UnboundedReceiver<Frame>,
-    readings: mpsc::Receiver<Reading>,
+    readings: mpsc::Receiver<Vec<Reading>>,
     pending: HashMap<String, Pending>,
-    /// Ids to offer, soonest first. An id whose frame is confirmed or replaced in the meantime is skipped.
+    /// The same frames by the time of their next offer.
     offers: BTreeSet<(Instant, String)>,
     interval: Interval,
     last_reading: Vec<Option<Instant>>,
@@ -101,7 +105,7 @@ impl Concentrator {
         held: Vec<Option<Arc<Command>>>,
         shared: Shared,
         frames: mpsc::UnboundedReceiver<Frame>,
-        readings: mpsc::Receiver<Reading>,
+        readings: mpsc::Receiver<Vec<Reading>>,
     ) -> Self {
         let first = number * home::PER_CONCENTRATOR;
         Self {
@@ -170,23 +174,26 @@ impl Concentrator {
         self.offer_everything_again();
 
         loop {
-            let next_offer = self.offers.first().map(|(due, _)| *due);
+            let next_offer = self.next_offer();
             tokio::select! {
                 biased;
                 answer = answers.next() => match answer {
                     None => return Ok(()),
                     Some(answer) => {
+                        let frame = answer?.frame;
                         *answered = true;
-                        self.hear(answer?.frame)?;
+                        self.hear(frame)?;
                     }
                 },
                 Some(frame) = self.frames.recv() => self.keep(frame),
                 room = async { sleep_until(next_offer.unwrap_or_else(Instant::now)).await; out.reserve().await }, if next_offer.is_some() => {
-                    if let Some(content) = self.next_offer() {
+                    if let Some(content) = self.offer() {
                         room?.send(ConnectRequest { frame: Some(content) });
                     }
                 }
-                Some(reading) = self.readings.recv() => self.pass_on(&reading, &out),
+                Some(readings) = self.readings.recv() => for reading in &readings {
+                    self.pass_on(reading, &out);
+                },
             }
         }
     }
@@ -196,9 +203,7 @@ impl Concentrator {
             Some(Answer::Command(order)) => self.judge(&order),
             Some(Answer::Durable(durable)) => {
                 for id in &durable.message_ids {
-                    if self.pending.remove(id).is_some() {
-                        self.shared.links.unconfirmed.fetch_sub(1, Relaxed);
-                    }
+                    self.forget(id);
                 }
                 self.ask(Ask::Confirmed(durable.message_ids))
             }
@@ -268,19 +273,24 @@ impl Concentrator {
     fn keep(&mut self, frame: Frame) {
         if let Content::State(state) = &frame.content {
             self.can_sell[frame.home - self.homes.start] = state.stored_j > state.household_floor_j;
-            let before = self.pending.len();
-            self.pending
-                .retain(|_, p| p.frame.home != frame.home || !matches!(p.frame.content, Content::State(_)));
-            self.shared
-                .links
-                .unconfirmed
-                .fetch_sub(before - self.pending.len(), Relaxed);
+            let older = self
+                .pending
+                .iter()
+                .find(|(_, p)| p.frame.home == frame.home && matches!(p.frame.content, Content::State(_)))
+                .map(|(id, _)| id.clone());
+            if let Some(id) = older {
+                self.forget(&id);
+            }
         }
+        self.forget(&frame.message_id);
         let due = Instant::now();
         self.offers.insert((due, frame.message_id.clone()));
-        let id = frame.message_id.clone();
-        if self.pending.insert(id, Pending { frame, offers: 0, due }).is_none() {
-            self.shared.links.unconfirmed.fetch_add(1, Relaxed);
+        self.pending.insert(frame.message_id.clone(), Pending { frame, due });
+    }
+
+    fn forget(&mut self, message_id: &str) {
+        if let Some((id, pending)) = self.pending.remove_entry(message_id) {
+            self.offers.remove(&(pending.due, id));
         }
     }
 
@@ -288,19 +298,26 @@ impl Concentrator {
         let now = Instant::now();
         self.offers = self.pending.keys().map(|id| (now, id.clone())).collect();
         for pending in self.pending.values_mut() {
-            (pending.offers, pending.due) = (0, now);
+            pending.due = now;
         }
     }
 
-    /// The frame whose turn it is, already scheduled for its next offer.
-    fn next_offer(&mut self) -> Option<Content> {
-        let (due, id) = self.offers.pop_first()?;
-        let pending = self.pending.get_mut(&id).filter(|p| p.due == due)?;
-        let patience = PATIENCE
-            .saturating_mul(1 << pending.offers.min(10))
-            .min(LONGEST_PATIENCE);
-        pending.offers += 1;
-        pending.due = Instant::now() + patience.mul_f64(1.0 + fastrand::f64() / 4.0);
+    /// When the next offer may leave: when its time comes, or if too many are open, when the oldest of those gives up.
+    fn next_offer(&self) -> Option<Instant> {
+        let mut open = self.offers.range((Instant::now(), String::new())..);
+        let next = if open.clone().count() < WINDOW {
+            self.offers.first()
+        } else {
+            open.next()
+        };
+        next.map(|(due, _)| *due)
+    }
+
+    /// The frame that has waited longest, already queued again in case nobody confirms it.
+    fn offer(&mut self) -> Option<Content> {
+        let (_, id) = self.offers.pop_first()?;
+        let pending = self.pending.get_mut(&id)?;
+        pending.due = Instant::now() + PATIENCE;
         self.offers.insert((pending.due, id));
         Some(pending.frame.content.clone())
     }

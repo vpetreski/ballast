@@ -6,7 +6,7 @@
 
 use std::{
     path::Path,
-    sync::{Arc, mpsc},
+    sync::{Arc, atomic::Ordering::Relaxed, mpsc},
 };
 
 use contracts::{
@@ -21,6 +21,7 @@ use tokio::sync::{oneshot, watch};
 
 use crate::{
     clock::{self, Anchor},
+    concentrator::Links,
     messages::{self, Messages},
     recorder::Recording,
     world::{Decided, Faults, Trip},
@@ -71,6 +72,8 @@ pub enum Ask {
 
 /// What must happen once the disk has it.
 enum Then {
+    /// So many frames are off the disk.
+    Settled(usize),
     Send(Frame),
     Tell(Decided),
     Show,
@@ -84,6 +87,7 @@ pub type Accepted = (i64, usize, Arc<Command>);
 pub struct Keeper {
     db: Connection,
     messages: Messages,
+    links: Arc<Links>,
     island: watch::Sender<Island>,
     stored_j: Vec<f64>,
     held: Vec<Option<Arc<Command>>>,
@@ -98,7 +102,7 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 impl Keeper {
     /// Opens the memory, or starts it: every battery four fifths full, scenario time zero now.
-    pub fn open(path: &Path, homes: usize, messages: Messages) -> Result<Self> {
+    pub fn open(path: &Path, homes: usize, messages: Messages, links: Arc<Links>) -> Result<Self> {
         let db = Connection::open(path)?;
         db.pragma_update(None, "journal_mode", "wal")?;
         db.pragma_update(None, "synchronous", "full")?;
@@ -132,10 +136,13 @@ impl Keeper {
         for (_, home, order) in &orders {
             held[*home] = Some(Arc::clone(order));
         }
+        let unconfirmed: u32 = db.query_row("select count(*) from outbox", [], |row| row.get(0))?;
+        links.unconfirmed.store(unconfirmed as usize, Relaxed);
         let island = watch::Sender::new(serde_json::from_str(&island)?);
         Ok(Self {
             db,
             messages,
+            links,
             island,
             stored_j,
             held,
@@ -202,6 +209,7 @@ impl Keeper {
             self.db.execute_batch("commit")?;
             for consequence in then {
                 match consequence {
+                    Then::Settled(frames) => drop(self.links.unconfirmed.fetch_sub(frames, Relaxed)),
                     Then::Send(frame) => send(frame),
                     // These receivers disappear only when the process is ending, or when a caller has hung up.
                     Then::Tell(decided) => drop(world.send(decided)),
@@ -242,11 +250,14 @@ impl Keeper {
                 self.post(messages::ack(home, ack), then)?;
             }
             Ask::Confirmed(ids) => {
+                let mut gone = 0;
                 for id in ids {
-                    self.db
+                    gone += self
+                        .db
                         .prepare_cached("delete from outbox where message_id = ?1")?
                         .execute([id])?;
                 }
+                then.push(Then::Settled(gone));
             }
             Ask::Trip { reply, .. } if island.trip.is_some() => then.push(Then::ReplyTrip(reply, None)),
             Ask::Trip {
@@ -311,9 +322,11 @@ impl Keeper {
         let request = ConnectRequest {
             frame: Some(frame.content.clone()),
         };
-        self.db
+        let new = self
+            .db
             .prepare_cached("insert into outbox values (?1, ?2, ?3) on conflict do nothing")?
             .execute(params![frame.message_id, index(frame.home), request.encode_to_vec()])?;
+        self.links.unconfirmed.fetch_add(new, Relaxed);
         then.push(Then::Send(frame));
         Ok(())
     }

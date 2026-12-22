@@ -146,6 +146,12 @@ impl FakeGateway {
         lock(&self.inside).heard.clone()
     }
 
+    /// Everything heard since the last call, which is then forgotten.
+    #[must_use]
+    pub fn take(&self) -> Heard {
+        std::mem::take(&mut lock(&self.inside).heard)
+    }
+
     /// Signs an order as dispatch would.
     #[must_use]
     pub fn sign(&self, order: &Command) -> Signed {

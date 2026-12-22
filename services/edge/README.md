@@ -57,7 +57,7 @@ So the disk does not hold the world. It holds the few things the world follows f
 and the charge of each battery. One thread, the [keeper](crates/edge/src/keeper.rs), writes them in batches, and only after
 the commit does anything leave: to the gateway, to the physics or to the operator. The [world](crates/edge/src/world.rs)
 has no clock and no randomness of its own, so after a crash it computes the same trip again from the beginning
-(`World::catch_up`), and recordings that were already stored are not told twice.
+(`World::advance`), and recordings that were already stored are not told twice.
 
 The test `killed_at_any_moment_it_loses_nothing_and_doubles_nothing` kills the real process with SIGKILL three times: with
 unconfirmed acks, in the middle of a trip, and with unconfirmed evidence.
@@ -97,7 +97,7 @@ rule. The test file says how far apart they may be and why.
 | | |
 |---|---|
 | `GET /v1/state` | homes, armed, frequency, clock, trip, faults, streams, how far the physics is behind |
-| `POST /v1/trips` `{"case":"B","speed":1}` | starts a run of 150 scenario seconds; the unit trips after five. 409 while one runs. Speed 0.1 to 20 |
+| `POST /v1/trips` `{"case":"B","speed":1}` | starts a run of 150 scenario seconds; the unit trips after five. 409 while one runs. Speed 0.1 to 10 |
 | `POST /v1/faults` | `{"lying_device":"home-00003","clock_skew_device":"home-00004","wrong_curve_share":0.2}`. What is left out is off. 409 during a run |
 
 The evidence of a home holds one sample per second, and up to ten when the frequency moves. Integrate over `at_us`, not
