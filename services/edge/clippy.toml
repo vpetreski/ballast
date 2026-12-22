@@ -1,0 +1,6 @@
+allow-unwrap-in-tests = true
+# "Read clocks in one adapter; nothing else may call now": crates/edge/src/clock.rs.
+disallowed-methods = [
+  { path = "std::time::SystemTime::now", reason = "read the clock through clock.rs" },
+  { path = "std::time::Instant::now", reason = "read the clock through clock.rs" },
+]
