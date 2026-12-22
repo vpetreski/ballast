@@ -176,7 +176,8 @@ func (x *Claim) GetCitations() []*Citation {
 	return nil
 }
 
-// Topic copilot.proposals.v1, key proposal_id. The copilot proposes. It holds no credential that can act.
+// Topic copilot.proposals.v1, key proposal_id. The copilot proposes, and a person decides. The process that talks to a
+// model holds no password.
 type Proposal struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Meta          *v1.Meta               `protobuf:"bytes,1,opt,name=meta,proto3" json:"meta,omitempty"`

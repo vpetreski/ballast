@@ -76,22 +76,22 @@ public final class Dispatch extends com.google.protobuf.GeneratedFile {
         "\n\005to_us\030\007 \001(\003\022\016\n\006owed_j\030\010 \001(\003\022\022\n\nevidenc" +
         "e_j\030\t \001(\003\022\021\n\tmetered_j\030\n \001(\003\022\022\n\naccepted" +
         "_j\030\013 \001(\003\0225\n\007verdict\030\014 \001(\0162$.ballast.disp" +
-        "atch.v1.DeliveryVerdict\"\240\001\n\020DeliveryMani" +
+        "atch.v1.DeliveryVerdict\"\261\001\n\020DeliveryMani" +
         "fest\022%\n\004meta\030\001 \001(\0132\027.ballast.common.v1.M" +
         "eta\022\020\n\010event_id\030\002 \001(\t\022\020\n\010award_id\030\003 \001(\t\022" +
         "\022\n\ndeliveries\030\004 \001(\005\022\022\n\naccepted_j\030\005 \001(\003\022" +
-        "\031\n\021deliveries_sha256\030\006 \001(\t*[\n\013CommandKin" +
-        "d\022\034\n\030COMMAND_KIND_UNSPECIFIED\020\000\022\024\n\020COMMA" +
-        "ND_KIND_ARM\020\001\022\030\n\024COMMAND_KIND_RELEASE\020\002*" +
-        "\253\001\n\017DeliveryVerdict\022 \n\034DELIVERY_VERDICT_" +
-        "UNSPECIFIED\020\000\022\036\n\032DELIVERY_VERDICT_DELIVE" +
-        "RED\020\001\022\032\n\026DELIVERY_VERDICT_SHORT\020\002\022\033\n\027DEL" +
-        "IVERY_VERDICT_ABSENT\020\003\022\035\n\031DELIVERY_VERDI" +
-        "CT_DISPUTED\020\004B\230\001\n&io.vanja.ballast.contr" +
-        "acts.dispatch.v1P\001ZLgithub.com/vpetreski" +
-        "/ballast/contracts/gen/go/ballast/dispat" +
-        "ch/v1;dispatchv1\252\002\035Ballast.Contracts.Dis" +
-        "patch.V1b\006proto3"
+        "\031\n\021deliveries_sha256\030\006 \001(\t\022\017\n\007armed_w\030\007 " +
+        "\001(\003*[\n\013CommandKind\022\034\n\030COMMAND_KIND_UNSPE" +
+        "CIFIED\020\000\022\024\n\020COMMAND_KIND_ARM\020\001\022\030\n\024COMMAN" +
+        "D_KIND_RELEASE\020\002*\253\001\n\017DeliveryVerdict\022 \n\034" +
+        "DELIVERY_VERDICT_UNSPECIFIED\020\000\022\036\n\032DELIVE" +
+        "RY_VERDICT_DELIVERED\020\001\022\032\n\026DELIVERY_VERDI" +
+        "CT_SHORT\020\002\022\033\n\027DELIVERY_VERDICT_ABSENT\020\003\022" +
+        "\035\n\031DELIVERY_VERDICT_DISPUTED\020\004B\230\001\n&io.va" +
+        "nja.ballast.contracts.dispatch.v1P\001ZLgit" +
+        "hub.com/vpetreski/ballast/contracts/gen/" +
+        "go/ballast/dispatch/v1;dispatchv1\252\002\035Ball" +
+        "ast.Contracts.Dispatch.V1b\006proto3"
       };
       descriptor = com.google.protobuf.Descriptors.FileDescriptor
         .internalBuildGeneratedFileFrom(descriptorData,
@@ -126,7 +126,7 @@ public final class Dispatch extends com.google.protobuf.GeneratedFile {
     internal_static_ballast_dispatch_v1_DeliveryManifest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ballast_dispatch_v1_DeliveryManifest_descriptor,
-        new java.lang.String[] { "Meta", "EventId", "AwardId", "Deliveries", "AcceptedJ", "DeliveriesSha256", });
+        new java.lang.String[] { "Meta", "EventId", "AwardId", "Deliveries", "AcceptedJ", "DeliveriesSha256", "ArmedW", });
     descriptor.resolveAllFeaturesImmutable();
     io.vanja.ballast.contracts.common.v1.MetaOuterClass.getDescriptor();
   }
