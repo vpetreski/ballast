@@ -1,0 +1,191 @@
+# pulse
+
+Listens to every home once a second, says what the grid is doing right now, and gives a fall in frequency its name. Whoever asks later
+gets the same numbers with the same fingerprint.
+
+## Why Elixir
+
+The work is many small independent things that must not take each other down: twenty districts, a stream per browser, a consumer, a sender. On
+the BEAM each is a process with its own memory, and a supervisor says what happens when one dies. That is not a pattern here but the
+language's ordinary way to write a program. The rules themselves (`Detector`, `Frontier`, `Positions`) are pure functions and would look much the same elsewhere.
+
+There is no Phoenix. Five routes need a router (Plug) and a server (Bandit), and nothing here would use the rest.
+
+## How it works
+
+```mermaid
+flowchart LR
+  T[telemetry.readings.v1] --> P[Pipeline<br/>Broadway]
+  P -- "readings" --> D1[District 00] & D2[District ...] & D3[District 19]
+  P -- "how far each partition is" --> G[Grid<br/>one process]
+  G -- "this moment is over" --> D1 & D2 & D3
+  G -- "one transaction: history, event,<br/>outbox, checkpoint" --> DB[(PostgreSQL)]
+  DB --> O[Outbox] --> E[grid.events.v1]
+  G --> L[Live<br/>the newest picture]
+  L --> H[HTTP: grid, stream]
+  DB --> Q[HTTP: events, query]
+```
+
+1. **Hear.** A batch from one partition goes to the districts, then the grid process learns about it. Both calls wait for an answer, so a busy
+   grid slows the reading of Kafka and no mailbox grows. Of two readings of one home the higher sequence number wins, whichever came first.
+2. **Decide what is over.** `Frontier` says up to which scenario time everything has arrived. One more second is granted to stragglers.
+3. **Look.** `Detector` takes the median frequency of the homes in each tenth of a second, in order.
+4. **Store.** When a scenario second is over, or an event opens or closes, one transaction holds everything that follows from it, and the place in Kafka to continue from.
+5. **Tell.** The outbox sends the event and deletes it when Kafka has confirmed it.
+
+| When this dies | this starts again | because |
+|---|---|---|
+| a district | that district, empty | its homes report again within a second; the others keep theirs |
+| the pipeline or the outbox | itself | the grid knows where to continue, the database knows what is unsent |
+| the grid process | grid, districts and pipeline | what they held together is read again from the last checkpoint |
+| the database connection | all of the above | pulse is off duty until it holds its lock again; HTTP says 503 |
+
+**A process per district, not per home.** A district is something that can fail alone and be asked alone. Ten thousand processes per home would
+be easy to write and pure decoration: each would hold one record, none would ever fail by itself, and every question would need all of them.
+
+**One pulse is on duty.** A second instance waits for a lock in PostgreSQL that lives exactly as long as the connection of its owner. Two at
+once would share the partitions, and each would store a history of half the homes.
+
+## The hard part: one name for one event
+
+Dispatch settles money against the event's id, and the id contains the scenario second in which the event opened. So "the first moment below
+49.8 Hz" must come out the same for every order of arrival, after every crash, and in spite of homes that lie. Three things make it so.
+
+- **A look is a median** ([`detector.ex`](lib/pulse/detector.ex)). The readings of one tenth of a second are one vote per home, and the middle one counts. As long as
+  most homes measure well, the others change nothing. A look needs five homes, so two broken sensors never decide; with fewer, the next slots are added.
+- **Time is what most homes say** ([`frontier.ex`](lib/pulse/frontier.ex)). Closing a moment by the newest timestamp would let one home with a fast clock close moments that
+  nobody else has reached. A partition is as far as the median of its homes. The grid is as far as its slowest partition, because Kafka keeps no order between partitions
+  and one of them may be minutes ahead while pulse catches up. No wall clock takes part, so scenario time may run at any speed. The wall clock
+  decides one thing: a partition silent for five seconds is not waited for.
+- **The checkpoint is behind, on purpose** ([`positions.ex`](lib/pulse/positions.ex)). Readings of an open second exist only in memory. So the place to continue is not
+  after the last message read but at the first message of the oldest open second, stored in the same transaction as the results. The offsets
+  committed to Kafka only serve to watch the lag.
+
+`GridTest` runs the real processes against random falls: readings delayed by up to a second, repeated, up to four in ten lost, one home
+reporting nonsense and one half a minute ahead. The event is equal in every field. A second property kills the grid and all districts up to five
+times at random moments and compares the whole history.
+
+What no detector can promise: if the crossing falls into the last tenth of a second *and* another set of readings arrives, the median may cross
+in the next second, and the id is another one. A replay reads the same readings, so it gives the same id.
+
+An event closes with the first look after ten calm seconds above 49.9 Hz. Calm must be seen: after more than two seconds without a look the count starts again.
+
+## HTTP
+
+Port 7440. Times are microseconds of scenario time, frequencies microhertz.
+
+`GET /v1/grid` is the newest picture. `GET /v1/grid/stream` sends the same object as server-sent events (`data: {...}`, no event name), when it has changed, at
+most ten times a second:
+
+```json
+{
+  "at_us": 9300000,
+  "frequency_uhz": 49412345,
+  "homes_power_w": 31250000,
+  "reporting": 10000,
+  "event": {
+    "event_id": "d2047b8d40e36d40",
+    "phase": "OPENED",
+    "opened_at_us": 5200000,
+    "closed_at_us": null,
+    "nadir_uhz": 49398765,
+    "nadir_at_us": 8700000
+  }
+}
+```
+
+- `frequency_uhz` is the median of the tenth of a second that begins at `at_us`. `reporting` counts the homes heard in the last five seconds, and `homes_power_w` adds up their newest power; positive exports to the grid.
+- `event` is the newest event: `phase` is `OPENED` while it lasts and `CLOSED` afterwards, until the next one. It is `null` before the first.
+- Before the first reading `/v1/grid` answers 503, and the stream is open and silent. A stream with nothing new sends a comment every 15 seconds.
+- A browser that reads slowly misses pictures and gets the newest. One that reads nothing for ten seconds is disconnected; `EventSource` comes back by itself.
+
+`GET /v1/events` lists the 100 newest events: the fields above and `rocof_uhz_per_s`, the steepest fall over half a second.
+
+`GET /healthz` is 200 on duty and 503 while waiting. Pages from `CONTROL_ROOM_ORIGINS` may read all of this; other pages may not.
+
+### Questions about the past
+
+`GET /v1/telemetry/query?scope=grid&metric=frequency_min_uhz&from_us=0&to_us=60000000&step=10`
+
+| Parameter | Values |
+|---|---|
+| `scope` | `grid`, or `district-00` to `district-19` |
+| `metric` | `frequency_median_uhz`, `frequency_min_uhz`, `frequency_max_uhz`, `homes_power_w` (sum over homes), `reporting` (homes) |
+| `from_us`, `to_us` | whole steps; `to_us` is excluded; at most 3,600 steps |
+| `step` | 1, 10 or 60 seconds. A step holds the minimum of minima, the maximum of maxima, and otherwise the lower median of its seconds |
+
+```json
+{"query_id": "/v1/telemetry/query?scope=grid&...&step=10", "rows": [[0, 50000000], [10000000, 49412000]], "result_sha256": "..."}
+```
+
+The answer never changes. A stored second is never written again, time that is not over is refused (409), and so is time no longer stored (410). `query_id`
+is the question itself in its only spelling: ask that path and compare the hash. The hash covers the `query_id` and one line `at_us:value` per
+row, each line ending in a line feed:
+
+    printf '%s\n' '/v1/telemetry/query?q' 0:50000000 10000000:49412000 | sha256sum
+
+History is one row per scenario second for the grid and for each district, kept for 24 hours of scenario time. Raw readings are not stored. Minimum and
+maximum are what homes *said*, the broken ones included. A second is what had arrived when it closed: homes that were too late are missing from `reporting`.
+
+## Run and test only this module
+
+Everything runs in containers. From the repository root, with Docker only:
+
+```sh
+docker run --name ballast-pulse-dev --detach --volume "$PWD":/ballast --volume "$PWD/scenario":/scenario:ro --workdir /ballast/services/pulse elixir:1.20.5-otp-29-slim sleep infinity
+docker exec ballast-pulse-dev sh -c 'apt-get update && apt-get install -y --no-install-recommends ca-certificates git cmake make g++ && mix local.hex --force && mix local.rebar --force && mix deps.get'
+docker exec ballast-pulse-dev mix test                      # rules, properties, HTTP: no Kafka, no database
+
+export BALLAST_PORTS=175
+docker compose --project-name ballast-pulse-dev up --detach --wait kafka postgres
+docker compose --project-name ballast-pulse-dev run --rm topics
+docker network connect ballast-pulse-dev_default ballast-pulse-dev
+docker compose --project-name ballast-pulse-dev exec postgres createdb --username postgres --owner pulse pulse_test
+docker exec --env-file .env ballast-pulse-dev mix check
+```
+
+`mix check` is the formatter, Credo, Dialyzer and all tests, with the real Kafka and PostgreSQL, in topics and a database of their own. `./ballast up` once writes `.env`.
+
+| Claim | Test |
+|---|---|
+| Same event for any order, repetition, loss and two broken homes | `test/pulse/grid_test.exs`, property 1 |
+| Same history after up to five crashes at random moments | `test/pulse/grid_test.exs`, property 2 |
+| `kill -9` in the middle of an event: nothing lost, nothing told twice under another name | `test/integration/pulse_test.exs` |
+| A second instance waits, and takes over | `test/integration/pulse_test.exs` |
+| The database goes away in the middle of an event | `test/integration/pulse_test.exs` |
+| A crashed district comes back, the others keep their homes | `test/integration/pulse_test.exs` |
+| A browser that stops reading costs no memory | `test/pulse/http_test.exs` |
+| Metrics, logs and traces arrive over OTLP | `test/integration/telemetry_test.exs` |
+
+### Measured
+
+2026-12-22, Docker Desktop with 16 processors and 8 GB on an Apple M4 Max that was busy with other work. 10,000 homes, one reading a second each for 300 seconds, a unit trips in the middle:
+
+```sh
+docker compose --project-name ballast-pulse-dev -f compose.yaml -f services/pulse/compose.yaml up --build --detach pulse
+docker exec ballast-pulse-dev mix run --no-start bench/load.exs 300 10000
+docker exec ballast-pulse-dev-pulse-1 cat /sys/fs/cgroup/cpu.stat /sys/fs/cgroup/memory.peak
+docker compose --project-name ballast-pulse-dev exec postgres psql -U postgres pulse -c "select min(reporting), count(*) from seconds where scope = 'grid' and at_us between 2000000 and 290000000"
+```
+
+| | |
+|---|---|
+| Readings | 3,000,000 in 300 s, the sender at most 0.28 s behind |
+| Processor time | 65.9 s including the start, which is 22 % of one core or 22 µs per reading |
+| Memory | 325 MB at most, of the 400 MiB (419 MB) allowed |
+| Lag | 8,000 readings right after the last one (offsets are committed once a second), 0 three seconds later |
+| History | 289 seconds checked, 10,000 homes in every one |
+| From the first low reading in Kafka to `OPENED` in Kafka | 1.63 s |
+
+Where the 1.63 s go: one second is granted to stragglers, and half a second is there because the grid's clock is the median home, which last
+spoke half a second ago. Both are scenario time, so at ten times the speed they shrink to a tenth. No home waits for any of this: each reacts to
+the frequency it measures itself.
+
+## What it deliberately does not do
+
+- **Settle anything.** The live path loses readings by design. Money follows the signed evidence, in dispatch.
+- **Work with fewer than five homes.** They could not outvote two broken sensors.
+- **Name the broken sensor.** The median ignores it. Saying which home lies needs its independent meter, which dispatch has.
+- **Go back.** If scenario time starts again at zero while the database remembers a later time, everything counts as late. `./ballast down` clears both.
+- **Trace readings.** An event begins a trace and sends it along; ten thousand spans a second would tell nobody anything.
+- **Alert on frequency that is too high.** The contract has one kind of event.
