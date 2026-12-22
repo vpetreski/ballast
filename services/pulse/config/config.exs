@@ -10,4 +10,4 @@ config :pulse,
   http_port: 7440
 
 config :logger, :default_handler, formatter: {Pulse.JsonLog, %{}}
-config :logger, handle_sasl_reports: false
+config :logger, level: :info, handle_sasl_reports: false

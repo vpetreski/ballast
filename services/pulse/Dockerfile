@@ -17,7 +17,7 @@ COPY services/pulse/config/runtime.exs config/
 RUN mix release --path /app
 
 FROM debian:trixie-slim
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates libncurses6 libssl3t64 libstdc++6 && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates libncurses6 libsctp1 libssl3t64 libstdc++6 && rm -rf /var/lib/apt/lists/*
 COPY --from=build /app /app
 # No node name: nobody connects to this machine from outside. Files the release writes at start go to /tmp.
 ENV LANG=C.UTF-8 RELEASE_DISTRIBUTION=none RELEASE_TMP=/tmp

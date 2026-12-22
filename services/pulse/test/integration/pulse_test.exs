@@ -152,9 +152,10 @@ defmodule Pulse.IntegrationTest do
     Broker.patiently(fn -> length(Broker.told(topics.events)) == 1 end)
     work = Instance.call(instance, Process, :whereis, [Pulse.Work])
 
-    Repo.query!(
-      "select pg_terminate_backend(pid) from pg_stat_activity where usename = user and pid <> pg_backend_pid()"
-    )
+    Repo.query!("""
+    select pg_terminate_backend(pid) from pg_stat_activity
+    where datname = current_database() and pid <> pg_backend_pid()
+    """)
 
     Broker.patiently(fn -> Instance.call(instance, Process, :whereis, [Pulse.Work]) not in [nil, work] end)
     :ok = Broker.send_readings(topics.readings, trip() |> between(12, 151))

@@ -10,7 +10,8 @@ config :pulse,
 
 config :pulse, Pulse.Repo,
   hostname: System.get_env("PULSE_DB_HOST", "postgres"),
-  database: "pulse",
+  # Tests empty their database before they begin, so they get one that nobody else uses.
+  database: if(config_env() == :test, do: "pulse_test", else: "pulse"),
   username: "pulse",
   password: System.get_env("PULSE_DB_PASSWORD"),
   pool_size: 4,
