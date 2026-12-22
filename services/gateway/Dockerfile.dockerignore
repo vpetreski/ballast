@@ -1,0 +1,6 @@
+*
+!contracts/go.mod
+!contracts/gen/go
+!services/gateway/go.mod
+!services/gateway/go.sum
+!services/gateway/*.go

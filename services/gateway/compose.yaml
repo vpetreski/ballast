@@ -1,0 +1,23 @@
+services:
+  gateway:
+    build: {context: ., dockerfile: services/gateway/Dockerfile}
+    depends_on:
+      topics: {condition: service_completed_successfully}
+      identity: {condition: service_completed_successfully}
+    environment:
+      KAFKA_BROKERS: kafka:9092
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      GOMEMLIMIT: 200MiB
+    volumes: ["keys-public:/keys/public:ro", "keys-gateway:/keys/gateway:ro"]
+    ports: ["127.0.0.1:${BALLAST_PORTS:-74}20:7420", "127.0.0.1:${BALLAST_PORTS:-74}21:7421"]
+    healthcheck:
+      test: ["CMD", "/gateway", "healthy"]
+      interval: 2s
+      timeout: 4s
+      retries: 30
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    stop_grace_period: 10s
+    mem_limit: 256m
