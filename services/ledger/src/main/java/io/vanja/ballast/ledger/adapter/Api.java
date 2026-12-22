@@ -60,6 +60,7 @@ class Api {
         .body(Map.of("status", ok ? "ok" : "starting", "service", "ledger"));
   }
 
+  /** Adds up every posting on every call: the answer is a proof, not a cached claim. */
   @GetMapping("/v1/books")
   Books books() {
     List<ParkedEvent> parked =
@@ -68,14 +69,14 @@ class Api {
             .list();
     return jdbc.sql(
             """
-            select count(*) as postings,
-                   coalesce(sum(amount_micros), 0)::bigint as sum_micros,
-                   (select count(*) from (select from postings group by entry_id having sum(amount_micros) <> 0) u) as unbalanced,
+            select coalesce(sum(sides), 0)::bigint as postings,
+                   coalesce(sum(total), 0)::bigint as sum_micros,
+                   count(*) filter (where total <> 0) as unbalanced,
                    (select count(*) from outcomes where state = 'SETTLED') as settled,
                    (select count(*) from outcomes where state = 'WAITING') as waiting,
                    (select count(*) from rejected) as rejected,
                    (select count(*) from outbox) as unpublished
-              from postings
+              from (select count(*) as sides, sum(amount_micros) as total from postings group by entry_id) entries
             """)
         .query((row, _) ->
             new Books(

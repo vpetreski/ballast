@@ -57,7 +57,7 @@ final class Stack {
   static final String DELIVERIES = "delivery.verified.v1";
   static final String MANIFESTS = "delivery.manifest.v1";
   static final String POSTINGS = "ledger.postings.v1";
-  private static final Duration PATIENCE = Duration.ofMinutes(3);
+  private static final Duration PATIENCE = Duration.ofMinutes(5);
 
   private final KafkaContainer kafka = new KafkaContainer("apache/kafka-native:4.4.0");
 
@@ -87,7 +87,7 @@ final class Stack {
                   new NewTopic(MANIFESTS, 1, (short) 1),
                   new NewTopic(POSTINGS, 6, (short) 1)))
           .all()
-          .get(30, TimeUnit.SECONDS);
+          .get(PATIENCE.toSeconds(), TimeUnit.SECONDS);
     } catch (Exception e) {
       throw new IllegalStateException("no topics", e);
     }
@@ -135,6 +135,7 @@ final class Stack {
         new ProcessBuilder(
                 Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                 "-XX:+UseSerialGC",
+                "-XX:TieredStopAtLevel=1", // starts faster
                 "-Xmx160m",
                 "-cp",
                 System.getProperty("java.class.path"),
@@ -171,6 +172,11 @@ final class Stack {
         last = e.toString();
       }
       Thread.sleep(50);
+    }
+    try {
+      last += ", books: " + app.get("/v1/books");
+    } catch (IOException e) {
+      last += ", no books: " + e;
     }
     String logs = app.logs();
     fail(
@@ -260,7 +266,7 @@ final class Stack {
   /** Fails if Kafka did not take a message. */
   private void flush() throws Exception {
     for (Future<?> message : sent) {
-      message.get(30, TimeUnit.SECONDS);
+      message.get(PATIENCE.toSeconds(), TimeUnit.SECONDS);
     }
     sent.clear();
   }

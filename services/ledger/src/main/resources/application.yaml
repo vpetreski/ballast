@@ -41,4 +41,7 @@ management:
 
 logging:
   structured.format.console: io.vanja.ballast.ledger.adapter.JsonLines
-  level.org.apache.kafka: warn
+  level:
+    org.apache.kafka: warn
+    # One line per message that was not sent. The outbox logs the failure of the whole batch once.
+    org.springframework.kafka.support.LoggingProducerListener: off

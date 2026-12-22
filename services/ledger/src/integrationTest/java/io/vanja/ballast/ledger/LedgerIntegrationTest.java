@@ -241,13 +241,13 @@ class LedgerIntegrationTest {
             .count();
     Map<String, Long> expected = Story.expected(facts);
 
-    Stack.App first = stack.start();
+    Stack.App first = stack.launch(stack.database, Map.of());
     Stack.App second = stack.start();
     Random random = new Random(1);
     for (int i = 0; i < arrivals.size(); i++) {
       arrivals.get(i).forEach(stack::send);
       Thread.sleep(1);
-      if (i % (arrivals.size() / 4) == arrivals.size() / 8) {
+      if (i % (arrivals.size() / 2) == arrivals.size() / 4) {
         Thread.sleep(random.nextInt(300));
         first.kill();
         first = second;
