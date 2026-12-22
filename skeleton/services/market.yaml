@@ -4,3 +4,4 @@ services:
     command: market
     depends_on:
       topics: {condition: service_completed_successfully}
+    ports: ["127.0.0.1:${BALLAST_PORTS:-74}70:7470"]

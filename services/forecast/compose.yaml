@@ -7,8 +7,6 @@ services:
     environment:
       KAFKA_BROKERS: kafka:9092
       BALLAST_HOMES: ${BALLAST_HOMES:-50}
-      # The market's stand-in takes every forecast for the fleet's. Say yes, or drop the line, once the real market reads `scope`.
-      FORECAST_PUBLISH_DISTRICTS: ${FORECAST_PUBLISH_DISTRICTS:-no}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     ports: ["127.0.0.1:${BALLAST_PORTS:-74}50:7450"]
     healthcheck:

@@ -1,0 +1,12 @@
+{
+  "nominalHz": 50,
+  "demandMw": 400,
+  "inertiaS": 3,
+  "lostMw": 60,
+  "firstCutHz": 48.8,
+  "homes": 10000,
+  "ratedPowerW": 5000,
+  "awardedMw": 40,
+  "measurementDelayS": 0.1,
+  "roundTripS": 1.5
+}
