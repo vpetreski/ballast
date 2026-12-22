@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Tests this module alone. Usage: services/copilot/check [static | unit | integration | evaluate]
+# Without an argument: all of them. BALLAST_PROJECT and BALLAST_PORTS choose the stack, as for ./ballast.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+export PYTHONPATH=src:.:../../contracts/gen/python
+unset ANTHROPIC_API_KEY # no test may reach a real model, not even by accident
+
+static() { uv run ruff format --check .; uv run ruff check .; uv run mypy; uv lock --check; }
+unit() { uv run pytest -m "not stack" "$@"; }
+evaluate() { uv run python -m evaluation "$@"; }
+
+integration() { # real Kafka and PostgreSQL; the service runs as a process of its own
+  local name compose=(docker compose --project-directory ../.. -f ../../compose.yaml)
+  for name in POSTGRES PULSE_DB DISPATCH_DB MARKET_DB LEDGER_DB MEMBERS_DB COPILOT_DB; do
+    export "${name}_PASSWORD=not-used-here" # compose wants them even for services that do not start
+  done
+  "${compose[@]}" up --build --detach --quiet-pull --quiet-build --wait postgres
+  "${compose[@]}" up --build --detach --quiet-pull --quiet-build topics
+  "${compose[@]}" wait topics >/dev/null
+  KAFKA_BROKERS="127.0.0.1:${BALLAST_PORTS:-74}92" POSTGRES_HOST=127.0.0.1 POSTGRES_PORT="${BALLAST_PORTS:-74}32" \
+    uv run pytest -m stack "$@"
+}
+
+case "${1:-all}" in
+  all) static; unit; evaluate; integration ;;
+  static | unit | evaluate | integration) "$@" ;;
+  *) echo "usage: $0 [static | unit | integration | evaluate]" >&2; exit 2 ;;
+esac

@@ -1,0 +1,49 @@
+# Paths start at the repository root: ./ballast passes it as the project directory.
+services:
+  copilot:
+    build: {context: ., dockerfile: services/copilot/Dockerfile}
+    depends_on:
+      topics: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+    environment:
+      KAFKA_BROKERS: kafka:9092
+      COPILOT_DB_PASSWORD: ${COPILOT_DB_PASSWORD:?run ./ballast up}
+      # Empty: nobody can sign in. ./ballast up makes one, like the passwords of the databases.
+      COPILOT_OPERATOR_PASSWORD: ${COPILOT_OPERATOR_PASSWORD:-}
+      # Only whether there is a key. The key itself goes to the container below and nowhere else.
+      COPILOT_CLAUDE_URL: ${ANTHROPIC_API_KEY:+http://copilot-claude:7461}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    volumes: ["./scenario:/scenario:ro"]
+    networks: [default, copilot-claude]
+    ports: ["127.0.0.1:${BALLAST_PORTS:-74}60:7460"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:7460/healthz', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 192m
+
+  # The only process that talks to a model. It has the API key and nothing else: no password, and a network in which
+  # there is no Kafka and no PostgreSQL, only the copilot and the way out.
+  copilot-claude:
+    build: {context: ., dockerfile: services/copilot/Dockerfile}
+    command: ["python", "-m", "copilot.claude"]
+    scale: 0${ANTHROPIC_API_KEY:+1} # none without a key
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      COPILOT_MODEL: ${COPILOT_MODEL:-claude-opus-5-6}
+      COPILOT_EFFORT: ${COPILOT_EFFORT:-medium}
+    networks: [copilot-claude]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+
+networks:
+  copilot-claude:
