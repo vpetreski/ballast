@@ -124,6 +124,8 @@ after settling ten events of 10,000 homes each, which is 400,040 postings. Read 
 ## What it deliberately does not do
 
 - **Decide.** Who delivered what is dispatch's verdict, and prices are the market's. The ledger only refuses to pay on a list it cannot verify.
+- **Pay for readiness without an event.** It learns which homes stood behind an award from the deliveries of a settled event. A real market would also
+  need dispatch to publish the list of armed homes at the end of each period.
 - **Withdraw a home.** A corrected manifest can change what a home delivered, not remove the home: the contract has no message for that, so the event would be parked.
 - **Undo a payment because a correction is incomplete.** Until the corrected manifest and deliveries match, the earlier settlement stands and the event shows as parked.
 - **Move money, convert currencies or make invoices.** Balances are kept per currency and never added across them.

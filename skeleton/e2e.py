@@ -42,8 +42,9 @@ books = get("80/v1/books")
 trip = json.loads((ROOT / "conformance/vectors/trip.json").read_text())["B"]
 
 check("the books balance", books["sum_micros"] == 0 and books["unbalanced_entries"] == 0, books)
-check("the member was paid for this event", statement["lines"][0]["event_id"] == proposal["event_id"], statement)
-check("paid more than nothing, once", len(statement["lines"]) == 1 and statement["total_micros"] > 0, statement["total_micros"])
+for_event = [line for line in statement["lines"] if line["event_id"] == proposal["event_id"]]
+check("paid for this event once: energy and the fee on it", len(for_event) == 2, for_event)
+check("paid for standing ready once: the period and the fee on it", len(statement["lines"]) == 4, statement["lines"])
 check("the copilot saw the same fall as the model", f"{trip['nadir_hz']:.1f}" in proposal["finding"], proposal["finding"])
 
 # The statement must follow from the physics: integrate the droop curve over the reference trace, by hand.
@@ -52,4 +53,15 @@ import island  # noqa: E402
 
 share = int(island.SCENARIO["homes"]["awarded_mw"] * 1e6) // island.SCENARIO["homes"]["count"]
 joules = sum(island.droop_w(round(hz * 1e6), 50_000_000, 15_000, 500_000, share) // 10 for _, hz, _, _ in trip["trace"])
-check("the amount follows from the physics", statement["total_micros"] == joules * 180_000_000 // 3_600_000_000, f"{joules} J")
+homes = int(os.environ.get("BALLAST_HOMES", "50"))
+energy = homes * joules * 180_000_000 // 3_600_000_000  # 180 per megawatt hour, in millionths
+ready = homes * share * 4 * 12_000_000 // 1_000_000  # 12 per megawatt and hour, for four hours
+
+
+def first(whole: int) -> int:
+    """home-00001's part of an amount split evenly: it comes first in the tie-break, so it is rounded up."""
+    return -(-whole // homes)
+
+
+expected = first(ready) - first(ready // 10) + first(energy) - first(energy // 10)
+check("the amount follows from the physics and the prices", statement["total_micros"] == expected, f"{joules} J, {expected} millionths")
