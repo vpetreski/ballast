@@ -454,8 +454,11 @@ type DeliveryManifest struct {
 	AcceptedJ  int64                  `protobuf:"varint,5,opt,name=accepted_j,json=acceptedJ,proto3" json:"accepted_j,omitempty"`
 	// SHA-256, lowercase hex, over the sorted lines "device_id:accepted_j", each ended by a newline.
 	DeliveriesSha256 string `protobuf:"bytes,6,opt,name=deliveries_sha256,json=deliveriesSha256,proto3" json:"deliveries_sha256,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// What the homes had confirmed when the event opened. Less than was sold if there were too few homes; standing ready is
+	// paid for the smaller of the two.
+	ArmedW        int64 `protobuf:"varint,7,opt,name=armed_w,json=armedW,proto3" json:"armed_w,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *DeliveryManifest) Reset() {
@@ -530,6 +533,13 @@ func (x *DeliveryManifest) GetDeliveriesSha256() string {
 	return ""
 }
 
+func (x *DeliveryManifest) GetArmedW() int64 {
+	if x != nil {
+		return x.ArmedW
+	}
+	return 0
+}
+
 var File_ballast_dispatch_v1_dispatch_proto protoreflect.FileDescriptor
 
 const file_ballast_dispatch_v1_dispatch_proto_rawDesc = "" +
@@ -568,7 +578,7 @@ const file_ballast_dispatch_v1_dispatch_proto_rawDesc = "" +
 	" \x01(\x03R\bmeteredJ\x12\x1d\n" +
 	"\n" +
 	"accepted_j\x18\v \x01(\x03R\tacceptedJ\x12>\n" +
-	"\averdict\x18\f \x01(\x0e2$.ballast.dispatch.v1.DeliveryVerdictR\averdict\"\xe1\x01\n" +
+	"\averdict\x18\f \x01(\x0e2$.ballast.dispatch.v1.DeliveryVerdictR\averdict\"\xfa\x01\n" +
 	"\x10DeliveryManifest\x12+\n" +
 	"\x04meta\x18\x01 \x01(\v2\x17.ballast.common.v1.MetaR\x04meta\x12\x19\n" +
 	"\bevent_id\x18\x02 \x01(\tR\aeventId\x12\x19\n" +
@@ -578,7 +588,8 @@ const file_ballast_dispatch_v1_dispatch_proto_rawDesc = "" +
 	"deliveries\x12\x1d\n" +
 	"\n" +
 	"accepted_j\x18\x05 \x01(\x03R\tacceptedJ\x12+\n" +
-	"\x11deliveries_sha256\x18\x06 \x01(\tR\x10deliveriesSha256*[\n" +
+	"\x11deliveries_sha256\x18\x06 \x01(\tR\x10deliveriesSha256\x12\x17\n" +
+	"\aarmed_w\x18\a \x01(\x03R\x06armedW*[\n" +
 	"\vCommandKind\x12\x1c\n" +
 	"\x18COMMAND_KIND_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10COMMAND_KIND_ARM\x10\x01\x12\x18\n" +

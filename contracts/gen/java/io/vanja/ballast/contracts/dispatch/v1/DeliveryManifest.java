@@ -237,6 +237,22 @@ private static final long serialVersionUID = 0L;
     }
   }
 
+  public static final int ARMED_W_FIELD_NUMBER = 7;
+  private long armedW_ = 0L;
+  /**
+   * <pre>
+   * What the homes had confirmed when the event opened. Less than was sold if there were too few homes; standing ready is
+   * paid for the smaller of the two.
+   * </pre>
+   *
+   * <code>int64 armed_w = 7;</code>
+   * @return The armedW.
+   */
+  @java.lang.Override
+  public long getArmedW() {
+    return armedW_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -269,6 +285,9 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(deliveriesSha256_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 6, deliveriesSha256_);
     }
+    if (armedW_ != 0L) {
+      output.writeInt64(7, armedW_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -293,6 +312,10 @@ private static final long serialVersionUID = 0L;
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(deliveriesSha256_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(6, deliveriesSha256_);
+    }
+    if (armedW_ != 0L) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeInt64Size(7, armedW_);
     }
     return size;
   }
@@ -333,6 +356,8 @@ private static final long serialVersionUID = 0L;
         != other.getAcceptedJ()) return false;
     if (!getDeliveriesSha256()
         .equals(other.getDeliveriesSha256())) return false;
+    if (getArmedW()
+        != other.getArmedW()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -359,6 +384,9 @@ private static final long serialVersionUID = 0L;
         getAcceptedJ());
     hash = (37 * hash) + DELIVERIES_SHA256_FIELD_NUMBER;
     hash = (53 * hash) + getDeliveriesSha256().hashCode();
+    hash = (37 * hash) + ARMED_W_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
+        getArmedW());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -510,6 +538,7 @@ private static final long serialVersionUID = 0L;
       deliveries_ = 0;
       acceptedJ_ = 0L;
       deliveriesSha256_ = "";
+      armedW_ = 0L;
       return this;
     }
 
@@ -570,6 +599,10 @@ private static final long serialVersionUID = 0L;
         result.deliveriesSha256_ = deliveriesSha256_;
         ;
       }
+      if (((from_bitField0_ & 0x00000040) != 0)) {
+        result.armedW_ = armedW_;
+        
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -608,6 +641,9 @@ private static final long serialVersionUID = 0L;
         deliveriesSha256_ = other.deliveriesSha256_;
         bitField0_ |= 0x00000020;
         onChanged();
+      }
+      if (other.getArmedW() != 0L) {
+        setArmedW(other.getArmedW());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -662,6 +698,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000020;
               break;
             } // case 50
+            case 56: {
+              armedW_ = input.readInt64();
+              bitField0_ |= 0x00000040;
+              break;
+            } // case 56
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1103,6 +1144,53 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       deliveriesSha256_ = value;
       bitField0_ |= 0x00000020;
+      onChanged();
+      return this;
+    }
+
+    private long armedW_ ;
+    /**
+     * <pre>
+     * What the homes had confirmed when the event opened. Less than was sold if there were too few homes; standing ready is
+     * paid for the smaller of the two.
+     * </pre>
+     *
+     * <code>int64 armed_w = 7;</code>
+     * @return The armedW.
+     */
+    @java.lang.Override
+    public long getArmedW() {
+      return armedW_;
+    }
+    /**
+     * <pre>
+     * What the homes had confirmed when the event opened. Less than was sold if there were too few homes; standing ready is
+     * paid for the smaller of the two.
+     * </pre>
+     *
+     * <code>int64 armed_w = 7;</code>
+     * @param value The armedW to set.
+     * @return This builder for chaining.
+     */
+    public Builder setArmedW(long value) {
+
+      armedW_ = value;
+      bitField0_ |= 0x00000040;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * What the homes had confirmed when the event opened. Less than was sold if there were too few homes; standing ready is
+     * paid for the smaller of the two.
+     * </pre>
+     *
+     * <code>int64 armed_w = 7;</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearArmedW() {
+      bitField0_ = (bitField0_ & ~0x00000040);
+      armedW_ = 0L;
       onChanged();
       return this;
     }

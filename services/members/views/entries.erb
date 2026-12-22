@@ -1,0 +1,28 @@
+<table>
+<caption><%= @name %></caption>
+<thead><tr><th scope="col">What, and how it is worked out</th><th scope="col">Amount in <%= @account.total.currency %></th></tr></thead>
+<tbody>
+<% (@account.standing + @account.early).each do |posting| %>
+<% calculation = @section.calculation(posting) %>
+<tr><th scope="row"><%= label(posting) %>
+<% if calculation %>
+<span class="sum"><%= sum(calculation) %></span>
+<% if calculation.result != posting.money.abs %>
+<span class="sum">The last digit was moved by one, so that the parts of all homes add up to the whole.</span>
+<% end %>
+<% elsif !posting.reversal? %>
+<span class="sum">We cannot show the calculation yet. Something it needs has not arrived here.</span>
+<% end %>
+</th><td><%= posting.money.digits %></td></tr>
+<% end %>
+<% @account.corrections.each do |posting, reversal| %>
+<tr class="corrected"><th scope="row"><%= label(posting) %>, booked earlier
+<% if (calculation = @section.calculation(posting)) %>
+<span class="sum"><%= sum(calculation) %></span>
+<% end %>
+</th><td><%= posting.money.digits %></td></tr>
+<tr class="corrected"><th scope="row">Cancelled on <%= IslandTime.moment(reversal.event_time_us) %></th><td><%= reversal.money.digits %></td></tr>
+<% end %>
+</tbody>
+<tfoot><tr><th scope="row">Together</th><td><%= @account.total.digits %></td></tr></tfoot>
+</table>
