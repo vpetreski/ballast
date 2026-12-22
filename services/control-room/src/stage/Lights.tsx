@@ -52,7 +52,9 @@ export function Lights({ player, dark, stage }: Props) {
         boxIn(e.getBoundingClientRect(), origin),
       );
       drawn = "nothing";
-      ask();
+      // At once and not on the next frame: a canvas with a new size is empty, and the browser would show it like that.
+      cancelAnimationFrame(asked);
+      paint();
     };
     const lost = (event: Event) => event.preventDefault();
     const restored = () => {
