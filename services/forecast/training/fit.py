@@ -3,7 +3,7 @@
 import numpy as np
 from sklearn.isotonic import IsotonicRegression
 
-from forecast.model import Fleet, Floats, Keys, Period, home_key
+from forecast.model import Fleet, Floats, Keys, Period, home_key, level
 from training.synthetic import HOMES, NEEDED_KWH, PERIODS_PER_DAY, Assumptions, Bools, History, Reals
 
 STEP_KWH = 0.25
@@ -44,8 +44,7 @@ def _learn(history: History, days: slice) -> Period:
 
 def _count(spare: Reals, drawn: Reals, eligible: Bools) -> tuple[Floats, Floats]:
     """[day, level]: homes that had about this much to spare, and those of them whose household needed no more."""
-    level = np.clip(np.rint(spare / STEP_KWH), 0, LEVELS - 1).astype(np.int64)
-    cell = level + np.arange(len(spare))[:, None] * LEVELS
+    cell = level(spare.astype(np.float64), STEP_KWH, LEVELS) + np.arange(len(spare))[:, None] * LEVELS
     asked = np.bincount(cell[eligible], minlength=len(spare) * LEVELS)
     lasted = np.bincount(cell[eligible & (drawn <= spare)], minlength=len(spare) * LEVELS)
     return asked.reshape(-1, LEVELS).astype(np.float64), lasted.reshape(-1, LEVELS).astype(np.float64)

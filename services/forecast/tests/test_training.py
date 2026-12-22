@@ -6,7 +6,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from forecast.model import Model, careful, quantiles, scenarios
+from forecast.model import Model, careful, level, quantiles, scenarios
 from training import backtest, train
 from training.card import card
 from training.fit import STEP_KWH, WINDOW, device_keys, fit, fleet_at
@@ -65,12 +65,11 @@ def test_the_model_reproduces_the_days_it_remembers(history: History) -> None:
     until = WINDOW * PERIODS_PER_DAY
     evening = fit(history, until)[0]
     for scenario, p in ((0, 0), (100, 600), (363, 363 * 6)):
-        odds = np.interp(
-            history.spare_kwh[p][history.eligible[p]], np.arange(len(evening.usual)) * STEP_KWH, evening.usual
-        )
+        spare = history.spare_kwh[p][history.eligible[p]].astype(np.float64)
+        odds = evening.usual[level(spare, STEP_KWH, len(evening.usual))]
         expected = (1 / (1 + np.exp(-odds - evening.day[scenario]))).sum()
         really = (history.eligible[p] & (history.drawn_kwh[p] <= history.spare_kwh[p])).sum()
-        assert expected == pytest.approx(really, abs=1.0)
+        assert expected == pytest.approx(really, abs=0.5)
 
 
 def test_the_committed_model_is_the_one_the_committed_numbers_are_about() -> None:

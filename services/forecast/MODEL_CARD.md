@@ -1,4 +1,4 @@
-# Model card: scenarios-bc7de08aa0e1
+# Model card: scenarios-fcd06bddd735
 
 Written by `./check train`. Do not edit: a test compares it with [`model/backtest.json`](model/backtest.json).
 
@@ -49,19 +49,19 @@ The same chances for the same homes, added up differently.
 
 | Method | Pinball loss | P10 promised | P10 kept | 95 % interval | Missing when broken | P50 kept | P90 kept |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **joint scenarios** (shipped) | 0.376 | 81.4 % | **90.9 %** | 89.1 to 92.6 | 2.2 % | 50.7 % | 6.8 % |
-| independent homes | 0.491 | 82.5 % | **83.0 %** | 80.4 to 85.5 | 2.8 % | 71.9 % | 44.8 % |
-| sum of homes' quantiles | 1.351 | 68.1 % | **34.8 %** | 34.2 to 35.5 | 0.7 % | 1.9 % | 0.1 % |
-| sum of districts' quantiles | 0.457 | 80.3 % | **94.9 %** | 93.9 to 95.9 | 2.7 % | 14.5 % | 0.9 % |
+| **joint scenarios** (shipped) | 0.375 | 81.4 % | **90.9 %** | 89.1 to 92.6 | 2.2 % | 50.4 % | 6.9 % |
+| independent homes | 0.49 | 82.5 % | **83.2 %** | 80.5 to 85.7 | 2.9 % | 71.9 % | 45.1 % |
+| sum of homes' quantiles | 1.31 | 68.3 % | **35.0 %** | 34.3 to 35.7 | 0.7 % | 1.8 % | 0.0 % |
+| sum of districts' quantiles | 0.456 | 80.4 % | **94.9 %** | 93.9 to 95.9 | 2.8 % | 14.8 % | 0.9 % |
 
 From 18:00 to 22:00:
 
 | Method | Pinball loss | P10 promised | P10 kept | 95 % interval | Missing when broken | P50 kept | P90 kept |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **joint scenarios** (shipped) | 1.33 | 73.4 % | **84.3 %** | 78.0 to 90.1 | 2.9 % | 43.7 % | 8.8 % |
-| independent homes | 1.845 | 79.2 % | **58.2 %** | 49.2 to 67.0 | 4.6 % | 48.9 % | 41.8 % |
-| sum of homes' quantiles | 5.465 | 0.0 % | **100.0 %** | 100.0 to 100.0 | 0.0 % | 2.2 % | 0.3 % |
-| sum of districts' quantiles | 1.344 | 72.5 % | **87.4 %** | 81.9 to 92.3 | 2.5 % | 42.9 % | 3.3 % |
+| **joint scenarios** (shipped) | 1.328 | 73.5 % | **83.5 %** | 76.9 to 89.6 | 2.9 % | 43.1 % | 9.1 % |
+| independent homes | 1.839 | 79.2 % | **57.7 %** | 48.4 to 66.8 | 4.5 % | 48.4 % | 42.3 % |
+| sum of homes' quantiles | 5.194 | 0.0 % | **100.0 %** | 100.0 to 100.0 | 0.0 % | 3.3 % | 0.3 % |
+| sum of districts' quantiles | 1.34 | 72.7 % | **87.4 %** | 81.9 to 92.3 | 2.7 % | 43.7 % | 3.3 % |
 
 ## Hour by hour
 
@@ -70,12 +70,12 @@ model or because of the weather of this one year.
 
 | Starts | P10 promised | P10 kept | 95 % interval | Kept in other worlds, mean | from, to | Eligible homes seen |
 |---|---:|---:|---:|---:|---:|---:|
-| 18:00 | 73.4 % | 84.3 % | 78.0 to 90.1 | 89.3 % | 83.5 to 92.6 | 87.2 to 99.6 % |
-| 22:00 | 60.2 % | 89.0 % | 85.2 to 92.6 | 90.0 % | 87.4 to 92.9 | 59.6 to 95.3 % |
+| 18:00 | 73.5 % | 83.5 % | 76.9 to 89.6 | 89.0 % | 83.5 to 92.6 | 87.2 to 99.6 % |
+| 22:00 | 60.2 % | 89.6 % | 85.7 to 93.1 | 90.3 % | 87.6 to 92.3 | 59.6 to 95.3 % |
 | 02:00 | 61.6 % | 95.6 % | 93.1 to 97.8 | 94.6 % | 93.4 to 95.6 | 40.7 to 74.2 % |
-| 06:00 | 97.9 % | 95.3 % | 93.1 to 97.5 | 94.0 % | 92.0 to 95.6 | 98.6 to 99.6 % |
-| 10:00 | 97.8 % | 90.7 % | 86.8 to 94.0 | 91.7 % | 87.9 to 94.0 | 98.3 to 99.6 % |
-| 14:00 | 97.4 % | 90.4 % | 87.1 to 93.4 | 92.0 % | 90.1 to 94.2 | 94.7 to 99.6 % |
+| 06:00 | 97.9 % | 95.3 % | 92.9 to 97.5 | 93.8 % | 91.2 to 95.6 | 98.6 to 99.6 % |
+| 10:00 | 97.8 % | 90.9 % | 87.1 to 94.2 | 91.8 % | 88.5 to 94.2 | 98.3 to 99.6 % |
+| 14:00 | 97.4 % | 90.4 % | 86.8 to 93.4 | 92.1 % | 90.1 to 94.2 | 94.7 to 99.6 % |
 
 ## The fleet a run of this repository starts with
 

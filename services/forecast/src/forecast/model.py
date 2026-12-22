@@ -111,10 +111,16 @@ def luck(key: Keys, scenarios: int) -> Floats:
     return lucky
 
 
+def level(spare_kwh: Floats, step_kwh: float, levels: int) -> Ints:
+    """The training counts homes by these levels and the service looks them up by the same, so that a home is judged as
+    the homes were from which that was learned. Interpolating would treat a battery just below its charge limit as one
+    that is half way to being used."""
+    return np.clip(np.rint(spare_kwh / step_kwh), 0, levels - 1).astype(np.int64)
+
+
 def chances(period: Period, step_kwh: float, district: int, spare_kwh: Floats) -> Floats:
     """[home, scenario]: how likely a home with this much to spare is still there at the end of the period."""
-    levels = np.arange(len(period.usual)) * step_kwh
-    odds = np.interp(spare_kwh, levels, period.usual)[:, None] + period.day
+    odds = period.usual[level(spare_kwh, step_kwh, len(period.usual))][:, None] + period.day
     chance: Floats = period.reached[:, district] / (1 + np.exp(-odds))
     return chance
 
