@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Tests this module alone, in containers. Usage: services/members/check [static | unit | integration | browser]
+# Without an argument: all four. BALLAST_PROJECT and BALLAST_PORTS choose the names and the ports, as for ./ballast.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+
+export BALLAST_PROJECT="${BALLAST_PROJECT:-ballast}-check" # a stack of its own, so that a running one is not touched
+for name in POSTGRES PULSE_DB DISPATCH_DB MARKET_DB LEDGER_DB MEMBERS_DB COPILOT_DB; do
+  export "${name}_PASSWORD=only-for-this-check"
+done
+
+compose() { docker compose --project-directory ../.. -f ../../compose.yaml -f compose.yaml "$@"; }
+image() { docker build --quiet --target check --tag ballast-members-check --file Dockerfile ../.. >/dev/null; }
+run() { # in the image with all gems, with the source mounted
+  docker run --rm --cpus 4 --volume "$PWD/../..":/ballast ${network[@]+"${network[@]}"} ballast-members-check bundle exec "$@"
+}
+network=()
+
+static() { run rubocop --cache false; run steep check --jobs 2; }
+unit() { run ruby -Itest -e 'Dir["test/*_test.rb"].each { require "./#{it}" }' -- "$@"; }
+
+stack() {
+  network=(--network "${BALLAST_PROJECT}_default" --env "MEMBERS_DB_PASSWORD=$MEMBERS_DB_PASSWORD")
+  compose up --detach --wait --quiet-pull postgres
+  compose up --build --detach --quiet-pull --quiet-build topics
+  compose wait topics >/dev/null
+}
+integration() { mkdir -p log; stack; run ruby -Itest test/integration/projection_test.rb "$@"; }
+browser() { # the container as it ships, asked by a real browser
+  stack
+  run ruby -Itest test/integration/seed.rb
+  compose up --build --detach --quiet-build members
+  export MEMBERS_URL="http://127.0.0.1:${BALLAST_PORTS:-74}90"
+  (cd browser && npm ci --no-audit --no-fund --loglevel=error && npx playwright install chromium-headless-shell && npx playwright test "$@")
+}
+
+image
+trap '[[ ${#network[@]} -eq 0 ]] || compose --progress quiet down --volumes --remove-orphans' EXIT
+case "${1:-all}" in
+  all) static; unit; integration; browser ;;
+  static | unit | integration | browser) "$@" ;;
+  *) echo "usage: $0 [static | unit | integration | browser]" >&2; exit 2 ;;
+esac

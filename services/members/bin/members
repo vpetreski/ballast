@@ -1,0 +1,31 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "puma"
+require "puma/server"
+
+require_relative "../lib/members/projector"
+require_relative "../lib/members/web"
+
+THREADS = 4
+
+Members::Telemetry.start
+Members::Database.connect.then do |connection|
+  Members::Database.migrate(connection)
+  connection.close
+end
+
+projector = Members::Projector.new
+%w[TERM INT].each { |signal| trap(signal) { projector.stop } }
+
+web = Puma::Server.new(
+  Members::Web.new(Members::Reader.new(THREADS), projector), nil,
+  min_threads: 1, max_threads: THREADS, lowlevel_error_handler: Members::Web.method(:broken)
+)
+web.add_tcp_listener("0.0.0.0", 7490)
+web.run
+
+projector.run # until a signal; if it fails in a way it does not know, the process ends and is started again
+web.stop(true)
+Members::Telemetry.stop
+Members::LOG.info(msg: "stopped")

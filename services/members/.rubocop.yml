@@ -1,0 +1,40 @@
+plugins: [rubocop-minitest, rubocop-performance]
+AllCops:
+  TargetRubyVersion: 4.0
+  NewCops: enable
+Layout/LineLength:
+  Max: 130
+Style/StringLiterals:
+  EnforcedStyle: double_quotes
+Style/StringLiteralsInInterpolation:
+  EnforcedStyle: single_quotes
+Style/FormatStringToken:
+  EnforcedStyle: unannotated
+Style/DocumentDynamicEvalDefinition:
+  Exclude: [lib/members/page.rb] # what it defines is a whole template
+# Steep reads the methods of a record only from a class body.
+Style/DataInheritance:
+  Enabled: false
+Style/MultilineBlockChain:
+  Enabled: false
+# One test tells one story, however many things have to be true in it.
+Minitest/MultipleAssertions:
+  Enabled: false
+# A few longer methods read better whole than in pieces: a record and its columns, a rule and its cases.
+Metrics/AbcSize:
+  Max: 26
+  Exclude: [test/**/*]
+Metrics/CyclomaticComplexity:
+  Max: 9
+  Exclude: [test/**/*]
+Metrics/PerceivedComplexity:
+  Max: 9
+  Exclude: [test/**/*]
+Metrics/MethodLength:
+  Max: 15
+  Exclude: [test/**/*]
+Metrics/ClassLength:
+  Exclude: [test/**/*]
+Metrics/ParameterLists:
+  CountKeywordArgs: false
+  Exclude: [test/**/*]

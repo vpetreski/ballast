@@ -1,0 +1,17 @@
+# Paths start at the repository root: ./ballast passes it as the project directory.
+services:
+  members:
+    build: {context: ., dockerfile: services/members/Dockerfile}
+    restart: on-failure
+    depends_on:
+      topics: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+    environment:
+      KAFKA_BROKERS: kafka:9092
+      MEMBERS_DB_PASSWORD: ${MEMBERS_DB_PASSWORD:?run ./ballast up}
+      OTEL_EXPORTER_OTLP_ENDPOINT: # passed through only when it is set
+    ports: ["127.0.0.1:${BALLAST_PORTS:-74}90:7490"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
