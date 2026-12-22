@@ -51,7 +51,7 @@ public interface PostingOrBuilder extends
 
   /**
    * <pre>
-   * "operator", "platform" or "member:&lt;device_id&gt;".
+   * "operator", "platform", "member:&lt;device_id&gt;", or "held:&lt;device_id&gt;" while a delivery is disputed.
    * </pre>
    *
    * <code>string account_id = 4;</code>
@@ -60,7 +60,7 @@ public interface PostingOrBuilder extends
   java.lang.String getAccountId();
   /**
    * <pre>
-   * "operator", "platform" or "member:&lt;device_id&gt;".
+   * "operator", "platform", "member:&lt;device_id&gt;", or "held:&lt;device_id&gt;" while a delivery is disputed.
    * </pre>
    *
    * <code>string account_id = 4;</code>

@@ -50,5 +50,6 @@ message Durable {
 }
 
 message SlowDown {
+  // Send each home's live reading no more often than this. Zero: the gateway keeps up again.
   int32 min_interval_ms = 1;
 }

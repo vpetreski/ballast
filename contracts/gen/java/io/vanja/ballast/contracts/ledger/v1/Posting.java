@@ -178,7 +178,7 @@ private static final long serialVersionUID = 0L;
   private volatile java.lang.Object accountId_ = "";
   /**
    * <pre>
-   * "operator", "platform" or "member:&lt;device_id&gt;".
+   * "operator", "platform", "member:&lt;device_id&gt;", or "held:&lt;device_id&gt;" while a delivery is disputed.
    * </pre>
    *
    * <code>string account_id = 4;</code>
@@ -199,7 +199,7 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * "operator", "platform" or "member:&lt;device_id&gt;".
+   * "operator", "platform", "member:&lt;device_id&gt;", or "held:&lt;device_id&gt;" while a delivery is disputed.
    * </pre>
    *
    * <code>string account_id = 4;</code>
@@ -1241,7 +1241,7 @@ private static final long serialVersionUID = 0L;
     private java.lang.Object accountId_ = "";
     /**
      * <pre>
-     * "operator", "platform" or "member:&lt;device_id&gt;".
+     * "operator", "platform", "member:&lt;device_id&gt;", or "held:&lt;device_id&gt;" while a delivery is disputed.
      * </pre>
      *
      * <code>string account_id = 4;</code>
@@ -1261,7 +1261,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * "operator", "platform" or "member:&lt;device_id&gt;".
+     * "operator", "platform", "member:&lt;device_id&gt;", or "held:&lt;device_id&gt;" while a delivery is disputed.
      * </pre>
      *
      * <code>string account_id = 4;</code>
@@ -1282,7 +1282,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * "operator", "platform" or "member:&lt;device_id&gt;".
+     * "operator", "platform", "member:&lt;device_id&gt;", or "held:&lt;device_id&gt;" while a delivery is disputed.
      * </pre>
      *
      * <code>string account_id = 4;</code>
@@ -1299,7 +1299,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * "operator", "platform" or "member:&lt;device_id&gt;".
+     * "operator", "platform", "member:&lt;device_id&gt;", or "held:&lt;device_id&gt;" while a delivery is disputed.
      * </pre>
      *
      * <code>string account_id = 4;</code>
@@ -1313,7 +1313,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * "operator", "platform" or "member:&lt;device_id&gt;".
+     * "operator", "platform", "member:&lt;device_id&gt;", or "held:&lt;device_id&gt;" while a delivery is disputed.
      * </pre>
      *
      * <code>string account_id = 4;</code>

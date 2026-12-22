@@ -52,6 +52,10 @@ private static final long serialVersionUID = 0L;
   public static final int MIN_INTERVAL_MS_FIELD_NUMBER = 1;
   private int minIntervalMs_ = 0;
   /**
+   * <pre>
+   * Send each home's live reading no more often than this. Zero: the gateway keeps up again.
+   * </pre>
+   *
    * <code>int32 min_interval_ms = 1;</code>
    * @return The minIntervalMs.
    */
@@ -360,6 +364,10 @@ private static final long serialVersionUID = 0L;
 
     private int minIntervalMs_ ;
     /**
+     * <pre>
+     * Send each home's live reading no more often than this. Zero: the gateway keeps up again.
+     * </pre>
+     *
      * <code>int32 min_interval_ms = 1;</code>
      * @return The minIntervalMs.
      */
@@ -368,6 +376,10 @@ private static final long serialVersionUID = 0L;
       return minIntervalMs_;
     }
     /**
+     * <pre>
+     * Send each home's live reading no more often than this. Zero: the gateway keeps up again.
+     * </pre>
+     *
      * <code>int32 min_interval_ms = 1;</code>
      * @param value The minIntervalMs to set.
      * @return This builder for chaining.
@@ -380,6 +392,10 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
+     * <pre>
+     * Send each home's live reading no more often than this. Zero: the gateway keeps up again.
+     * </pre>
+     *
      * <code>int32 min_interval_ms = 1;</code>
      * @return This builder for chaining.
      */

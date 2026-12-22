@@ -141,6 +141,7 @@ def topics() -> None:
     wanted = []
     for name, t in TOPICS["topics"].items():
         config = {"cleanup.policy": "compact"} if t.get("compacted") else {"retention.ms": str(t["retention_hours"] * 3_600_000)}
+        config["compression.type"] = TOPICS["defaults"]["compression"]
         wanted.append(NewTopic(name, num_partitions=t.get("partitions", default), replication_factor=1, config=config))
     admin = AdminClient({"bootstrap.servers": BROKERS})  # must outlive the replies
     for name, future in admin.create_topics(wanted).items():
@@ -224,13 +225,19 @@ def forecast() -> None:
 
 def market() -> None:
     bus = Bus("forecast.availability.v1")
+    awards = []
+    serve(7470, lambda path: (200, awards) if path == "/v1/awards" else (404, {}))
     for _, raw in bus.read():
         f = market_v1.AvailabilityForecast.FromString(raw)
+        if f.scope != "fleet" or awards:  # one award: what was sold does not change with a later revision
+            continue
         p10 = next(q.power_w for q in f.quantiles if q.probability_milli == 100)
         bus.send("market.awards.v1", "award-1", market_v1.Award(
             meta=meta("award-1", f.period_start_us), award_id="award-1", period_start_us=f.period_start_us, period_end_us=f.period_end_us,
             awarded_w=min(p10, SHARE_W * HOMES), availability_price_micros_per_mw_h=12_000_000, utilisation_price_micros_per_mwh=180_000_000, currency=CURRENCY))
         bus.flush()
+        awards.append({"award_id": "award-1", "period_start_us": f.period_start_us, "period_end_us": f.period_end_us, "awarded_w": min(p10, SHARE_W * HOMES),
+                       "availability_price_micros_per_mw_h": 12_000_000, "utilisation_price_micros_per_mwh": 180_000_000, "currency": CURRENCY})
 
 
 def dispatch() -> None:

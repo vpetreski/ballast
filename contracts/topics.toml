@@ -2,6 +2,9 @@
 # A topic name ends in its major version. Keys decide order: messages with one key are read in the order written.
 [defaults]
 partitions = 6
+# The broker stores every batch like this, whatever the producer sent. gzip is in the standard library of all nine languages;
+# snappy, lz4 and zstd need native code that a locked-down container may refuse to load.
+compression = "gzip"
 [topics."sim.clock.v1"]
 message = "ballast.sim.v1.ClockAnchor"
 key = "clock"

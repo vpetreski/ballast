@@ -369,8 +369,9 @@ func (x *Durable) GetMessageIds() []string {
 }
 
 type SlowDown struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	MinIntervalMs int32                  `protobuf:"varint,1,opt,name=min_interval_ms,json=minIntervalMs,proto3" json:"min_interval_ms,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Send each home's live reading no more often than this. Zero: the gateway keeps up again.
+	MinIntervalMs int32 `protobuf:"varint,1,opt,name=min_interval_ms,json=minIntervalMs,proto3" json:"min_interval_ms,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }

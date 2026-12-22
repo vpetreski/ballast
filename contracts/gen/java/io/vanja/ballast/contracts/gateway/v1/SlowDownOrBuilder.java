@@ -11,6 +11,10 @@ public interface SlowDownOrBuilder extends
     com.google.protobuf.MessageOrBuilder {
 
   /**
+   * <pre>
+   * Send each home's live reading no more often than this. Zero: the gateway keeps up again.
+   * </pre>
+   *
    * <code>int32 min_interval_ms = 1;</code>
    * @return The minIntervalMs.
    */

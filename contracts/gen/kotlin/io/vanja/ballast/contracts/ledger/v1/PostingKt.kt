@@ -96,7 +96,7 @@ public object PostingKt {
 
     /**
      * ```
-     * "operator", "platform" or "member:<device_id>".
+     * "operator", "platform", "member:<device_id>", or "held:<device_id>" while a delivery is disputed.
      * ```
      *
      * `string account_id = 4;`
@@ -110,7 +110,7 @@ public object PostingKt {
       }
     /**
      * ```
-     * "operator", "platform" or "member:<device_id>".
+     * "operator", "platform", "member:<device_id>", or "held:<device_id>" while a delivery is disputed.
      * ```
      *
      * `string account_id = 4;`

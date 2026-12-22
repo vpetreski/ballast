@@ -162,7 +162,7 @@ namespace Ballast.Contracts.Ledger.V1 {
     private string accountId_ = "";
     /**
      * <summary>
-     *  "operator", "platform" or "member:&lt;device_id>".
+     *  "operator", "platform", "member:&lt;device_id>", or "held:&lt;device_id>" while a delivery is disputed.
      * </summary>
      */
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]

@@ -30,6 +30,10 @@ public object SlowDownKt {
     internal fun _build(): io.vanja.ballast.contracts.gateway.v1.SlowDown = _builder.build()
 
     /**
+     * ```
+     * Send each home's live reading no more often than this. Zero: the gateway keeps up again.
+     * ```
+     *
      * `int32 min_interval_ms = 1;`
      */
     public var minIntervalMs: kotlin.Int
@@ -40,6 +44,10 @@ public object SlowDownKt {
         _builder.minIntervalMs = value
       }
     /**
+     * ```
+     * Send each home's live reading no more often than this. Zero: the gateway keeps up again.
+     * ```
+     *
      * `int32 min_interval_ms = 1;`
      */
     public fun clearMinIntervalMs() {

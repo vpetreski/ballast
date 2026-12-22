@@ -1,0 +1,431 @@
+{
+ "model_version": "scenarios-fcd06bddd735",
+ "days_remembered": 364,
+ "forecasts_judged": 2184,
+ "all_day": {
+  "nameplate": {
+   "pinball": 8.566,
+   "p10_kept": 0.0,
+   "p10_kept_low": 0.0,
+   "p10_kept_high": 0.0,
+   "p50_kept": 0.0,
+   "p90_kept": 0.0,
+   "promised": 100.0,
+   "missing_when_broken": 17.1
+  },
+  "eligible now": {
+   "pinball": 4.182,
+   "p10_kept": 0.0,
+   "p10_kept_low": 0.0,
+   "p10_kept_high": 0.0,
+   "p50_kept": 0.0,
+   "p90_kept": 0.0,
+   "promised": 91.2,
+   "missing_when_broken": 8.4
+  },
+  "last period": {
+   "pinball": 1.425,
+   "p10_kept": 87.2,
+   "p10_kept_low": 84.4,
+   "p10_kept_high": 89.9,
+   "p50_kept": 48.4,
+   "p90_kept": 11.3,
+   "promised": 76.5,
+   "missing_when_broken": 2.7
+  },
+  "last week": {
+   "pinball": 1.254,
+   "p10_kept": 87.4,
+   "p10_kept_low": 84.0,
+   "p10_kept_high": 90.3,
+   "p50_kept": 50.6,
+   "p90_kept": 11.8,
+   "promised": 77.9,
+   "missing_when_broken": 3.7
+  },
+  "usual for the hour": {
+   "pinball": 1.062,
+   "p10_kept": 85.7,
+   "p10_kept_low": 81.7,
+   "p10_kept_high": 89.3,
+   "p50_kept": 45.1,
+   "p90_kept": 9.4,
+   "promised": 78.5,
+   "missing_when_broken": 3.5
+  },
+  "gradient boosting": {
+   "pinball": 0.426,
+   "p10_kept": 87.8,
+   "p10_kept_low": 86.0,
+   "p10_kept_high": 89.4,
+   "p50_kept": 48.0,
+   "p90_kept": 12.5,
+   "promised": 81.1,
+   "missing_when_broken": 1.6
+  },
+  "joint scenarios": {
+   "pinball": 0.375,
+   "p10_kept": 90.9,
+   "p10_kept_low": 89.1,
+   "p10_kept_high": 92.6,
+   "p50_kept": 50.4,
+   "p90_kept": 6.9,
+   "promised": 81.4,
+   "missing_when_broken": 2.2
+  },
+  "sum of homes' quantiles": {
+   "pinball": 1.31,
+   "p10_kept": 35.0,
+   "p10_kept_low": 34.3,
+   "p10_kept_high": 35.7,
+   "p50_kept": 1.8,
+   "p90_kept": 0.0,
+   "promised": 68.3,
+   "missing_when_broken": 0.7
+  },
+  "sum of districts' quantiles": {
+   "pinball": 0.456,
+   "p10_kept": 94.9,
+   "p10_kept_low": 93.9,
+   "p10_kept_high": 95.9,
+   "p50_kept": 14.8,
+   "p90_kept": 0.9,
+   "promised": 80.4,
+   "missing_when_broken": 2.8
+  },
+  "independent homes": {
+   "pinball": 0.49,
+   "p10_kept": 83.2,
+   "p10_kept_low": 80.5,
+   "p10_kept_high": 85.7,
+   "p50_kept": 71.9,
+   "p90_kept": 45.1,
+   "promised": 82.5,
+   "missing_when_broken": 2.9
+  }
+ },
+ "evening": {
+  "nameplate": {
+   "pinball": 10.203,
+   "p10_kept": 0.0,
+   "p10_kept_low": 0.0,
+   "p10_kept_high": 0.0,
+   "p50_kept": 0.0,
+   "p90_kept": 0.0,
+   "promised": 100.0,
+   "missing_when_broken": 20.4
+  },
+  "eligible now": {
+   "pinball": 9.556,
+   "p10_kept": 0.0,
+   "p10_kept_low": 0.0,
+   "p10_kept_high": 0.0,
+   "p50_kept": 0.0,
+   "p90_kept": 0.0,
+   "promised": 98.7,
+   "missing_when_broken": 19.1
+  },
+  "last period": {
+   "pinball": 1.681,
+   "p10_kept": 82.7,
+   "p10_kept_low": 75.8,
+   "p10_kept_high": 88.7,
+   "p50_kept": 40.9,
+   "p90_kept": 9.1,
+   "promised": 72.5,
+   "missing_when_broken": 4.4
+  },
+  "last week": {
+   "pinball": 1.942,
+   "p10_kept": 85.7,
+   "p10_kept_low": 79.7,
+   "p10_kept_high": 90.7,
+   "p50_kept": 49.2,
+   "p90_kept": 12.9,
+   "promised": 71.6,
+   "missing_when_broken": 4.5
+  },
+  "usual for the hour": {
+   "pinball": 1.672,
+   "p10_kept": 82.1,
+   "p10_kept_low": 75.5,
+   "p10_kept_high": 88.2,
+   "p50_kept": 40.4,
+   "p90_kept": 8.2,
+   "promised": 72.5,
+   "missing_when_broken": 4.3
+  },
+  "gradient boosting": {
+   "pinball": 1.224,
+   "p10_kept": 84.9,
+   "p10_kept_low": 78.6,
+   "p10_kept_high": 90.4,
+   "p50_kept": 43.1,
+   "p90_kept": 10.4,
+   "promised": 74.0,
+   "missing_when_broken": 2.6
+  },
+  "joint scenarios": {
+   "pinball": 1.328,
+   "p10_kept": 83.5,
+   "p10_kept_low": 76.9,
+   "p10_kept_high": 89.6,
+   "p50_kept": 43.1,
+   "p90_kept": 9.1,
+   "promised": 73.5,
+   "missing_when_broken": 2.9
+  },
+  "sum of homes' quantiles": {
+   "pinball": 5.194,
+   "p10_kept": 100.0,
+   "p10_kept_low": 100.0,
+   "p10_kept_high": 100.0,
+   "p50_kept": 3.3,
+   "p90_kept": 0.3,
+   "promised": 0.0,
+   "missing_when_broken": 0.0
+  },
+  "sum of districts' quantiles": {
+   "pinball": 1.34,
+   "p10_kept": 87.4,
+   "p10_kept_low": 81.9,
+   "p10_kept_high": 92.3,
+   "p50_kept": 43.7,
+   "p90_kept": 3.3,
+   "promised": 72.7,
+   "missing_when_broken": 2.7
+  },
+  "independent homes": {
+   "pinball": 1.839,
+   "p10_kept": 57.7,
+   "p10_kept_low": 48.4,
+   "p10_kept_high": 66.8,
+   "p50_kept": 48.4,
+   "p90_kept": 42.3,
+   "promised": 79.2,
+   "missing_when_broken": 4.5
+  }
+ },
+ "shipped_by_hour": {
+  "18:00": {
+   "pinball": 1.328,
+   "p10_kept": 83.5,
+   "p10_kept_low": 76.9,
+   "p10_kept_high": 89.6,
+   "p50_kept": 43.1,
+   "p90_kept": 9.1,
+   "promised": 73.5,
+   "missing_when_broken": 2.9
+  },
+  "22:00": {
+   "pinball": 0.353,
+   "p10_kept": 89.6,
+   "p10_kept_low": 85.7,
+   "p10_kept_high": 93.1,
+   "p50_kept": 49.5,
+   "p90_kept": 9.6,
+   "promised": 60.2,
+   "missing_when_broken": 1.0
+  },
+  "02:00": {
+   "pinball": 0.091,
+   "p10_kept": 95.6,
+   "p10_kept_low": 93.1,
+   "p10_kept_high": 97.8,
+   "p50_kept": 57.1,
+   "p90_kept": 6.3,
+   "promised": 61.6,
+   "missing_when_broken": 2.2
+  },
+  "06:00": {
+   "pinball": 0.126,
+   "p10_kept": 95.3,
+   "p10_kept_low": 92.9,
+   "p10_kept_high": 97.5,
+   "p50_kept": 56.3,
+   "p90_kept": 7.1,
+   "promised": 97.9,
+   "missing_when_broken": 3.0
+  },
+  "10:00": {
+   "pinball": 0.198,
+   "p10_kept": 90.9,
+   "p10_kept_low": 87.1,
+   "p10_kept_high": 94.2,
+   "p50_kept": 49.5,
+   "p90_kept": 4.9,
+   "promised": 97.8,
+   "missing_when_broken": 2.9
+  },
+  "14:00": {
+   "pinball": 0.154,
+   "p10_kept": 90.4,
+   "p10_kept_low": 86.8,
+   "p10_kept_high": 93.4,
+   "p50_kept": 46.7,
+   "p90_kept": 4.4,
+   "promised": 97.4,
+   "missing_when_broken": 1.6
+  }
+ },
+ "p10_kept_in_other_worlds": {
+  "18:00": [
+   83.5,
+   90.7,
+   87.9,
+   90.4,
+   88.7,
+   92.6,
+   87.4,
+   89.0,
+   90.1,
+   89.3
+  ],
+  "22:00": [
+   87.6,
+   92.3,
+   92.0,
+   91.2,
+   90.9,
+   89.8,
+   88.2,
+   89.6,
+   90.7,
+   90.9
+  ],
+  "02:00": [
+   94.0,
+   95.3,
+   95.6,
+   94.5,
+   94.5,
+   94.8,
+   94.8,
+   93.4,
+   95.6,
+   93.4
+  ],
+  "06:00": [
+   93.1,
+   94.8,
+   95.6,
+   94.8,
+   94.2,
+   95.1,
+   91.8,
+   94.0,
+   93.7,
+   91.2
+  ],
+  "10:00": [
+   90.7,
+   91.8,
+   92.9,
+   92.3,
+   89.8,
+   92.0,
+   88.5,
+   93.4,
+   94.2,
+   92.6
+  ],
+  "14:00": [
+   92.3,
+   92.0,
+   92.3,
+   92.9,
+   91.2,
+   91.5,
+   90.1,
+   94.0,
+   94.2,
+   90.7
+  ]
+ },
+ "fresh_fleet": [
+  {
+   "homes": 50,
+   "p10": 0.76,
+   "p50": 0.86,
+   "p90": 0.94
+  },
+  {
+   "homes": 2000,
+   "p10": 0.782,
+   "p50": 0.8595,
+   "p90": 0.905
+  },
+  {
+   "homes": 10000,
+   "p10": 0.7821,
+   "p50": 0.8584,
+   "p90": 0.9014
+  }
+ ],
+ "eligible_share": {
+  "18:00": [
+   0.872,
+   0.996
+  ],
+  "22:00": [
+   0.596,
+   0.953
+  ],
+  "02:00": [
+   0.407,
+   0.742
+  ],
+  "06:00": [
+   0.986,
+   0.996
+  ],
+  "10:00": [
+   0.983,
+   0.996
+  ],
+  "14:00": [
+   0.947,
+   0.996
+  ]
+ },
+ "assumptions": {
+  "seed": 20261222,
+  "homes": 2000,
+  "days": 728,
+  "temperature_c": 25.0,
+  "temperature_sd": 3.0,
+  "temperature_memory": 0.8,
+  "clearness": 0.75,
+  "clearness_sd": 0.2,
+  "clearness_memory": 0.5,
+  "clearness_district_sd": 0.07,
+  "load_kwh_per_day": 10.0,
+  "load_home_sd": 0.4,
+  "load_day_sd": 0.25,
+  "load_slot_sd": 0.5,
+  "weekend": 1.1,
+  "cooled_share": 0.6,
+  "cooling_per_c": 0.08,
+  "charge_limit": 0.8,
+  "solar_kwp": 4.0,
+  "solar_home_sd": 0.3,
+  "solar_peak": 0.75,
+  "night_kw": 2.5,
+  "home_offline": [
+   0.022222222222222223,
+   6.0
+  ],
+  "district_offline": [
+   0.016666666666666666,
+   3.0
+  ],
+  "island_offline": [
+   0.011111111111111112,
+   2.0
+  ],
+  "fault": [
+   0.002,
+   96.0
+  ]
+ }
+}
