@@ -1,0 +1,17 @@
+services:
+  ledger:
+    build: {context: ., dockerfile: services/ledger/Dockerfile}
+    restart: on-failure
+    depends_on:
+      topics: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+    environment:
+      KAFKA_BROKERS: kafka:9092
+      LEDGER_DB_PASSWORD: ${LEDGER_DB_PASSWORD:?run ./ballast up}
+      OTEL_EXPORTER_OTLP_ENDPOINT: # passed through only when it is set
+    ports: ["127.0.0.1:${BALLAST_PORTS:-74}80:7480"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 400m
