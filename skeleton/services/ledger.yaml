@@ -1,0 +1,9 @@
+services:
+  ledger:
+    extends: {file: skeleton/base.yaml, service: standin}
+    command: ledger
+    depends_on:
+      topics: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+    environment: {LEDGER_DB_PASSWORD: "${LEDGER_DB_PASSWORD}"}
+    ports: ["127.0.0.1:${BALLAST_PORTS:-74}80:7480"]

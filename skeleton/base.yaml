@@ -1,0 +1,10 @@
+services:
+  standin:
+    image: ballast-standin
+    build: .
+    restart: on-failure:5
+    volumes: ["..:/ballast:ro"]
+    environment:
+      KAFKA_BROKERS: kafka:9092
+      BALLAST_HOMES: ${BALLAST_HOMES:-50}
+    mem_limit: 128m

@@ -1,0 +1,7 @@
+services:
+  copilot:
+    extends: {file: skeleton/base.yaml, service: standin}
+    command: copilot
+    depends_on:
+      topics: {condition: service_completed_successfully}
+    ports: ["127.0.0.1:${BALLAST_PORTS:-74}60:7460"]

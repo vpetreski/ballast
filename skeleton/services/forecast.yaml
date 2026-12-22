@@ -1,0 +1,6 @@
+services:
+  forecast:
+    extends: {file: skeleton/base.yaml, service: standin}
+    command: forecast
+    depends_on:
+      topics: {condition: service_completed_successfully}

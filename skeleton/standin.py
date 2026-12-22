@@ -11,6 +11,7 @@ import os
 import sys
 import time
 import tomllib
+from functools import cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
@@ -19,7 +20,7 @@ import psycopg
 from confluent_kafka import Consumer, KafkaError, KafkaException, Producer
 from confluent_kafka.admin import AdminClient, NewTopic
 from cryptography.exceptions import InvalidSignature
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 
 ROOT = Path(os.environ.get("BALLAST_ROOT", "/ballast"))
 sys.path[:0] = [str(ROOT / "contracts/gen/python"), str(ROOT / "conformance/reference")]
@@ -37,7 +38,7 @@ from ballast.sim.v1 import clock_pb2 as sim_v1  # noqa: E402
 SC = island.SCENARIO
 TOPICS = tomllib.loads((ROOT / "contracts/topics.toml").read_text())
 BROKERS = os.environ.get("KAFKA_BROKERS", "kafka:9092")
-HOMES = int(os.environ.get("SKELETON_HOMES", "50"))
+HOMES = int(os.environ.get("BALLAST_HOMES", "50"))
 SOLD_W = int(SC["homes"]["awarded_mw"] * 1e6)
 SHARE_W = SOLD_W // SC["homes"]["count"]  # one home's part of the award
 US = 1_000_000
@@ -46,9 +47,22 @@ CURRENCY = "ISL"
 ROLE = sys.argv[1] if len(sys.argv) > 1 else ""
 
 
-def key_for(name: str) -> Ed25519PrivateKey:
-    """Development keys derived from a name. The real edge and dispatch use keys made by ./ballast up."""
-    return Ed25519PrivateKey.from_private_bytes(hashlib.sha256(f"skeleton|{name}".encode()).digest())
+KEYS = Path("/keys")
+
+
+@cache
+def private_key(key_id: str) -> Ed25519PrivateKey:
+    """Dispatch mounts only its own key; edge mounts the fleet seed. Neither can sign for the other."""
+    if key_id == "dispatch":
+        return Ed25519PrivateKey.from_private_bytes(bytes.fromhex((KEYS / "dispatch/signing.key").read_text()))
+    seed = (KEYS / "edge/fleet.seed").read_text()
+    return Ed25519PrivateKey.from_private_bytes(hashlib.sha256(f"{seed}|{key_id}".encode()).digest())
+
+
+@cache
+def public_keys() -> dict[str, Ed25519PublicKey]:
+    rows = (line.split(",") for line in (KEYS / "public/keys.csv").read_text().splitlines())
+    return {key_id: Ed25519PublicKey.from_public_bytes(bytes.fromhex(raw)) for key_id, raw in rows}
 
 
 def meta(message_id: str, at_us: int) -> common.Meta:
@@ -60,14 +74,14 @@ def meta(message_id: str, at_us: int) -> common.Meta:
 def signed(key_id: str, device: str, inner) -> common.Signed:
     payload = inner.SerializeToString()
     return common.Signed(
-        meta=inner.meta, device_id=device, key_id=key_id, payload=payload, signature=key_for(key_id).sign(payload)
+        meta=inner.meta, device_id=device, key_id=key_id, payload=payload, signature=private_key(key_id).sign(payload)
     )
 
 
 def opened(envelope: common.Signed, key_id: str, kind):
     if envelope.key_id != key_id:
         raise InvalidSignature(f"signed by {envelope.key_id}, expected {key_id}")
-    key_for(key_id).public_key().verify(envelope.signature, envelope.payload)
+    public_keys()[key_id].verify(envelope.signature, envelope.payload)
     return kind.FromString(envelope.payload)
 
 

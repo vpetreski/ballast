@@ -1,0 +1,6 @@
+services:
+  market:
+    extends: {file: skeleton/base.yaml, service: standin}
+    command: market
+    depends_on:
+      topics: {condition: service_completed_successfully}

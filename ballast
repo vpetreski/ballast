@@ -1,22 +1,44 @@
 #!/usr/bin/env bash
-# The one command of this repository. Needs Docker and nothing else.
+# The one command of this repository. Needs Docker, and Python 3.11+ for the test.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
+
+readonly SERVICES=(edge gateway pulse dispatch forecast copilot market ledger members control-room)
 
 secrets() { # made once per clone, never committed
   [[ -f .env ]] && return
   local name
-  umask 077
-  for name in POSTGRES PULSE_DB DISPATCH_DB MARKET_DB LEDGER_DB MEMBERS_DB COPILOT_DB; do
-    printf '%s_PASSWORD=%s\n' "$name" "$(LC_ALL=C od -An -N24 -tx1 /dev/urandom | tr -d ' \n')"
-  done >.env
+  (
+    umask 077
+    for name in POSTGRES PULSE_DB DISPATCH_DB MARKET_DB LEDGER_DB MEMBERS_DB COPILOT_DB; do
+      printf '%s_PASSWORD=%s\n' "$name" "$(LC_ALL=C od -An -N24 -tx1 /dev/urandom | tr -d ' \n')"
+    done >.env
+  )
+}
+
+# A service runs for real once services/<name>/compose.yaml exists. BALLAST_STANDINS="ledger pulse" forces stand-ins.
+# The edge stand-in also plays the gateway, so those two become real together.
+compose() {
+  local files=(-f compose.yaml) name standins=" ${BALLAST_STANDINS:-} "
+  if [[ ! -f services/edge/compose.yaml || ! -f services/gateway/compose.yaml || $standins == *" edge "* ]]; then
+    standins+="edge gateway "
+  fi
+  for name in "${SERVICES[@]}"; do
+    if [[ -f services/$name/compose.yaml && $standins != *" $name "* ]]; then
+      files+=(-f "services/$name/compose.yaml")
+    elif [[ -f skeleton/services/$name.yaml ]]; then
+      files+=(-f "skeleton/services/$name.yaml")
+    fi
+  done
+  docker compose --project-directory . "${files[@]}" "$@"
 }
 
 case "${1:-help}" in
-  up) secrets; docker compose up --build --detach --quiet-pull --wait-timeout 120 ;;
+  up) secrets; compose up --build --detach --quiet-pull --remove-orphans ;;
   test) python3 -I skeleton/e2e.py ;;
-  logs) shift; docker compose logs "$@" ;;
-  down) docker compose down --volumes ;;
+  status) compose ps --all --format 'table {{.Service}}\t{{.Status}}' ;;
+  logs) shift; compose logs "$@" ;;
+  down) compose down --volumes --remove-orphans ;;
   contracts) docker build --target out --output type=local,dest=contracts/gen contracts ;;
-  *) echo "usage: ./ballast up | test | logs [service] | down | contracts" ;;
+  *) echo "usage: ./ballast up | test | status | logs [service] | down | contracts" ;;
 esac

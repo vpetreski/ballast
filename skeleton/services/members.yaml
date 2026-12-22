@@ -1,0 +1,9 @@
+services:
+  members:
+    extends: {file: skeleton/base.yaml, service: standin}
+    command: members
+    depends_on:
+      topics: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+    environment: {MEMBERS_DB_PASSWORD: "${MEMBERS_DB_PASSWORD}"}
+    ports: ["127.0.0.1:${BALLAST_PORTS:-74}90:7490"]

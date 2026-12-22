@@ -1,0 +1,8 @@
+services:
+  edge:
+    extends: {file: skeleton/base.yaml, service: standin}
+    command: edge
+    depends_on:
+      topics: {condition: service_completed_successfully}
+      identity: {condition: service_completed_successfully}
+    volumes: ["keys-public:/keys/public:ro", "keys-edge:/keys/edge:ro"]

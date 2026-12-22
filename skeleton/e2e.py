@@ -1,6 +1,7 @@
 """One power trip, followed from the battery to the member's statement, through real Kafka and PostgreSQL."""
 
 import json
+import os
 import subprocess
 import sys
 import time
@@ -11,20 +12,21 @@ from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 DEADLINE = time.monotonic() + 60
+PORTS = os.environ.get("BALLAST_PORTS", "74")
 
 
 def get(url: str):
     """Asks until the story has reached this service, or time is up."""
     while True:
         try:
-            with urlopen(f"http://127.0.0.1:{url}", timeout=3) as r:
+            with urlopen(f"http://127.0.0.1:{PORTS}{url}", timeout=3) as r:
                 body = json.load(r)
             if body and body != {"postings": 0, "sum_micros": 0, "unbalanced_entries": 0}:
                 return body
         except (HTTPError, URLError, ConnectionError, TimeoutError):
             pass
         if time.monotonic() > DEADLINE:
-            sys.exit(f"FAIL nothing at {url}")
+            sys.exit(f"FAIL nothing at port {PORTS}{url}")
         time.sleep(0.3)
 
 
@@ -34,9 +36,9 @@ def check(what: str, ok: bool, seen) -> None:
         sys.exit(1)
 
 
-proposal = get("7460/v1/proposals")[0]
-statement = get("7490/v1/statements/home-00001")
-books = get("7480/v1/books")
+proposal = get("60/v1/proposals")[0]
+statement = get("90/v1/statements/home-00001")
+books = get("80/v1/books")
 trip = json.loads((ROOT / "conformance/vectors/trip.json").read_text())["B"]
 
 check("the books balance", books["sum_micros"] == 0 and books["unbalanced_entries"] == 0, books)
