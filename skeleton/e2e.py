@@ -65,6 +65,9 @@ start_trip()
 proposal = get("60/v1/proposals")[0]
 statement = get("90/v1/statements/home-00001")
 books = get("80/v1/books")
+while not books.get("settled_events", books["unbalanced_entries"] == 0) and time.monotonic() < DEADLINE:
+    time.sleep(0.3)  # the first posting is visible before the last one
+    books = get("80/v1/books")
 trip = json.loads((ROOT / "conformance/vectors/trip.json").read_text())["B"]
 
 check("the books balance", books["sum_micros"] == 0 and books["unbalanced_entries"] == 0, books)

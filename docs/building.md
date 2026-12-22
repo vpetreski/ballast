@@ -40,6 +40,7 @@ win over this page; this page wins over habit.
 | What | How |
 |---|---|
 | Kafka | `KAFKA_BROKERS` (default `kafka:9092`), consumer group = service name, topics exist already |
+| Compression | send `gzip` or nothing; the broker stores `gzip` in every topic, so that is what you read |
 | Health | `GET /healthz` returns 200 and `{"status":"ok","service":"<name>"}` once it can do its job |
 | Metrics, traces, logs | OpenTelemetry over OTLP to `OTEL_EXPORTER_OTLP_ENDPOINT`; silent when the variable is unset |
 | Trace context | W3C `traceparent` in a Kafka header of that name; a new process step links to it |

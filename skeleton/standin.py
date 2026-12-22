@@ -141,6 +141,7 @@ def topics() -> None:
     wanted = []
     for name, t in TOPICS["topics"].items():
         config = {"cleanup.policy": "compact"} if t.get("compacted") else {"retention.ms": str(t["retention_hours"] * 3_600_000)}
+        config["compression.type"] = TOPICS["defaults"]["compression"]
         wanted.append(NewTopic(name, num_partitions=t.get("partitions", default), replication_factor=1, config=config))
     admin = AdminClient({"bootstrap.servers": BROKERS})  # must outlive the replies
     for name, future in admin.create_topics(wanted).items():

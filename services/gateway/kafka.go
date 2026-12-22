@@ -50,7 +50,9 @@ func newKafka(ctx context.Context, brokers string, log *slog.Logger) (*kafka, er
 		}},
 	} {
 		client, err := kgo.NewClient(append(c.opts,
-			kgo.SeedBrokers(strings.Split(brokers, ",")...), kgo.ClientID("gateway"), kgo.WithLogger(kafkaLog{log}))...)
+			kgo.SeedBrokers(strings.Split(brokers, ",")...), kgo.ClientID("gateway"),
+			kgo.ProducerBatchCompression(kgo.GzipCompression()), // what the topics store; snappy, the default, broke a Java reader
+			kgo.WithLogger(kafkaLog{log}))...)
 		if err != nil {
 			return nil, err
 		}
