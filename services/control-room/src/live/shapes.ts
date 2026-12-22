@@ -102,22 +102,15 @@ export const statement = z.object({
 const citation = z.object({ query_id: z.string(), result_sha256: z.string() });
 const claim = z.object({ text: z.string(), citations: z.array(citation).default([]) });
 export const proposals = z.array(
-  z
-    .object({
-      proposal_id: z.string(),
-      event_id: z.string(),
-      findings: z.array(claim).default([]),
-      /** The stand-in's short form. */
-      finding: z.string().optional(),
-      change: z.object({ deadband_uhz: integer, full_at_uhz: integer }).nullish(),
-      rationale: claim.nullish(),
-      decision: z
-        .object({ outcome: ending("DECISION_OUTCOME_"), operator_id: z.string().optional() })
-        .nullish(),
-    })
-    .transform(({ finding, findings, ...rest }) => ({
-      ...rest,
-      findings: findings.length === 0 && finding ? [{ text: finding, citations: [] }] : findings,
-    })),
+  z.object({
+    proposal_id: z.string(),
+    event_id: z.string(),
+    findings: z.array(claim).default([]),
+    change: z.object({ deadband_uhz: integer, full_at_uhz: integer }).nullish(),
+    rationale: claim.nullish(),
+    decision: z
+      .object({ outcome: ending("DECISION_OUTCOME_"), operator_id: z.string().optional() })
+      .nullish(),
+  }),
 );
 export type Proposal = z.infer<typeof proposals>[number];

@@ -5,16 +5,14 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 
 readonly SERVICES=(edge gateway pulse dispatch forecast copilot market ledger members control-room)
 
-secrets() { # made once per clone, never committed
-  [[ -f .env ]] && return
-  local name
-  (
-    umask 077
-    for name in POSTGRES PULSE_DB DISPATCH_DB MARKET_DB LEDGER_DB MEMBERS_DB COPILOT_DB; do
-      printf '%s_PASSWORD=%s\n' "$name" "$(LC_ALL=C od -An -N24 -tx1 /dev/urandom | tr -d ' \n')"
-    done >.env
-  )
-}
+secrets() ( # made once per clone, never committed; what a newer version needs is added
+  umask 077
+  touch .env
+  for name in POSTGRES PULSE_DB DISPATCH_DB MARKET_DB LEDGER_DB MEMBERS_DB COPILOT_DB COPILOT_OPERATOR; do
+    grep -q "^${name}_PASSWORD=" .env ||
+      printf '%s_PASSWORD=%s\n' "$name" "$(LC_ALL=C od -An -N24 -tx1 /dev/urandom | tr -d ' \n')" >>.env
+  done
+)
 
 # A service runs for real once services/<name>/compose.yaml exists. BALLAST_STANDINS="ledger pulse" forces stand-ins.
 # The edge stand-in also plays the gateway, so those two become real together.

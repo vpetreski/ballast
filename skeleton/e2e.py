@@ -85,8 +85,8 @@ check("the books balance", books["sum_micros"] == 0 and books["unbalanced_entrie
 for_event = [line for line in statement["lines"] if line["event_id"] == proposal["event_id"]]
 check("paid for this event once: energy and the fee on it", len(for_event) == 2, for_event)
 check("paid for standing ready once: the period and the fee on it", len(statement["lines"]) == 4, statement["lines"])
-seen_hz = float(re.search(r"(4\d\.\d+) Hz", proposal["finding"])[1])
-check("the copilot saw the same fall as the model", near(seen_hz, trip["nadir_hz"], 0.02), proposal["finding"])
+seen_hz = float(re.search(r"(4\d\.\d+) Hz", proposal["findings"][0]["text"])[1])
+check("the copilot saw the same fall as the model", near(seen_hz, trip["nadir_hz"], 0.02), proposal["findings"][0]["text"])
 
 # The statement must follow from the physics: integrate the droop curve over the reference trace, by hand.
 joules = sum(island.droop_w(round(hz * 1e6), 50_000_000, 15_000, 500_000, share) // 10 for _, hz, _, _ in trip["trace"])
