@@ -40,7 +40,7 @@ from tests.worlds import good, manifest
 pytestmark = pytest.mark.stack
 
 BROKERS = os.environ.get("KAFKA_BROKERS", "")
-DSN = f"host=127.0.0.1 port={os.environ.get('POSTGRES_PORT')} dbname=copilot user=copilot password=not-used-here"
+DSN = f"host=127.0.0.1 port={os.environ.get('POSTGRES_PORT')} dbname=copilot user=copilot password={os.environ.get('COPILOT_DB_PASSWORD')}"
 ROOT = Path(__file__).parents[3]
 PASSWORD = "of the operator"  # noqa: S105
 PATIENCE_S = 90.0

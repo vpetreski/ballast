@@ -26,7 +26,7 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    mem_limit: 192m
+    mem_limit: 128m
 
   # The only process that talks to a model. It has the API key and nothing else: no password, and a network in which
   # there is no Kafka and no PostgreSQL, only the copilot and the way out.
@@ -43,7 +43,7 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    mem_limit: 128m
+    mem_limit: 192m
 
 networks:
   copilot-claude:
