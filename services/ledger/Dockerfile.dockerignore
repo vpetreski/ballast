@@ -1,0 +1,4 @@
+*
+!contracts/gen/java
+!services/ledger/*.kts
+!services/ledger/src/main
