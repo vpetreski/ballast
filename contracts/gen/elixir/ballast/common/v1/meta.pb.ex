@@ -11,3 +11,18 @@ defmodule Ballast.Common.V1.Meta do
   field :produced_at, 3, type: Google.Protobuf.Timestamp, json_name: "producedAt"
   field :producer, 4, type: :string
 end
+
+defmodule Ballast.Common.V1.Signed do
+  @moduledoc false
+
+  use Protobuf,
+    full_name: "ballast.common.v1.Signed",
+    protoc_gen_elixir_version: "0.17.1",
+    syntax: :proto3
+
+  field :meta, 1, type: Ballast.Common.V1.Meta
+  field :device_id, 2, type: :string, json_name: "deviceId"
+  field :key_id, 3, type: :string, json_name: "keyId"
+  field :payload, 4, type: :bytes
+  field :signature, 5, type: :bytes
+end

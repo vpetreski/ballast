@@ -12,7 +12,7 @@ public inline fun meterReading(block: io.vanja.ballast.contracts.device.v1.Meter
   io.vanja.ballast.contracts.device.v1.MeterReadingKt.Dsl._create(io.vanja.ballast.contracts.device.v1.MeterReading.newBuilder()).apply { block() }._build()
 /**
  * ```
- * Topic meter.readings.v1, key device_id. An independent meter in the same home with its own key: how a lie gets a name.
+ * Topic meter.readings.v1, key device_id, inside common.v1.Signed. An independent meter in the same home with its own key: how a lie gets a name.
  * ```
  *
  * Protobuf type `ballast.device.v1.MeterReading`
@@ -143,23 +143,6 @@ public object MeterReadingKt {
      */
     public fun clearExportedJ() {
       _builder.clearExportedJ()
-    }
-
-    /**
-     * `bytes signature = 7;`
-     */
-    public var signature: com.google.protobuf.ByteString
-      @kotlin.jvm.JvmName("getSignature")
-        get() = _builder.signature
-      @kotlin.jvm.JvmName("setSignature")
-        set(value) {
-        _builder.signature = value
-      }
-    /**
-     * `bytes signature = 7;`
-     */
-    public fun clearSignature() {
-      _builder.clearSignature()
     }
   }
 }

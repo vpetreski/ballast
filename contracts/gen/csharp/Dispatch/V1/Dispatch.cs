@@ -28,38 +28,37 @@ namespace Ballast.Contracts.Dispatch.V1 {
             "LmRpc3BhdGNoLnYxGhxiYWxsYXN0L2NvbW1vbi92MS9tZXRhLnByb3RvImMK",
             "CkRyb29wQ3VydmUSEwoLbm9taW5hbF91aHoYASABKAMSFAoMZGVhZGJhbmRf",
             "dWh6GAIgASgDEhMKC2Z1bGxfYXRfdWh6GAMgASgDEhUKDXBvd2VyX2xpbWl0",
-            "X3cYBCABKAUikQIKB0NvbW1hbmQSJQoEbWV0YRgBIAEoCzIXLmJhbGxhc3Qu",
+            "X3cYBCABKAUi/gEKB0NvbW1hbmQSJQoEbWV0YRgBIAEoCzIXLmJhbGxhc3Qu",
             "Y29tbW9uLnYxLk1ldGESEQoJZGV2aWNlX2lkGAIgASgJEhAKCGF3YXJkX2lk",
             "GAMgASgJEi4KBGtpbmQYBCABKA4yIC5iYWxsYXN0LmRpc3BhdGNoLnYxLkNv",
             "bW1hbmRLaW5kEg0KBWVwb2NoGAUgASgDEg8KB3ZlcnNpb24YBiABKAMSFQoN",
             "dmFsaWRfZnJvbV91cxgHIAEoAxIQCgh1bnRpbF91cxgIIAEoAxIuCgVjdXJ2",
-            "ZRgJIAEoCzIfLmJhbGxhc3QuZGlzcGF0Y2gudjEuRHJvb3BDdXJ2ZRIRCglz",
-            "aWduYXR1cmUYCiABKAwipwIKEERlbGl2ZXJ5VmVyaWZpZWQSJQoEbWV0YRgB",
-            "IAEoCzIXLmJhbGxhc3QuY29tbW9uLnYxLk1ldGESEAoIZXZlbnRfaWQYAiAB",
-            "KAkSEAoIYXdhcmRfaWQYAyABKAkSEQoJZGV2aWNlX2lkGAQgASgJEhMKC2Rp",
-            "c3RyaWN0X2lkGAUgASgJEg8KB2Zyb21fdXMYBiABKAMSDQoFdG9fdXMYByAB",
-            "KAMSDgoGb3dlZF9qGAggASgDEhIKCmV2aWRlbmNlX2oYCSABKAMSEQoJbWV0",
-            "ZXJlZF9qGAogASgDEhIKCmFjY2VwdGVkX2oYCyABKAMSNQoHdmVyZGljdBgM",
-            "IAEoDjIkLmJhbGxhc3QuZGlzcGF0Y2gudjEuRGVsaXZlcnlWZXJkaWN0IqAB",
-            "ChBEZWxpdmVyeU1hbmlmZXN0EiUKBG1ldGEYASABKAsyFy5iYWxsYXN0LmNv",
-            "bW1vbi52MS5NZXRhEhAKCGV2ZW50X2lkGAIgASgJEhAKCGF3YXJkX2lkGAMg",
-            "ASgJEhIKCmRlbGl2ZXJpZXMYBCABKAUSEgoKYWNjZXB0ZWRfahgFIAEoAxIZ",
-            "ChFkZWxpdmVyaWVzX3NoYTI1NhgGIAEoCSpbCgtDb21tYW5kS2luZBIcChhD",
-            "T01NQU5EX0tJTkRfVU5TUEVDSUZJRUQQABIUChBDT01NQU5EX0tJTkRfQVJN",
-            "EAESGAoUQ09NTUFORF9LSU5EX1JFTEVBU0UQAiqrAQoPRGVsaXZlcnlWZXJk",
-            "aWN0EiAKHERFTElWRVJZX1ZFUkRJQ1RfVU5TUEVDSUZJRUQQABIeChpERUxJ",
-            "VkVSWV9WRVJESUNUX0RFTElWRVJFRBABEhoKFkRFTElWRVJZX1ZFUkRJQ1Rf",
-            "U0hPUlQQAhIbChdERUxJVkVSWV9WRVJESUNUX0FCU0VOVBADEh0KGURFTElW",
-            "RVJZX1ZFUkRJQ1RfRElTUFVURUQQBEKYAQomaW8udmFuamEuYmFsbGFzdC5j",
-            "b250cmFjdHMuZGlzcGF0Y2gudjFQAVpMZ2l0aHViLmNvbS92cGV0cmVza2kv",
-            "YmFsbGFzdC9jb250cmFjdHMvZ2VuL2dvL2JhbGxhc3QvZGlzcGF0Y2gvdjE7",
-            "ZGlzcGF0Y2h2MaoCHUJhbGxhc3QuQ29udHJhY3RzLkRpc3BhdGNoLlYxYgZw",
-            "cm90bzM="));
+            "ZRgJIAEoCzIfLmJhbGxhc3QuZGlzcGF0Y2gudjEuRHJvb3BDdXJ2ZSKnAgoQ",
+            "RGVsaXZlcnlWZXJpZmllZBIlCgRtZXRhGAEgASgLMhcuYmFsbGFzdC5jb21t",
+            "b24udjEuTWV0YRIQCghldmVudF9pZBgCIAEoCRIQCghhd2FyZF9pZBgDIAEo",
+            "CRIRCglkZXZpY2VfaWQYBCABKAkSEwoLZGlzdHJpY3RfaWQYBSABKAkSDwoH",
+            "ZnJvbV91cxgGIAEoAxINCgV0b191cxgHIAEoAxIOCgZvd2VkX2oYCCABKAMS",
+            "EgoKZXZpZGVuY2VfahgJIAEoAxIRCgltZXRlcmVkX2oYCiABKAMSEgoKYWNj",
+            "ZXB0ZWRfahgLIAEoAxI1Cgd2ZXJkaWN0GAwgASgOMiQuYmFsbGFzdC5kaXNw",
+            "YXRjaC52MS5EZWxpdmVyeVZlcmRpY3QioAEKEERlbGl2ZXJ5TWFuaWZlc3QS",
+            "JQoEbWV0YRgBIAEoCzIXLmJhbGxhc3QuY29tbW9uLnYxLk1ldGESEAoIZXZl",
+            "bnRfaWQYAiABKAkSEAoIYXdhcmRfaWQYAyABKAkSEgoKZGVsaXZlcmllcxgE",
+            "IAEoBRISCgphY2NlcHRlZF9qGAUgASgDEhkKEWRlbGl2ZXJpZXNfc2hhMjU2",
+            "GAYgASgJKlsKC0NvbW1hbmRLaW5kEhwKGENPTU1BTkRfS0lORF9VTlNQRUNJ",
+            "RklFRBAAEhQKEENPTU1BTkRfS0lORF9BUk0QARIYChRDT01NQU5EX0tJTkRf",
+            "UkVMRUFTRRACKqsBCg9EZWxpdmVyeVZlcmRpY3QSIAocREVMSVZFUllfVkVS",
+            "RElDVF9VTlNQRUNJRklFRBAAEh4KGkRFTElWRVJZX1ZFUkRJQ1RfREVMSVZF",
+            "UkVEEAESGgoWREVMSVZFUllfVkVSRElDVF9TSE9SVBACEhsKF0RFTElWRVJZ",
+            "X1ZFUkRJQ1RfQUJTRU5UEAMSHQoZREVMSVZFUllfVkVSRElDVF9ESVNQVVRF",
+            "RBAEQpgBCiZpby52YW5qYS5iYWxsYXN0LmNvbnRyYWN0cy5kaXNwYXRjaC52",
+            "MVABWkxnaXRodWIuY29tL3ZwZXRyZXNraS9iYWxsYXN0L2NvbnRyYWN0cy9n",
+            "ZW4vZ28vYmFsbGFzdC9kaXNwYXRjaC92MTtkaXNwYXRjaHYxqgIdQmFsbGFz",
+            "dC5Db250cmFjdHMuRGlzcGF0Y2guVjFiBnByb3RvMw=="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { global::Ballast.Contracts.Common.V1.MetaReflection.Descriptor, },
           new pbr::GeneratedClrTypeInfo(new[] {typeof(global::Ballast.Contracts.Dispatch.V1.CommandKind), typeof(global::Ballast.Contracts.Dispatch.V1.DeliveryVerdict), }, null, new pbr::GeneratedClrTypeInfo[] {
             new pbr::GeneratedClrTypeInfo(typeof(global::Ballast.Contracts.Dispatch.V1.DroopCurve), global::Ballast.Contracts.Dispatch.V1.DroopCurve.Parser, new[]{ "NominalUhz", "DeadbandUhz", "FullAtUhz", "PowerLimitW" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::Ballast.Contracts.Dispatch.V1.Command), global::Ballast.Contracts.Dispatch.V1.Command.Parser, new[]{ "Meta", "DeviceId", "AwardId", "Kind", "Epoch", "Version", "ValidFromUs", "UntilUs", "Curve", "Signature" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Ballast.Contracts.Dispatch.V1.Command), global::Ballast.Contracts.Dispatch.V1.Command.Parser, new[]{ "Meta", "DeviceId", "AwardId", "Kind", "Epoch", "Version", "ValidFromUs", "UntilUs", "Curve" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Ballast.Contracts.Dispatch.V1.DeliveryVerified), global::Ballast.Contracts.Dispatch.V1.DeliveryVerified.Parser, new[]{ "Meta", "EventId", "AwardId", "DeviceId", "DistrictId", "FromUs", "ToUs", "OwedJ", "EvidenceJ", "MeteredJ", "AcceptedJ", "Verdict" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Ballast.Contracts.Dispatch.V1.DeliveryManifest), global::Ballast.Contracts.Dispatch.V1.DeliveryManifest.Parser, new[]{ "Meta", "EventId", "AwardId", "Deliveries", "AcceptedJ", "DeliveriesSha256" }, null, null, null, null)
           }));
@@ -416,7 +415,7 @@ namespace Ballast.Contracts.Dispatch.V1 {
 
   /**
    * <summary>
-   *  Topic dispatch.commands.v1, key device_id. A device obeys the highest (epoch, version) it has ever accepted.
+   *  Topic dispatch.commands.v1, key device_id, inside common.v1.Signed. A device obeys the highest (epoch, version) it has ever accepted.
    * </summary>
    */
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
@@ -463,7 +462,6 @@ namespace Ballast.Contracts.Dispatch.V1 {
       validFromUs_ = other.validFromUs_;
       untilUs_ = other.untilUs_;
       curve_ = other.curve_ != null ? other.curve_.Clone() : null;
-      signature_ = other.signature_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -591,23 +589,6 @@ namespace Ballast.Contracts.Dispatch.V1 {
       }
     }
 
-    /// <summary>Field number for the "signature" field.</summary>
-    public const int SignatureFieldNumber = 10;
-    private pb::ByteString signature_ = pb::ByteString.Empty;
-    /**
-     * <summary>
-     *  Ed25519 by dispatch over the serialized message with this field empty.
-     * </summary>
-     */
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public pb::ByteString Signature {
-      get { return signature_; }
-      set {
-        signature_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
-      }
-    }
-
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -632,7 +613,6 @@ namespace Ballast.Contracts.Dispatch.V1 {
       if (ValidFromUs != other.ValidFromUs) return false;
       if (UntilUs != other.UntilUs) return false;
       if (!object.Equals(Curve, other.Curve)) return false;
-      if (Signature != other.Signature) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -649,7 +629,6 @@ namespace Ballast.Contracts.Dispatch.V1 {
       if (ValidFromUs != 0L) hash ^= ValidFromUs.GetHashCode();
       if (UntilUs != 0L) hash ^= UntilUs.GetHashCode();
       if (curve_ != null) hash ^= Curve.GetHashCode();
-      if (Signature.Length != 0) hash ^= Signature.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -704,10 +683,6 @@ namespace Ballast.Contracts.Dispatch.V1 {
         output.WriteRawTag(74);
         output.WriteMessage(Curve);
       }
-      if (Signature.Length != 0) {
-        output.WriteRawTag(82);
-        output.WriteBytes(Signature);
-      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -754,10 +729,6 @@ namespace Ballast.Contracts.Dispatch.V1 {
         output.WriteRawTag(74);
         output.WriteMessage(Curve);
       }
-      if (Signature.Length != 0) {
-        output.WriteRawTag(82);
-        output.WriteBytes(Signature);
-      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -794,9 +765,6 @@ namespace Ballast.Contracts.Dispatch.V1 {
       }
       if (curve_ != null) {
         size += 1 + pb::CodedOutputStream.ComputeMessageSize(Curve);
-      }
-      if (Signature.Length != 0) {
-        size += 1 + pb::CodedOutputStream.ComputeBytesSize(Signature);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -842,9 +810,6 @@ namespace Ballast.Contracts.Dispatch.V1 {
           Curve = new global::Ballast.Contracts.Dispatch.V1.DroopCurve();
         }
         Curve.MergeFrom(other.Curve);
-      }
-      if (other.Signature.Length != 0) {
-        Signature = other.Signature;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -907,10 +872,6 @@ namespace Ballast.Contracts.Dispatch.V1 {
             input.ReadMessage(Curve);
             break;
           }
-          case 82: {
-            Signature = input.ReadBytes();
-            break;
-          }
         }
       }
     #endif
@@ -970,10 +931,6 @@ namespace Ballast.Contracts.Dispatch.V1 {
               Curve = new global::Ballast.Contracts.Dispatch.V1.DroopCurve();
             }
             input.ReadMessage(Curve);
-            break;
-          }
-          case 82: {
-            Signature = input.ReadBytes();
             break;
           }
         }

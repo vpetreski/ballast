@@ -7,7 +7,7 @@ package io.vanja.ballast.contracts.device.v1;
 
 /**
  * <pre>
- * Topic meter.readings.v1, key device_id. An independent meter in the same home with its own key: how a lie gets a name.
+ * Topic meter.readings.v1, key device_id, inside common.v1.Signed. An independent meter in the same home with its own key: how a lie gets a name.
  * </pre>
  *
  * Protobuf type {@code ballast.device.v1.MeterReading}
@@ -34,7 +34,6 @@ private static final long serialVersionUID = 0L;
   private MeterReading() {
     deviceId_ = "";
     meterId_ = "";
-    signature_ = com.google.protobuf.ByteString.EMPTY;
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -201,17 +200,6 @@ private static final long serialVersionUID = 0L;
     return exportedJ_;
   }
 
-  public static final int SIGNATURE_FIELD_NUMBER = 7;
-  private com.google.protobuf.ByteString signature_ = com.google.protobuf.ByteString.EMPTY;
-  /**
-   * <code>bytes signature = 7;</code>
-   * @return The signature.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString getSignature() {
-    return signature_;
-  }
-
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -244,9 +232,6 @@ private static final long serialVersionUID = 0L;
     if (exportedJ_ != 0L) {
       output.writeInt64(6, exportedJ_);
     }
-    if (!signature_.isEmpty()) {
-      output.writeBytes(7, signature_);
-    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -272,10 +257,6 @@ private static final long serialVersionUID = 0L;
     if (exportedJ_ != 0L) {
       size += com.google.protobuf.CodedOutputStream
         .computeInt64Size(6, exportedJ_);
-    }
-    if (!signature_.isEmpty()) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeBytesSize(7, signature_);
     }
     return size;
   }
@@ -316,8 +297,6 @@ private static final long serialVersionUID = 0L;
         != other.getToUs()) return false;
     if (getExportedJ()
         != other.getExportedJ()) return false;
-    if (!getSignature()
-        .equals(other.getSignature())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -346,8 +325,6 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + EXPORTED_J_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
         getExportedJ());
-    hash = (37 * hash) + SIGNATURE_FIELD_NUMBER;
-    hash = (53 * hash) + getSignature().hashCode();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -447,7 +424,7 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * Topic meter.readings.v1, key device_id. An independent meter in the same home with its own key: how a lie gets a name.
+   * Topic meter.readings.v1, key device_id, inside common.v1.Signed. An independent meter in the same home with its own key: how a lie gets a name.
    * </pre>
    *
    * Protobuf type {@code ballast.device.v1.MeterReading}
@@ -499,7 +476,6 @@ private static final long serialVersionUID = 0L;
       fromUs_ = 0L;
       toUs_ = 0L;
       exportedJ_ = 0L;
-      signature_ = com.google.protobuf.ByteString.EMPTY;
       return this;
     }
 
@@ -560,10 +536,6 @@ private static final long serialVersionUID = 0L;
         result.exportedJ_ = exportedJ_;
         
       }
-      if (((from_bitField0_ & 0x00000040) != 0)) {
-        result.signature_ = signature_;
-        
-      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -600,9 +572,6 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getExportedJ() != 0L) {
         setExportedJ(other.getExportedJ());
-      }
-      if (!other.getSignature().isEmpty()) {
-        setSignature(other.getSignature());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -657,11 +626,6 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000020;
               break;
             } // case 48
-            case 58: {
-              signature_ = input.readBytes();
-              bitField0_ |= 0x00000040;
-              break;
-            } // case 58
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1043,38 +1007,6 @@ private static final long serialVersionUID = 0L;
     public Builder clearExportedJ() {
       bitField0_ = (bitField0_ & ~0x00000020);
       exportedJ_ = 0L;
-      onChanged();
-      return this;
-    }
-
-    private com.google.protobuf.ByteString signature_ = com.google.protobuf.ByteString.EMPTY;
-    /**
-     * <code>bytes signature = 7;</code>
-     * @return The signature.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString getSignature() {
-      return signature_;
-    }
-    /**
-     * <code>bytes signature = 7;</code>
-     * @param value The signature to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSignature(com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      signature_ = value;
-      bitField0_ |= 0x00000040;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>bytes signature = 7;</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSignature() {
-      bitField0_ = (bitField0_ & ~0x00000040);
-      signature_ = getDefaultInstance().getSignature();
       onChanged();
       return this;
     }

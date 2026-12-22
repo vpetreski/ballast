@@ -1,0 +1,102 @@
+# Every topic, who writes it and who reads it. Topics are created from this file; docs/topics.md is generated from it.
+# A topic name ends in its major version. Keys decide order: messages with one key are read in the order written.
+[defaults]
+partitions = 6
+[topics."sim.clock.v1"]
+message = "ballast.sim.v1.ClockAnchor"
+key = "clock"
+partitions = 1
+compacted = true
+from = "edge"
+to = ["all"]
+[topics."device.state.v1"]
+message = "ballast.device.v1.DeviceState"
+key = "device_id"
+compacted = true
+from = "gateway"
+to = ["forecast", "dispatch"]
+[topics."telemetry.readings.v1"]
+message = "ballast.device.v1.Reading"
+key = "device_id"
+retention_hours = 1
+from = "gateway"
+to = ["pulse"]
+[topics."device.evidence.v1"]
+message = "ballast.common.v1.Signed"
+payload = "ballast.device.v1.Evidence"
+key = "device_id"
+retention_hours = 2160
+from = "gateway"
+to = ["dispatch"]
+[topics."meter.readings.v1"]
+message = "ballast.common.v1.Signed"
+payload = "ballast.device.v1.MeterReading"
+key = "device_id"
+retention_hours = 2160
+from = "gateway"
+to = ["dispatch"]
+[topics."device.acks.v1"]
+message = "ballast.device.v1.CommandAck"
+key = "device_id"
+retention_hours = 168
+from = "gateway"
+to = ["dispatch"]
+[topics."dispatch.commands.v1"]
+message = "ballast.common.v1.Signed"
+payload = "ballast.dispatch.v1.Command"
+key = "device_id"
+retention_hours = 168
+from = "dispatch"
+to = ["gateway"]
+[topics."forecast.availability.v1"]
+message = "ballast.market.v1.AvailabilityForecast"
+key = "scope"
+retention_hours = 720
+from = "forecast"
+to = ["market"]
+[topics."market.awards.v1"]
+message = "ballast.market.v1.Award"
+key = "award_id"
+retention_hours = 2160
+from = "market"
+to = ["dispatch", "ledger"]
+[topics."grid.events.v1"]
+message = "ballast.grid.v1.GridEvent"
+key = "grid"
+partitions = 1
+retention_hours = 2160
+from = "pulse"
+to = ["dispatch", "forecast", "copilot", "members"]
+[topics."delivery.verified.v1"]
+message = "ballast.dispatch.v1.DeliveryVerified"
+key = "device_id"
+retention_hours = 2160
+from = "dispatch"
+to = ["ledger", "members", "copilot"]
+[topics."delivery.manifest.v1"]
+message = "ballast.dispatch.v1.DeliveryManifest"
+key = "event_id"
+partitions = 1
+retention_hours = 2160
+from = "dispatch"
+to = ["ledger", "copilot"]
+[topics."ledger.postings.v1"]
+message = "ballast.ledger.v1.Posting"
+key = "account_id/posting_id"
+compacted = true
+from = "ledger"
+to = ["members"]
+[topics."copilot.proposals.v1"]
+message = "ballast.copilot.v1.Proposal"
+key = "proposal_id"
+partitions = 1
+retention_hours = 2160
+from = "copilot"
+to = ["control-room (through the copilot API)"]
+[topics."operator.decisions.v1"]
+message = "ballast.copilot.v1.OperatorDecision"
+key = "proposal_id"
+partitions = 1
+retention_hours = 2160
+from = "copilot"
+to = ["dispatch"]

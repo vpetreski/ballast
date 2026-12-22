@@ -56,34 +56,58 @@ public interface ConnectRequestOrBuilder extends
   io.vanja.ballast.contracts.device.v1.DeviceStateOrBuilder getStateOrBuilder();
 
   /**
-   * <code>.ballast.device.v1.Evidence evidence = 4;</code>
+   * <pre>
+   * Payload: device.v1.Evidence.
+   * </pre>
+   *
+   * <code>.ballast.common.v1.Signed evidence = 4;</code>
    * @return Whether the evidence field is set.
    */
   boolean hasEvidence();
   /**
-   * <code>.ballast.device.v1.Evidence evidence = 4;</code>
+   * <pre>
+   * Payload: device.v1.Evidence.
+   * </pre>
+   *
+   * <code>.ballast.common.v1.Signed evidence = 4;</code>
    * @return The evidence.
    */
-  io.vanja.ballast.contracts.device.v1.Evidence getEvidence();
+  io.vanja.ballast.contracts.common.v1.Signed getEvidence();
   /**
-   * <code>.ballast.device.v1.Evidence evidence = 4;</code>
+   * <pre>
+   * Payload: device.v1.Evidence.
+   * </pre>
+   *
+   * <code>.ballast.common.v1.Signed evidence = 4;</code>
    */
-  io.vanja.ballast.contracts.device.v1.EvidenceOrBuilder getEvidenceOrBuilder();
+  io.vanja.ballast.contracts.common.v1.SignedOrBuilder getEvidenceOrBuilder();
 
   /**
-   * <code>.ballast.device.v1.MeterReading meter = 5;</code>
+   * <pre>
+   * Payload: device.v1.MeterReading.
+   * </pre>
+   *
+   * <code>.ballast.common.v1.Signed meter = 5;</code>
    * @return Whether the meter field is set.
    */
   boolean hasMeter();
   /**
-   * <code>.ballast.device.v1.MeterReading meter = 5;</code>
+   * <pre>
+   * Payload: device.v1.MeterReading.
+   * </pre>
+   *
+   * <code>.ballast.common.v1.Signed meter = 5;</code>
    * @return The meter.
    */
-  io.vanja.ballast.contracts.device.v1.MeterReading getMeter();
+  io.vanja.ballast.contracts.common.v1.Signed getMeter();
   /**
-   * <code>.ballast.device.v1.MeterReading meter = 5;</code>
+   * <pre>
+   * Payload: device.v1.MeterReading.
+   * </pre>
+   *
+   * <code>.ballast.common.v1.Signed meter = 5;</code>
    */
-  io.vanja.ballast.contracts.device.v1.MeterReadingOrBuilder getMeterOrBuilder();
+  io.vanja.ballast.contracts.common.v1.SignedOrBuilder getMeterOrBuilder();
 
   /**
    * <code>.ballast.device.v1.CommandAck ack = 6;</code>

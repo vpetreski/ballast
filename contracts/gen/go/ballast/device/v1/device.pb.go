@@ -406,7 +406,7 @@ func (x *EvidenceSample) GetPowerW() int32 {
 	return 0
 }
 
-// Topic device.evidence.v1, key device_id. EVIDENCE PATH: the device keeps it until the gateway confirms that Kafka did.
+// Topic device.evidence.v1, key device_id, inside common.v1.Signed. EVIDENCE PATH: the device keeps it until the gateway confirms that Kafka did.
 // Settlement reads this and never the live path.
 type Evidence struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
@@ -415,14 +415,12 @@ type Evidence struct {
 	DistrictId string                 `protobuf:"bytes,3,opt,name=district_id,json=districtId,proto3" json:"district_id,omitempty"`
 	AwardId    string                 `protobuf:"bytes,4,opt,name=award_id,json=awardId,proto3" json:"award_id,omitempty"`
 	// The order the device was holding when it acted.
-	Epoch      int64             `protobuf:"varint,5,opt,name=epoch,proto3" json:"epoch,omitempty"`
-	Version    int64             `protobuf:"varint,6,opt,name=version,proto3" json:"version,omitempty"`
-	FromUs     int64             `protobuf:"varint,7,opt,name=from_us,json=fromUs,proto3" json:"from_us,omitempty"`
-	ToUs       int64             `protobuf:"varint,8,opt,name=to_us,json=toUs,proto3" json:"to_us,omitempty"`
-	DeliveredJ int64             `protobuf:"varint,9,opt,name=delivered_j,json=deliveredJ,proto3" json:"delivered_j,omitempty"`
-	Samples    []*EvidenceSample `protobuf:"bytes,10,rep,name=samples,proto3" json:"samples,omitempty"`
-	// Ed25519 by the device key over the serialized message with this field empty.
-	Signature     []byte `protobuf:"bytes,11,opt,name=signature,proto3" json:"signature,omitempty"`
+	Epoch         int64             `protobuf:"varint,5,opt,name=epoch,proto3" json:"epoch,omitempty"`
+	Version       int64             `protobuf:"varint,6,opt,name=version,proto3" json:"version,omitempty"`
+	FromUs        int64             `protobuf:"varint,7,opt,name=from_us,json=fromUs,proto3" json:"from_us,omitempty"`
+	ToUs          int64             `protobuf:"varint,8,opt,name=to_us,json=toUs,proto3" json:"to_us,omitempty"`
+	DeliveredJ    int64             `protobuf:"varint,9,opt,name=delivered_j,json=deliveredJ,proto3" json:"delivered_j,omitempty"`
+	Samples       []*EvidenceSample `protobuf:"bytes,10,rep,name=samples,proto3" json:"samples,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -527,14 +525,7 @@ func (x *Evidence) GetSamples() []*EvidenceSample {
 	return nil
 }
 
-func (x *Evidence) GetSignature() []byte {
-	if x != nil {
-		return x.Signature
-	}
-	return nil
-}
-
-// Topic meter.readings.v1, key device_id. An independent meter in the same home with its own key: how a lie gets a name.
+// Topic meter.readings.v1, key device_id, inside common.v1.Signed. An independent meter in the same home with its own key: how a lie gets a name.
 type MeterReading struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Meta          *v1.Meta               `protobuf:"bytes,1,opt,name=meta,proto3" json:"meta,omitempty"`
@@ -543,7 +534,6 @@ type MeterReading struct {
 	FromUs        int64                  `protobuf:"varint,4,opt,name=from_us,json=fromUs,proto3" json:"from_us,omitempty"`
 	ToUs          int64                  `protobuf:"varint,5,opt,name=to_us,json=toUs,proto3" json:"to_us,omitempty"`
 	ExportedJ     int64                  `protobuf:"varint,6,opt,name=exported_j,json=exportedJ,proto3" json:"exported_j,omitempty"`
-	Signature     []byte                 `protobuf:"bytes,7,opt,name=signature,proto3" json:"signature,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -618,13 +608,6 @@ func (x *MeterReading) GetExportedJ() int64 {
 		return x.ExportedJ
 	}
 	return 0
-}
-
-func (x *MeterReading) GetSignature() []byte {
-	if x != nil {
-		return x.Signature
-	}
-	return nil
 }
 
 // Topic device.acks.v1, key device_id. Resent by the device until durably accepted.
@@ -744,7 +727,7 @@ const file_ballast_device_v1_device_proto_rawDesc = "" +
 	"\x0eEvidenceSample\x12\x13\n" +
 	"\x05at_us\x18\x01 \x01(\x03R\x04atUs\x12#\n" +
 	"\rfrequency_uhz\x18\x02 \x01(\x03R\ffrequencyUhz\x12\x17\n" +
-	"\apower_w\x18\x03 \x01(\x05R\x06powerW\"\xea\x02\n" +
+	"\apower_w\x18\x03 \x01(\x05R\x06powerW\"\xcc\x02\n" +
 	"\bEvidence\x12+\n" +
 	"\x04meta\x18\x01 \x01(\v2\x17.ballast.common.v1.MetaR\x04meta\x12\x1b\n" +
 	"\tdevice_id\x18\x02 \x01(\tR\bdeviceId\x12\x1f\n" +
@@ -758,8 +741,7 @@ const file_ballast_device_v1_device_proto_rawDesc = "" +
 	"\vdelivered_j\x18\t \x01(\x03R\n" +
 	"deliveredJ\x12;\n" +
 	"\asamples\x18\n" +
-	" \x03(\v2!.ballast.device.v1.EvidenceSampleR\asamples\x12\x1c\n" +
-	"\tsignature\x18\v \x01(\fR\tsignature\"\xde\x01\n" +
+	" \x03(\v2!.ballast.device.v1.EvidenceSampleR\asamples\"\xc0\x01\n" +
 	"\fMeterReading\x12+\n" +
 	"\x04meta\x18\x01 \x01(\v2\x17.ballast.common.v1.MetaR\x04meta\x12\x1b\n" +
 	"\tdevice_id\x18\x02 \x01(\tR\bdeviceId\x12\x19\n" +
@@ -767,8 +749,7 @@ const file_ballast_device_v1_device_proto_rawDesc = "" +
 	"\afrom_us\x18\x04 \x01(\x03R\x06fromUs\x12\x13\n" +
 	"\x05to_us\x18\x05 \x01(\x03R\x04toUs\x12\x1d\n" +
 	"\n" +
-	"exported_j\x18\x06 \x01(\x03R\texportedJ\x12\x1c\n" +
-	"\tsignature\x18\a \x01(\fR\tsignature\"\xda\x01\n" +
+	"exported_j\x18\x06 \x01(\x03R\texportedJ\"\xda\x01\n" +
 	"\n" +
 	"CommandAck\x12+\n" +
 	"\x04meta\x18\x01 \x01(\v2\x17.ballast.common.v1.MetaR\x04meta\x12\x1b\n" +

@@ -106,14 +106,4 @@ public interface CommandOrBuilder extends
    * <code>.ballast.dispatch.v1.DroopCurve curve = 9;</code>
    */
   io.vanja.ballast.contracts.dispatch.v1.DroopCurveOrBuilder getCurveOrBuilder();
-
-  /**
-   * <pre>
-   * Ed25519 by dispatch over the serialized message with this field empty.
-   * </pre>
-   *
-   * <code>bytes signature = 10;</code>
-   * @return The signature.
-   */
-  com.google.protobuf.ByteString getSignature();
 }

@@ -12,7 +12,7 @@ public inline fun command(block: io.vanja.ballast.contracts.dispatch.v1.CommandK
   io.vanja.ballast.contracts.dispatch.v1.CommandKt.Dsl._create(io.vanja.ballast.contracts.dispatch.v1.Command.newBuilder()).apply { block() }._build()
 /**
  * ```
- * Topic dispatch.commands.v1, key device_id. A device obeys the highest (epoch, version) it has ever accepted.
+ * Topic dispatch.commands.v1, key device_id, inside common.v1.Signed. A device obeys the highest (epoch, version) it has ever accepted.
  * ```
  *
  * Protobuf type `ballast.dispatch.v1.Command`
@@ -228,31 +228,6 @@ public object CommandKt {
 
     public val CommandKt.Dsl.curveOrNull: io.vanja.ballast.contracts.dispatch.v1.DroopCurve?
       get() = _builder.curveOrNull
-
-    /**
-     * ```
-     * Ed25519 by dispatch over the serialized message with this field empty.
-     * ```
-     *
-     * `bytes signature = 10;`
-     */
-    public var signature: com.google.protobuf.ByteString
-      @kotlin.jvm.JvmName("getSignature")
-        get() = _builder.signature
-      @kotlin.jvm.JvmName("setSignature")
-        set(value) {
-        _builder.signature = value
-      }
-    /**
-     * ```
-     * Ed25519 by dispatch over the serialized message with this field empty.
-     * ```
-     *
-     * `bytes signature = 10;`
-     */
-    public fun clearSignature() {
-      _builder.clearSignature()
-    }
   }
 }
 @kotlin.jvm.JvmSynthetic

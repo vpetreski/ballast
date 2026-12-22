@@ -11,8 +11,8 @@ defmodule Ballast.Gateway.V1.ConnectRequest do
   field :hello, 1, type: Ballast.Gateway.V1.Hello, oneof: 0
   field :reading, 2, type: Ballast.Device.V1.Reading, oneof: 0
   field :state, 3, type: Ballast.Device.V1.DeviceState, oneof: 0
-  field :evidence, 4, type: Ballast.Device.V1.Evidence, oneof: 0
-  field :meter, 5, type: Ballast.Device.V1.MeterReading, oneof: 0
+  field :evidence, 4, type: Ballast.Common.V1.Signed, oneof: 0
+  field :meter, 5, type: Ballast.Common.V1.Signed, oneof: 0
   field :ack, 6, type: Ballast.Device.V1.CommandAck, oneof: 0
 end
 
@@ -38,7 +38,7 @@ defmodule Ballast.Gateway.V1.ConnectResponse do
 
   oneof :frame, 0
 
-  field :command, 1, type: Ballast.Dispatch.V1.Command, oneof: 0
+  field :command, 1, type: Ballast.Common.V1.Signed, oneof: 0
   field :durable, 2, type: Ballast.Gateway.V1.Durable, oneof: 0
   field :slow_down, 3, type: Ballast.Gateway.V1.SlowDown, json_name: "slowDown", oneof: 0
 end

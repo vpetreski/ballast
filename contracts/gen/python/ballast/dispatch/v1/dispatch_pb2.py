@@ -25,7 +25,7 @@ _sym_db = _symbol_database.Default()
 from ballast.common.v1 import meta_pb2 as ballast_dot_common_dot_v1_dot_meta__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\"ballast/dispatch/v1/dispatch.proto\x12\x13\x62\x61llast.dispatch.v1\x1a\x1c\x62\x61llast/common/v1/meta.proto\"c\n\nDroopCurve\x12\x13\n\x0bnominal_uhz\x18\x01 \x01(\x03\x12\x14\n\x0c\x64\x65\x61\x64\x62\x61nd_uhz\x18\x02 \x01(\x03\x12\x13\n\x0b\x66ull_at_uhz\x18\x03 \x01(\x03\x12\x15\n\rpower_limit_w\x18\x04 \x01(\x05\"\x91\x02\n\x07\x43ommand\x12%\n\x04meta\x18\x01 \x01(\x0b\x32\x17.ballast.common.v1.Meta\x12\x11\n\tdevice_id\x18\x02 \x01(\t\x12\x10\n\x08\x61ward_id\x18\x03 \x01(\t\x12.\n\x04kind\x18\x04 \x01(\x0e\x32 .ballast.dispatch.v1.CommandKind\x12\r\n\x05\x65poch\x18\x05 \x01(\x03\x12\x0f\n\x07version\x18\x06 \x01(\x03\x12\x15\n\rvalid_from_us\x18\x07 \x01(\x03\x12\x10\n\x08until_us\x18\x08 \x01(\x03\x12.\n\x05\x63urve\x18\t \x01(\x0b\x32\x1f.ballast.dispatch.v1.DroopCurve\x12\x11\n\tsignature\x18\n \x01(\x0c\"\xa7\x02\n\x10\x44\x65liveryVerified\x12%\n\x04meta\x18\x01 \x01(\x0b\x32\x17.ballast.common.v1.Meta\x12\x10\n\x08\x65vent_id\x18\x02 \x01(\t\x12\x10\n\x08\x61ward_id\x18\x03 \x01(\t\x12\x11\n\tdevice_id\x18\x04 \x01(\t\x12\x13\n\x0b\x64istrict_id\x18\x05 \x01(\t\x12\x0f\n\x07\x66rom_us\x18\x06 \x01(\x03\x12\r\n\x05to_us\x18\x07 \x01(\x03\x12\x0e\n\x06owed_j\x18\x08 \x01(\x03\x12\x12\n\nevidence_j\x18\t \x01(\x03\x12\x11\n\tmetered_j\x18\n \x01(\x03\x12\x12\n\naccepted_j\x18\x0b \x01(\x03\x12\x35\n\x07verdict\x18\x0c \x01(\x0e\x32$.ballast.dispatch.v1.DeliveryVerdict\"\xa0\x01\n\x10\x44\x65liveryManifest\x12%\n\x04meta\x18\x01 \x01(\x0b\x32\x17.ballast.common.v1.Meta\x12\x10\n\x08\x65vent_id\x18\x02 \x01(\t\x12\x10\n\x08\x61ward_id\x18\x03 \x01(\t\x12\x12\n\ndeliveries\x18\x04 \x01(\x05\x12\x12\n\naccepted_j\x18\x05 \x01(\x03\x12\x19\n\x11\x64\x65liveries_sha256\x18\x06 \x01(\t*[\n\x0b\x43ommandKind\x12\x1c\n\x18\x43OMMAND_KIND_UNSPECIFIED\x10\x00\x12\x14\n\x10\x43OMMAND_KIND_ARM\x10\x01\x12\x18\n\x14\x43OMMAND_KIND_RELEASE\x10\x02*\xab\x01\n\x0f\x44\x65liveryVerdict\x12 \n\x1c\x44\x45LIVERY_VERDICT_UNSPECIFIED\x10\x00\x12\x1e\n\x1a\x44\x45LIVERY_VERDICT_DELIVERED\x10\x01\x12\x1a\n\x16\x44\x45LIVERY_VERDICT_SHORT\x10\x02\x12\x1b\n\x17\x44\x45LIVERY_VERDICT_ABSENT\x10\x03\x12\x1d\n\x19\x44\x45LIVERY_VERDICT_DISPUTED\x10\x04\x42\x98\x01\n&io.vanja.ballast.contracts.dispatch.v1P\x01ZLgithub.com/vpetreski/ballast/contracts/gen/go/ballast/dispatch/v1;dispatchv1\xaa\x02\x1d\x42\x61llast.Contracts.Dispatch.V1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\"ballast/dispatch/v1/dispatch.proto\x12\x13\x62\x61llast.dispatch.v1\x1a\x1c\x62\x61llast/common/v1/meta.proto\"c\n\nDroopCurve\x12\x13\n\x0bnominal_uhz\x18\x01 \x01(\x03\x12\x14\n\x0c\x64\x65\x61\x64\x62\x61nd_uhz\x18\x02 \x01(\x03\x12\x13\n\x0b\x66ull_at_uhz\x18\x03 \x01(\x03\x12\x15\n\rpower_limit_w\x18\x04 \x01(\x05\"\xfe\x01\n\x07\x43ommand\x12%\n\x04meta\x18\x01 \x01(\x0b\x32\x17.ballast.common.v1.Meta\x12\x11\n\tdevice_id\x18\x02 \x01(\t\x12\x10\n\x08\x61ward_id\x18\x03 \x01(\t\x12.\n\x04kind\x18\x04 \x01(\x0e\x32 .ballast.dispatch.v1.CommandKind\x12\r\n\x05\x65poch\x18\x05 \x01(\x03\x12\x0f\n\x07version\x18\x06 \x01(\x03\x12\x15\n\rvalid_from_us\x18\x07 \x01(\x03\x12\x10\n\x08until_us\x18\x08 \x01(\x03\x12.\n\x05\x63urve\x18\t \x01(\x0b\x32\x1f.ballast.dispatch.v1.DroopCurve\"\xa7\x02\n\x10\x44\x65liveryVerified\x12%\n\x04meta\x18\x01 \x01(\x0b\x32\x17.ballast.common.v1.Meta\x12\x10\n\x08\x65vent_id\x18\x02 \x01(\t\x12\x10\n\x08\x61ward_id\x18\x03 \x01(\t\x12\x11\n\tdevice_id\x18\x04 \x01(\t\x12\x13\n\x0b\x64istrict_id\x18\x05 \x01(\t\x12\x0f\n\x07\x66rom_us\x18\x06 \x01(\x03\x12\r\n\x05to_us\x18\x07 \x01(\x03\x12\x0e\n\x06owed_j\x18\x08 \x01(\x03\x12\x12\n\nevidence_j\x18\t \x01(\x03\x12\x11\n\tmetered_j\x18\n \x01(\x03\x12\x12\n\naccepted_j\x18\x0b \x01(\x03\x12\x35\n\x07verdict\x18\x0c \x01(\x0e\x32$.ballast.dispatch.v1.DeliveryVerdict\"\xa0\x01\n\x10\x44\x65liveryManifest\x12%\n\x04meta\x18\x01 \x01(\x0b\x32\x17.ballast.common.v1.Meta\x12\x10\n\x08\x65vent_id\x18\x02 \x01(\t\x12\x10\n\x08\x61ward_id\x18\x03 \x01(\t\x12\x12\n\ndeliveries\x18\x04 \x01(\x05\x12\x12\n\naccepted_j\x18\x05 \x01(\x03\x12\x19\n\x11\x64\x65liveries_sha256\x18\x06 \x01(\t*[\n\x0b\x43ommandKind\x12\x1c\n\x18\x43OMMAND_KIND_UNSPECIFIED\x10\x00\x12\x14\n\x10\x43OMMAND_KIND_ARM\x10\x01\x12\x18\n\x14\x43OMMAND_KIND_RELEASE\x10\x02*\xab\x01\n\x0f\x44\x65liveryVerdict\x12 \n\x1c\x44\x45LIVERY_VERDICT_UNSPECIFIED\x10\x00\x12\x1e\n\x1a\x44\x45LIVERY_VERDICT_DELIVERED\x10\x01\x12\x1a\n\x16\x44\x45LIVERY_VERDICT_SHORT\x10\x02\x12\x1b\n\x17\x44\x45LIVERY_VERDICT_ABSENT\x10\x03\x12\x1d\n\x19\x44\x45LIVERY_VERDICT_DISPUTED\x10\x04\x42\x98\x01\n&io.vanja.ballast.contracts.dispatch.v1P\x01ZLgithub.com/vpetreski/ballast/contracts/gen/go/ballast/dispatch/v1;dispatchv1\xaa\x02\x1d\x42\x61llast.Contracts.Dispatch.V1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -33,16 +33,16 @@ _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'ballast.dispatch.v1.dispatc
 if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._loaded_options = None
   _globals['DESCRIPTOR']._serialized_options = b'\n&io.vanja.ballast.contracts.dispatch.v1P\001ZLgithub.com/vpetreski/ballast/contracts/gen/go/ballast/dispatch/v1;dispatchv1\252\002\035Ballast.Contracts.Dispatch.V1'
-  _globals['_COMMANDKIND']._serialized_start=927
-  _globals['_COMMANDKIND']._serialized_end=1018
-  _globals['_DELIVERYVERDICT']._serialized_start=1021
-  _globals['_DELIVERYVERDICT']._serialized_end=1192
+  _globals['_COMMANDKIND']._serialized_start=908
+  _globals['_COMMANDKIND']._serialized_end=999
+  _globals['_DELIVERYVERDICT']._serialized_start=1002
+  _globals['_DELIVERYVERDICT']._serialized_end=1173
   _globals['_DROOPCURVE']._serialized_start=89
   _globals['_DROOPCURVE']._serialized_end=188
   _globals['_COMMAND']._serialized_start=191
-  _globals['_COMMAND']._serialized_end=464
-  _globals['_DELIVERYVERIFIED']._serialized_start=467
-  _globals['_DELIVERYVERIFIED']._serialized_end=762
-  _globals['_DELIVERYMANIFEST']._serialized_start=765
-  _globals['_DELIVERYMANIFEST']._serialized_end=925
+  _globals['_COMMAND']._serialized_end=445
+  _globals['_DELIVERYVERIFIED']._serialized_start=448
+  _globals['_DELIVERYVERIFIED']._serialized_end=743
+  _globals['_DELIVERYMANIFEST']._serialized_start=746
+  _globals['_DELIVERYMANIFEST']._serialized_end=906
 # @@protoc_insertion_point(module_scope)

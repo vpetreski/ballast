@@ -98,7 +98,6 @@ defmodule Ballast.Device.V1.Evidence do
   field :to_us, 8, type: :int64, json_name: "toUs"
   field :delivered_j, 9, type: :int64, json_name: "deliveredJ"
   field :samples, 10, repeated: true, type: Ballast.Device.V1.EvidenceSample
-  field :signature, 11, type: :bytes
 end
 
 defmodule Ballast.Device.V1.MeterReading do
@@ -115,7 +114,6 @@ defmodule Ballast.Device.V1.MeterReading do
   field :from_us, 4, type: :int64, json_name: "fromUs"
   field :to_us, 5, type: :int64, json_name: "toUs"
   field :exported_j, 6, type: :int64, json_name: "exportedJ"
-  field :signature, 7, type: :bytes
 end
 
 defmodule Ballast.Device.V1.CommandAck do

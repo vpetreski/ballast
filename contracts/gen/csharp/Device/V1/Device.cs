@@ -37,39 +37,38 @@ namespace Ballast.Contracts.Device.V1 {
             "CghzZXF1ZW5jZRgEIAEoAxIVCg1mcmVxdWVuY3lfdWh6GAUgASgDEg8KB3Bv",
             "d2VyX3cYBiABKAUSEAoIc3RvcmVkX2oYByABKAMiRwoORXZpZGVuY2VTYW1w",
             "bGUSDQoFYXRfdXMYASABKAMSFQoNZnJlcXVlbmN5X3VoehgCIAEoAxIPCgdw",
-            "b3dlcl93GAMgASgFIocCCghFdmlkZW5jZRIlCgRtZXRhGAEgASgLMhcuYmFs",
+            "b3dlcl93GAMgASgFIvQBCghFdmlkZW5jZRIlCgRtZXRhGAEgASgLMhcuYmFs",
             "bGFzdC5jb21tb24udjEuTWV0YRIRCglkZXZpY2VfaWQYAiABKAkSEwoLZGlz",
             "dHJpY3RfaWQYAyABKAkSEAoIYXdhcmRfaWQYBCABKAkSDQoFZXBvY2gYBSAB",
             "KAMSDwoHdmVyc2lvbhgGIAEoAxIPCgdmcm9tX3VzGAcgASgDEg0KBXRvX3Vz",
             "GAggASgDEhMKC2RlbGl2ZXJlZF9qGAkgASgDEjIKB3NhbXBsZXMYCiADKAsy",
-            "IS5iYWxsYXN0LmRldmljZS52MS5FdmlkZW5jZVNhbXBsZRIRCglzaWduYXR1",
-            "cmUYCyABKAwioQEKDE1ldGVyUmVhZGluZxIlCgRtZXRhGAEgASgLMhcuYmFs",
-            "bGFzdC5jb21tb24udjEuTWV0YRIRCglkZXZpY2VfaWQYAiABKAkSEAoIbWV0",
-            "ZXJfaWQYAyABKAkSDwoHZnJvbV91cxgEIAEoAxINCgV0b191cxgFIAEoAxIS",
-            "CgpleHBvcnRlZF9qGAYgASgDEhEKCXNpZ25hdHVyZRgHIAEoDCKoAQoKQ29t",
-            "bWFuZEFjaxIlCgRtZXRhGAEgASgLMhcuYmFsbGFzdC5jb21tb24udjEuTWV0",
-            "YRIRCglkZXZpY2VfaWQYAiABKAkSEAoIYXdhcmRfaWQYAyABKAkSDQoFZXBv",
-            "Y2gYBCABKAMSDwoHdmVyc2lvbhgFIAEoAxIuCgdvdXRjb21lGAYgASgOMh0u",
-            "YmFsbGFzdC5kZXZpY2UudjEuQWNrT3V0Y29tZSp4CgxEZXZpY2VIZWFsdGgS",
-            "HQoZREVWSUNFX0hFQUxUSF9VTlNQRUNJRklFRBAAEhQKEERFVklDRV9IRUFM",
-            "VEhfT0sQARIaChZERVZJQ0VfSEVBTFRIX0RFR1JBREVEEAISFwoTREVWSUNF",
-            "X0hFQUxUSF9GQVVMVBADKswBCgpBY2tPdXRjb21lEhsKF0FDS19PVVRDT01F",
-            "X1VOU1BFQ0lGSUVEEAASGAoUQUNLX09VVENPTUVfQUNDRVBURUQQARIeChpB",
-            "Q0tfT1VUQ09NRV9SRUpFQ1RFRF9TVEFMRRACEiAKHEFDS19PVVRDT01FX1JF",
-            "SkVDVEVEX0VYUElSRUQQAxIiCh5BQ0tfT1VUQ09NRV9SRUpFQ1RFRF9TSUdO",
-            "QVRVUkUQBBIhCh1BQ0tfT1VUQ09NRV9SRUpFQ1RFRF9DQVBBQ0lUWRAFQpAB",
-            "CiRpby52YW5qYS5iYWxsYXN0LmNvbnRyYWN0cy5kZXZpY2UudjFQAVpIZ2l0",
-            "aHViLmNvbS92cGV0cmVza2kvYmFsbGFzdC9jb250cmFjdHMvZ2VuL2dvL2Jh",
-            "bGxhc3QvZGV2aWNlL3YxO2RldmljZXYxqgIbQmFsbGFzdC5Db250cmFjdHMu",
-            "RGV2aWNlLlYxYgZwcm90bzM="));
+            "IS5iYWxsYXN0LmRldmljZS52MS5FdmlkZW5jZVNhbXBsZSKOAQoMTWV0ZXJS",
+            "ZWFkaW5nEiUKBG1ldGEYASABKAsyFy5iYWxsYXN0LmNvbW1vbi52MS5NZXRh",
+            "EhEKCWRldmljZV9pZBgCIAEoCRIQCghtZXRlcl9pZBgDIAEoCRIPCgdmcm9t",
+            "X3VzGAQgASgDEg0KBXRvX3VzGAUgASgDEhIKCmV4cG9ydGVkX2oYBiABKAMi",
+            "qAEKCkNvbW1hbmRBY2sSJQoEbWV0YRgBIAEoCzIXLmJhbGxhc3QuY29tbW9u",
+            "LnYxLk1ldGESEQoJZGV2aWNlX2lkGAIgASgJEhAKCGF3YXJkX2lkGAMgASgJ",
+            "Eg0KBWVwb2NoGAQgASgDEg8KB3ZlcnNpb24YBSABKAMSLgoHb3V0Y29tZRgG",
+            "IAEoDjIdLmJhbGxhc3QuZGV2aWNlLnYxLkFja091dGNvbWUqeAoMRGV2aWNl",
+            "SGVhbHRoEh0KGURFVklDRV9IRUFMVEhfVU5TUEVDSUZJRUQQABIUChBERVZJ",
+            "Q0VfSEVBTFRIX09LEAESGgoWREVWSUNFX0hFQUxUSF9ERUdSQURFRBACEhcK",
+            "E0RFVklDRV9IRUFMVEhfRkFVTFQQAyrMAQoKQWNrT3V0Y29tZRIbChdBQ0tf",
+            "T1VUQ09NRV9VTlNQRUNJRklFRBAAEhgKFEFDS19PVVRDT01FX0FDQ0VQVEVE",
+            "EAESHgoaQUNLX09VVENPTUVfUkVKRUNURURfU1RBTEUQAhIgChxBQ0tfT1VU",
+            "Q09NRV9SRUpFQ1RFRF9FWFBJUkVEEAMSIgoeQUNLX09VVENPTUVfUkVKRUNU",
+            "RURfU0lHTkFUVVJFEAQSIQodQUNLX09VVENPTUVfUkVKRUNURURfQ0FQQUNJ",
+            "VFkQBUKQAQokaW8udmFuamEuYmFsbGFzdC5jb250cmFjdHMuZGV2aWNlLnYx",
+            "UAFaSGdpdGh1Yi5jb20vdnBldHJlc2tpL2JhbGxhc3QvY29udHJhY3RzL2dl",
+            "bi9nby9iYWxsYXN0L2RldmljZS92MTtkZXZpY2V2MaoCG0JhbGxhc3QuQ29u",
+            "dHJhY3RzLkRldmljZS5WMWIGcHJvdG8z"));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { global::Ballast.Contracts.Common.V1.MetaReflection.Descriptor, },
           new pbr::GeneratedClrTypeInfo(new[] {typeof(global::Ballast.Contracts.Device.V1.DeviceHealth), typeof(global::Ballast.Contracts.Device.V1.AckOutcome), }, null, new pbr::GeneratedClrTypeInfo[] {
             new pbr::GeneratedClrTypeInfo(typeof(global::Ballast.Contracts.Device.V1.DeviceState), global::Ballast.Contracts.Device.V1.DeviceState.Parser, new[]{ "Meta", "DeviceId", "DistrictId", "RatedPowerW", "CapacityJ", "StoredJ", "HouseholdFloorJ", "Health", "ArmedEpoch", "ArmedVersion" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Ballast.Contracts.Device.V1.Reading), global::Ballast.Contracts.Device.V1.Reading.Parser, new[]{ "Meta", "DeviceId", "DistrictId", "Sequence", "FrequencyUhz", "PowerW", "StoredJ" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Ballast.Contracts.Device.V1.EvidenceSample), global::Ballast.Contracts.Device.V1.EvidenceSample.Parser, new[]{ "AtUs", "FrequencyUhz", "PowerW" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::Ballast.Contracts.Device.V1.Evidence), global::Ballast.Contracts.Device.V1.Evidence.Parser, new[]{ "Meta", "DeviceId", "DistrictId", "AwardId", "Epoch", "Version", "FromUs", "ToUs", "DeliveredJ", "Samples", "Signature" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::Ballast.Contracts.Device.V1.MeterReading), global::Ballast.Contracts.Device.V1.MeterReading.Parser, new[]{ "Meta", "DeviceId", "MeterId", "FromUs", "ToUs", "ExportedJ", "Signature" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Ballast.Contracts.Device.V1.Evidence), global::Ballast.Contracts.Device.V1.Evidence.Parser, new[]{ "Meta", "DeviceId", "DistrictId", "AwardId", "Epoch", "Version", "FromUs", "ToUs", "DeliveredJ", "Samples" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Ballast.Contracts.Device.V1.MeterReading), global::Ballast.Contracts.Device.V1.MeterReading.Parser, new[]{ "Meta", "DeviceId", "MeterId", "FromUs", "ToUs", "ExportedJ" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Ballast.Contracts.Device.V1.CommandAck), global::Ballast.Contracts.Device.V1.CommandAck.Parser, new[]{ "Meta", "DeviceId", "AwardId", "Epoch", "Version", "Outcome" }, null, null, null, null)
           }));
     }
@@ -1369,7 +1368,7 @@ namespace Ballast.Contracts.Device.V1 {
 
   /**
    * <summary>
-   *  Topic device.evidence.v1, key device_id. EVIDENCE PATH: the device keeps it until the gateway confirms that Kafka did.
+   *  Topic device.evidence.v1, key device_id, inside common.v1.Signed. EVIDENCE PATH: the device keeps it until the gateway confirms that Kafka did.
    *  Settlement reads this and never the live path.
    * </summary>
    */
@@ -1418,7 +1417,6 @@ namespace Ballast.Contracts.Device.V1 {
       toUs_ = other.toUs_;
       deliveredJ_ = other.deliveredJ_;
       samples_ = other.samples_.Clone();
-      signature_ = other.signature_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -1552,23 +1550,6 @@ namespace Ballast.Contracts.Device.V1 {
       get { return samples_; }
     }
 
-    /// <summary>Field number for the "signature" field.</summary>
-    public const int SignatureFieldNumber = 11;
-    private pb::ByteString signature_ = pb::ByteString.Empty;
-    /**
-     * <summary>
-     *  Ed25519 by the device key over the serialized message with this field empty.
-     * </summary>
-     */
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public pb::ByteString Signature {
-      get { return signature_; }
-      set {
-        signature_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
-      }
-    }
-
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -1594,7 +1575,6 @@ namespace Ballast.Contracts.Device.V1 {
       if (ToUs != other.ToUs) return false;
       if (DeliveredJ != other.DeliveredJ) return false;
       if(!samples_.Equals(other.samples_)) return false;
-      if (Signature != other.Signature) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -1612,7 +1592,6 @@ namespace Ballast.Contracts.Device.V1 {
       if (ToUs != 0L) hash ^= ToUs.GetHashCode();
       if (DeliveredJ != 0L) hash ^= DeliveredJ.GetHashCode();
       hash ^= samples_.GetHashCode();
-      if (Signature.Length != 0) hash ^= Signature.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -1668,10 +1647,6 @@ namespace Ballast.Contracts.Device.V1 {
         output.WriteInt64(DeliveredJ);
       }
       samples_.WriteTo(output, _repeated_samples_codec);
-      if (Signature.Length != 0) {
-        output.WriteRawTag(90);
-        output.WriteBytes(Signature);
-      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -1719,10 +1694,6 @@ namespace Ballast.Contracts.Device.V1 {
         output.WriteInt64(DeliveredJ);
       }
       samples_.WriteTo(ref output, _repeated_samples_codec);
-      if (Signature.Length != 0) {
-        output.WriteRawTag(90);
-        output.WriteBytes(Signature);
-      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -1761,9 +1732,6 @@ namespace Ballast.Contracts.Device.V1 {
         size += 1 + pb::CodedOutputStream.ComputeInt64Size(DeliveredJ);
       }
       size += samples_.CalculateSize(_repeated_samples_codec);
-      if (Signature.Length != 0) {
-        size += 1 + pb::CodedOutputStream.ComputeBytesSize(Signature);
-      }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
       }
@@ -1807,9 +1775,6 @@ namespace Ballast.Contracts.Device.V1 {
         DeliveredJ = other.DeliveredJ;
       }
       samples_.Add(other.samples_);
-      if (other.Signature.Length != 0) {
-        Signature = other.Signature;
-      }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
 
@@ -1870,10 +1835,6 @@ namespace Ballast.Contracts.Device.V1 {
           }
           case 82: {
             samples_.AddEntriesFrom(input, _repeated_samples_codec);
-            break;
-          }
-          case 90: {
-            Signature = input.ReadBytes();
             break;
           }
         }
@@ -1938,10 +1899,6 @@ namespace Ballast.Contracts.Device.V1 {
             samples_.AddEntriesFrom(ref input, _repeated_samples_codec);
             break;
           }
-          case 90: {
-            Signature = input.ReadBytes();
-            break;
-          }
         }
       }
     }
@@ -1951,7 +1908,7 @@ namespace Ballast.Contracts.Device.V1 {
 
   /**
    * <summary>
-   *  Topic meter.readings.v1, key device_id. An independent meter in the same home with its own key: how a lie gets a name.
+   *  Topic meter.readings.v1, key device_id, inside common.v1.Signed. An independent meter in the same home with its own key: how a lie gets a name.
    * </summary>
    */
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
@@ -1995,7 +1952,6 @@ namespace Ballast.Contracts.Device.V1 {
       fromUs_ = other.fromUs_;
       toUs_ = other.toUs_;
       exportedJ_ = other.exportedJ_;
-      signature_ = other.signature_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -2077,18 +2033,6 @@ namespace Ballast.Contracts.Device.V1 {
       }
     }
 
-    /// <summary>Field number for the "signature" field.</summary>
-    public const int SignatureFieldNumber = 7;
-    private pb::ByteString signature_ = pb::ByteString.Empty;
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public pb::ByteString Signature {
-      get { return signature_; }
-      set {
-        signature_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
-      }
-    }
-
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -2110,7 +2054,6 @@ namespace Ballast.Contracts.Device.V1 {
       if (FromUs != other.FromUs) return false;
       if (ToUs != other.ToUs) return false;
       if (ExportedJ != other.ExportedJ) return false;
-      if (Signature != other.Signature) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -2124,7 +2067,6 @@ namespace Ballast.Contracts.Device.V1 {
       if (FromUs != 0L) hash ^= FromUs.GetHashCode();
       if (ToUs != 0L) hash ^= ToUs.GetHashCode();
       if (ExportedJ != 0L) hash ^= ExportedJ.GetHashCode();
-      if (Signature.Length != 0) hash ^= Signature.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -2167,10 +2109,6 @@ namespace Ballast.Contracts.Device.V1 {
         output.WriteRawTag(48);
         output.WriteInt64(ExportedJ);
       }
-      if (Signature.Length != 0) {
-        output.WriteRawTag(58);
-        output.WriteBytes(Signature);
-      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -2205,10 +2143,6 @@ namespace Ballast.Contracts.Device.V1 {
         output.WriteRawTag(48);
         output.WriteInt64(ExportedJ);
       }
-      if (Signature.Length != 0) {
-        output.WriteRawTag(58);
-        output.WriteBytes(Signature);
-      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -2236,9 +2170,6 @@ namespace Ballast.Contracts.Device.V1 {
       }
       if (ExportedJ != 0L) {
         size += 1 + pb::CodedOutputStream.ComputeInt64Size(ExportedJ);
-      }
-      if (Signature.Length != 0) {
-        size += 1 + pb::CodedOutputStream.ComputeBytesSize(Signature);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -2272,9 +2203,6 @@ namespace Ballast.Contracts.Device.V1 {
       }
       if (other.ExportedJ != 0L) {
         ExportedJ = other.ExportedJ;
-      }
-      if (other.Signature.Length != 0) {
-        Signature = other.Signature;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -2322,10 +2250,6 @@ namespace Ballast.Contracts.Device.V1 {
             ExportedJ = input.ReadInt64();
             break;
           }
-          case 58: {
-            Signature = input.ReadBytes();
-            break;
-          }
         }
       }
     #endif
@@ -2370,10 +2294,6 @@ namespace Ballast.Contracts.Device.V1 {
           }
           case 48: {
             ExportedJ = input.ReadInt64();
-            break;
-          }
-          case 58: {
-            Signature = input.ReadBytes();
             break;
           }
         }

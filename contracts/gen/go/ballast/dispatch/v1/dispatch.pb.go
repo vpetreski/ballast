@@ -198,7 +198,7 @@ func (x *DroopCurve) GetPowerLimitW() int32 {
 	return 0
 }
 
-// Topic dispatch.commands.v1, key device_id. A device obeys the highest (epoch, version) it has ever accepted.
+// Topic dispatch.commands.v1, key device_id, inside common.v1.Signed. A device obeys the highest (epoch, version) it has ever accepted.
 type Command struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Meta     *v1.Meta               `protobuf:"bytes,1,opt,name=meta,proto3" json:"meta,omitempty"`
@@ -208,12 +208,10 @@ type Command struct {
 	// Leadership term: grows with every new dispatch leader.
 	Epoch int64 `protobuf:"varint,5,opt,name=epoch,proto3" json:"epoch,omitempty"`
 	// Order of commands to this device inside one epoch.
-	Version     int64       `protobuf:"varint,6,opt,name=version,proto3" json:"version,omitempty"`
-	ValidFromUs int64       `protobuf:"varint,7,opt,name=valid_from_us,json=validFromUs,proto3" json:"valid_from_us,omitempty"`
-	UntilUs     int64       `protobuf:"varint,8,opt,name=until_us,json=untilUs,proto3" json:"until_us,omitempty"`
-	Curve       *DroopCurve `protobuf:"bytes,9,opt,name=curve,proto3" json:"curve,omitempty"`
-	// Ed25519 by dispatch over the serialized message with this field empty.
-	Signature     []byte `protobuf:"bytes,10,opt,name=signature,proto3" json:"signature,omitempty"`
+	Version       int64       `protobuf:"varint,6,opt,name=version,proto3" json:"version,omitempty"`
+	ValidFromUs   int64       `protobuf:"varint,7,opt,name=valid_from_us,json=validFromUs,proto3" json:"valid_from_us,omitempty"`
+	UntilUs       int64       `protobuf:"varint,8,opt,name=until_us,json=untilUs,proto3" json:"until_us,omitempty"`
+	Curve         *DroopCurve `protobuf:"bytes,9,opt,name=curve,proto3" json:"curve,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -307,13 +305,6 @@ func (x *Command) GetUntilUs() int64 {
 func (x *Command) GetCurve() *DroopCurve {
 	if x != nil {
 		return x.Curve
-	}
-	return nil
-}
-
-func (x *Command) GetSignature() []byte {
-	if x != nil {
-		return x.Signature
 	}
 	return nil
 }
@@ -550,7 +541,7 @@ const file_ballast_dispatch_v1_dispatch_proto_rawDesc = "" +
 	"nominalUhz\x12!\n" +
 	"\fdeadband_uhz\x18\x02 \x01(\x03R\vdeadbandUhz\x12\x1e\n" +
 	"\vfull_at_uhz\x18\x03 \x01(\x03R\tfullAtUhz\x12\"\n" +
-	"\rpower_limit_w\x18\x04 \x01(\x05R\vpowerLimitW\"\xe8\x02\n" +
+	"\rpower_limit_w\x18\x04 \x01(\x05R\vpowerLimitW\"\xca\x02\n" +
 	"\aCommand\x12+\n" +
 	"\x04meta\x18\x01 \x01(\v2\x17.ballast.common.v1.MetaR\x04meta\x12\x1b\n" +
 	"\tdevice_id\x18\x02 \x01(\tR\bdeviceId\x12\x19\n" +
@@ -560,9 +551,7 @@ const file_ballast_dispatch_v1_dispatch_proto_rawDesc = "" +
 	"\aversion\x18\x06 \x01(\x03R\aversion\x12\"\n" +
 	"\rvalid_from_us\x18\a \x01(\x03R\vvalidFromUs\x12\x19\n" +
 	"\buntil_us\x18\b \x01(\x03R\auntilUs\x125\n" +
-	"\x05curve\x18\t \x01(\v2\x1f.ballast.dispatch.v1.DroopCurveR\x05curve\x12\x1c\n" +
-	"\tsignature\x18\n" +
-	" \x01(\fR\tsignature\"\x93\x03\n" +
+	"\x05curve\x18\t \x01(\v2\x1f.ballast.dispatch.v1.DroopCurveR\x05curve\"\x93\x03\n" +
 	"\x10DeliveryVerified\x12+\n" +
 	"\x04meta\x18\x01 \x01(\v2\x17.ballast.common.v1.MetaR\x04meta\x12\x19\n" +
 	"\bevent_id\x18\x02 \x01(\tR\aeventId\x12\x19\n" +

@@ -95,7 +95,11 @@ private static final long serialVersionUID = 0L;
 
   public static final int COMMAND_FIELD_NUMBER = 1;
   /**
-   * <code>.ballast.dispatch.v1.Command command = 1;</code>
+   * <pre>
+   * Payload: dispatch.v1.Command.
+   * </pre>
+   *
+   * <code>.ballast.common.v1.Signed command = 1;</code>
    * @return Whether the command field is set.
    */
   @java.lang.Override
@@ -103,30 +107,38 @@ private static final long serialVersionUID = 0L;
     return frameCase_ == 1;
   }
   /**
-   * <code>.ballast.dispatch.v1.Command command = 1;</code>
+   * <pre>
+   * Payload: dispatch.v1.Command.
+   * </pre>
+   *
+   * <code>.ballast.common.v1.Signed command = 1;</code>
    * @return The command.
    */
   @java.lang.Override
-  public io.vanja.ballast.contracts.dispatch.v1.Command getCommand() {
+  public io.vanja.ballast.contracts.common.v1.Signed getCommand() {
     if (frameCase_ == 1) {
-       return (io.vanja.ballast.contracts.dispatch.v1.Command) frame_;
+       return (io.vanja.ballast.contracts.common.v1.Signed) frame_;
     }
-    return io.vanja.ballast.contracts.dispatch.v1.Command.getDefaultInstance();
+    return io.vanja.ballast.contracts.common.v1.Signed.getDefaultInstance();
   }
   /**
-   * <code>.ballast.dispatch.v1.Command command = 1;</code>
+   * <pre>
+   * Payload: dispatch.v1.Command.
+   * </pre>
+   *
+   * <code>.ballast.common.v1.Signed command = 1;</code>
    */
   @java.lang.Override
-  public io.vanja.ballast.contracts.dispatch.v1.CommandOrBuilder getCommandOrBuilder() {
+  public io.vanja.ballast.contracts.common.v1.SignedOrBuilder getCommandOrBuilder() {
     if (frameCase_ == 1) {
-       return (io.vanja.ballast.contracts.dispatch.v1.Command) frame_;
+       return (io.vanja.ballast.contracts.common.v1.Signed) frame_;
     }
-    return io.vanja.ballast.contracts.dispatch.v1.Command.getDefaultInstance();
+    return io.vanja.ballast.contracts.common.v1.Signed.getDefaultInstance();
   }
   private void writeCommandField(
       com.google.protobuf.CodedOutputStream output)
       throws java.io.IOException {
-    io.vanja.ballast.contracts.dispatch.v1.Command tmp = (io.vanja.ballast.contracts.dispatch.v1.Command) frame_;
+    io.vanja.ballast.contracts.common.v1.Signed tmp = (io.vanja.ballast.contracts.common.v1.Signed) frame_;
     output.writeUInt32NoTag(10);
     output.writeUInt32NoTag(tmp.getSerializedSize());
     tmp.writeTo(output);
@@ -263,7 +275,7 @@ private static final long serialVersionUID = 0L;
     int size = 0;
     if (frameCase_ == 1) {
       size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(1, (io.vanja.ballast.contracts.dispatch.v1.Command) frame_);
+        .computeMessageSize(1, (io.vanja.ballast.contracts.common.v1.Signed) frame_);
     }
     if (frameCase_ == 2) {
       size += com.google.protobuf.CodedOutputStream
@@ -646,9 +658,13 @@ private static final long serialVersionUID = 0L;
     private int bitField0_;
 
     private com.google.protobuf.SingleFieldBuilder<
-        io.vanja.ballast.contracts.dispatch.v1.Command, io.vanja.ballast.contracts.dispatch.v1.Command.Builder, io.vanja.ballast.contracts.dispatch.v1.CommandOrBuilder> commandBuilder_;
+        io.vanja.ballast.contracts.common.v1.Signed, io.vanja.ballast.contracts.common.v1.Signed.Builder, io.vanja.ballast.contracts.common.v1.SignedOrBuilder> commandBuilder_;
     /**
-     * <code>.ballast.dispatch.v1.Command command = 1;</code>
+     * <pre>
+     * Payload: dispatch.v1.Command.
+     * </pre>
+     *
+     * <code>.ballast.common.v1.Signed command = 1;</code>
      * @return Whether the command field is set.
      */
     @java.lang.Override
@@ -656,27 +672,35 @@ private static final long serialVersionUID = 0L;
       return frameCase_ == 1;
     }
     /**
-     * <code>.ballast.dispatch.v1.Command command = 1;</code>
+     * <pre>
+     * Payload: dispatch.v1.Command.
+     * </pre>
+     *
+     * <code>.ballast.common.v1.Signed command = 1;</code>
      * @return The command.
      */
     @java.lang.Override
-    public io.vanja.ballast.contracts.dispatch.v1.Command getCommand() {
+    public io.vanja.ballast.contracts.common.v1.Signed getCommand() {
       if (commandBuilder_ == null) {
         if (frameCase_ == 1) {
-          return (io.vanja.ballast.contracts.dispatch.v1.Command) frame_;
+          return (io.vanja.ballast.contracts.common.v1.Signed) frame_;
         }
-        return io.vanja.ballast.contracts.dispatch.v1.Command.getDefaultInstance();
+        return io.vanja.ballast.contracts.common.v1.Signed.getDefaultInstance();
       } else {
         if (frameCase_ == 1) {
           return commandBuilder_.getMessage();
         }
-        return io.vanja.ballast.contracts.dispatch.v1.Command.getDefaultInstance();
+        return io.vanja.ballast.contracts.common.v1.Signed.getDefaultInstance();
       }
     }
     /**
-     * <code>.ballast.dispatch.v1.Command command = 1;</code>
+     * <pre>
+     * Payload: dispatch.v1.Command.
+     * </pre>
+     *
+     * <code>.ballast.common.v1.Signed command = 1;</code>
      */
-    public Builder setCommand(io.vanja.ballast.contracts.dispatch.v1.Command value) {
+    public Builder setCommand(io.vanja.ballast.contracts.common.v1.Signed value) {
       if (commandBuilder_ == null) {
         java.util.Objects.requireNonNull(value);
         frame_ = value;
@@ -696,21 +720,29 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>.ballast.dispatch.v1.Command command = 1;</code>
+     * <pre>
+     * Payload: dispatch.v1.Command.
+     * </pre>
+     *
+     * <code>.ballast.common.v1.Signed command = 1;</code>
      */
     public Builder setCommand(
-        io.vanja.ballast.contracts.dispatch.v1.Command.Builder builderForValue) {
+        io.vanja.ballast.contracts.common.v1.Signed.Builder builderForValue) {
       java.util.Objects.requireNonNull(builderForValue);
       return setCommand(builderForValue.build());
     }
     /**
-     * <code>.ballast.dispatch.v1.Command command = 1;</code>
+     * <pre>
+     * Payload: dispatch.v1.Command.
+     * </pre>
+     *
+     * <code>.ballast.common.v1.Signed command = 1;</code>
      */
-    public Builder mergeCommand(io.vanja.ballast.contracts.dispatch.v1.Command value) {
+    public Builder mergeCommand(io.vanja.ballast.contracts.common.v1.Signed value) {
       if (commandBuilder_ == null) {
         if (frameCase_ == 1 &&
-            frame_ != io.vanja.ballast.contracts.dispatch.v1.Command.getDefaultInstance()) {
-          frame_ = io.vanja.ballast.contracts.dispatch.v1.Command.newBuilder((io.vanja.ballast.contracts.dispatch.v1.Command) frame_)
+            frame_ != io.vanja.ballast.contracts.common.v1.Signed.getDefaultInstance()) {
+          frame_ = io.vanja.ballast.contracts.common.v1.Signed.newBuilder((io.vanja.ballast.contracts.common.v1.Signed) frame_)
               .mergeFrom(value).buildPartial();
         } else {
           frame_ = value;
@@ -735,7 +767,11 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>.ballast.dispatch.v1.Command command = 1;</code>
+     * <pre>
+     * Payload: dispatch.v1.Command.
+     * </pre>
+     *
+     * <code>.ballast.common.v1.Signed command = 1;</code>
      */
     public Builder clearCommand() {
       if (commandBuilder_ == null) {
@@ -756,38 +792,50 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>.ballast.dispatch.v1.Command command = 1;</code>
+     * <pre>
+     * Payload: dispatch.v1.Command.
+     * </pre>
+     *
+     * <code>.ballast.common.v1.Signed command = 1;</code>
      */
-    public io.vanja.ballast.contracts.dispatch.v1.Command.Builder getCommandBuilder() {
+    public io.vanja.ballast.contracts.common.v1.Signed.Builder getCommandBuilder() {
       return internalGetCommandFieldBuilder().getBuilder();
     }
     /**
-     * <code>.ballast.dispatch.v1.Command command = 1;</code>
+     * <pre>
+     * Payload: dispatch.v1.Command.
+     * </pre>
+     *
+     * <code>.ballast.common.v1.Signed command = 1;</code>
      */
     @java.lang.Override
-    public io.vanja.ballast.contracts.dispatch.v1.CommandOrBuilder getCommandOrBuilder() {
+    public io.vanja.ballast.contracts.common.v1.SignedOrBuilder getCommandOrBuilder() {
       if ((frameCase_ == 1) && (commandBuilder_ != null)) {
         return commandBuilder_.getMessageOrBuilder();
       } else {
         if (frameCase_ == 1) {
-          return (io.vanja.ballast.contracts.dispatch.v1.Command) frame_;
+          return (io.vanja.ballast.contracts.common.v1.Signed) frame_;
         }
-        return io.vanja.ballast.contracts.dispatch.v1.Command.getDefaultInstance();
+        return io.vanja.ballast.contracts.common.v1.Signed.getDefaultInstance();
       }
     }
     /**
-     * <code>.ballast.dispatch.v1.Command command = 1;</code>
+     * <pre>
+     * Payload: dispatch.v1.Command.
+     * </pre>
+     *
+     * <code>.ballast.common.v1.Signed command = 1;</code>
      */
     private com.google.protobuf.SingleFieldBuilder<
-        io.vanja.ballast.contracts.dispatch.v1.Command, io.vanja.ballast.contracts.dispatch.v1.Command.Builder, io.vanja.ballast.contracts.dispatch.v1.CommandOrBuilder> 
+        io.vanja.ballast.contracts.common.v1.Signed, io.vanja.ballast.contracts.common.v1.Signed.Builder, io.vanja.ballast.contracts.common.v1.SignedOrBuilder> 
         internalGetCommandFieldBuilder() {
       if (commandBuilder_ == null) {
         if (!(frameCase_ == 1)) {
-          frame_ = io.vanja.ballast.contracts.dispatch.v1.Command.getDefaultInstance();
+          frame_ = io.vanja.ballast.contracts.common.v1.Signed.getDefaultInstance();
         }
         commandBuilder_ = new com.google.protobuf.SingleFieldBuilder<
-            io.vanja.ballast.contracts.dispatch.v1.Command, io.vanja.ballast.contracts.dispatch.v1.Command.Builder, io.vanja.ballast.contracts.dispatch.v1.CommandOrBuilder>(
-                (io.vanja.ballast.contracts.dispatch.v1.Command) frame_,
+            io.vanja.ballast.contracts.common.v1.Signed, io.vanja.ballast.contracts.common.v1.Signed.Builder, io.vanja.ballast.contracts.common.v1.SignedOrBuilder>(
+                (io.vanja.ballast.contracts.common.v1.Signed) frame_,
                 getParentForChildren(),
                 isClean());
         frame_ = null;

@@ -12,7 +12,7 @@ public inline fun evidence(block: io.vanja.ballast.contracts.device.v1.EvidenceK
   io.vanja.ballast.contracts.device.v1.EvidenceKt.Dsl._create(io.vanja.ballast.contracts.device.v1.Evidence.newBuilder()).apply { block() }._build()
 /**
  * ```
- * Topic device.evidence.v1, key device_id. EVIDENCE PATH: the device keeps it until the gateway confirms that Kafka did.
+ * Topic device.evidence.v1, key device_id, inside common.v1.Signed. EVIDENCE PATH: the device keeps it until the gateway confirms that Kafka did.
  * Settlement reads this and never the live path.
  * ```
  *
@@ -274,31 +274,6 @@ public object EvidenceKt {
 @kotlin.jvm.JvmName("clearSamples")
     public fun com.google.protobuf.kotlin.DslList<io.vanja.ballast.contracts.device.v1.EvidenceSample, SamplesProxy>.clear() {
       _builder.clearSamples()
-    }
-
-    /**
-     * ```
-     * Ed25519 by the device key over the serialized message with this field empty.
-     * ```
-     *
-     * `bytes signature = 11;`
-     */
-    public var signature: com.google.protobuf.ByteString
-      @kotlin.jvm.JvmName("getSignature")
-        get() = _builder.signature
-      @kotlin.jvm.JvmName("setSignature")
-        set(value) {
-        _builder.signature = value
-      }
-    /**
-     * ```
-     * Ed25519 by the device key over the serialized message with this field empty.
-     * ```
-     *
-     * `bytes signature = 11;`
-     */
-    public fun clearSignature() {
-      _builder.clearSignature()
     }
   }
 }

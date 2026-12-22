@@ -1,1 +1,3 @@
 .tools/
+.env
+__pycache__/

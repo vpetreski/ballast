@@ -66,10 +66,4 @@ public interface MeterReadingOrBuilder extends
    * @return The exportedJ.
    */
   long getExportedJ();
-
-  /**
-   * <code>bytes signature = 7;</code>
-   * @return The signature.
-   */
-  com.google.protobuf.ByteString getSignature();
 }

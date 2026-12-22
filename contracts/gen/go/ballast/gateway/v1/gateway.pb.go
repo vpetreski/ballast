@@ -7,8 +7,8 @@
 package gatewayv1
 
 import (
+	v11 "github.com/vpetreski/ballast/contracts/gen/go/ballast/common/v1"
 	v1 "github.com/vpetreski/ballast/contracts/gen/go/ballast/device/v1"
-	v11 "github.com/vpetreski/ballast/contracts/gen/go/ballast/dispatch/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -102,7 +102,7 @@ func (x *ConnectRequest) GetState() *v1.DeviceState {
 	return nil
 }
 
-func (x *ConnectRequest) GetEvidence() *v1.Evidence {
+func (x *ConnectRequest) GetEvidence() *v11.Signed {
 	if x != nil {
 		if x, ok := x.Frame.(*ConnectRequest_Evidence); ok {
 			return x.Evidence
@@ -111,7 +111,7 @@ func (x *ConnectRequest) GetEvidence() *v1.Evidence {
 	return nil
 }
 
-func (x *ConnectRequest) GetMeter() *v1.MeterReading {
+func (x *ConnectRequest) GetMeter() *v11.Signed {
 	if x != nil {
 		if x, ok := x.Frame.(*ConnectRequest_Meter); ok {
 			return x.Meter
@@ -146,11 +146,13 @@ type ConnectRequest_State struct {
 }
 
 type ConnectRequest_Evidence struct {
-	Evidence *v1.Evidence `protobuf:"bytes,4,opt,name=evidence,proto3,oneof"`
+	// Payload: device.v1.Evidence.
+	Evidence *v11.Signed `protobuf:"bytes,4,opt,name=evidence,proto3,oneof"`
 }
 
 type ConnectRequest_Meter struct {
-	Meter *v1.MeterReading `protobuf:"bytes,5,opt,name=meter,proto3,oneof"`
+	// Payload: device.v1.MeterReading.
+	Meter *v11.Signed `protobuf:"bytes,5,opt,name=meter,proto3,oneof"`
 }
 
 type ConnectRequest_Ack struct {
@@ -270,7 +272,7 @@ func (x *ConnectResponse) GetFrame() isConnectResponse_Frame {
 	return nil
 }
 
-func (x *ConnectResponse) GetCommand() *v11.Command {
+func (x *ConnectResponse) GetCommand() *v11.Signed {
 	if x != nil {
 		if x, ok := x.Frame.(*ConnectResponse_Command); ok {
 			return x.Command
@@ -302,7 +304,8 @@ type isConnectResponse_Frame interface {
 }
 
 type ConnectResponse_Command struct {
-	Command *v11.Command `protobuf:"bytes,1,opt,name=command,proto3,oneof"`
+	// Payload: dispatch.v1.Command.
+	Command *v11.Signed `protobuf:"bytes,1,opt,name=command,proto3,oneof"`
 }
 
 type ConnectResponse_Durable struct {
@@ -413,21 +416,21 @@ var File_ballast_gateway_v1_gateway_proto protoreflect.FileDescriptor
 
 const file_ballast_gateway_v1_gateway_proto_rawDesc = "" +
 	"\n" +
-	" ballast/gateway/v1/gateway.proto\x12\x12ballast.gateway.v1\x1a\x1eballast/device/v1/device.proto\x1a\"ballast/dispatch/v1/dispatch.proto\"\xe3\x02\n" +
+	" ballast/gateway/v1/gateway.proto\x12\x12ballast.gateway.v1\x1a\x1cballast/common/v1/meta.proto\x1a\x1eballast/device/v1/device.proto\"\xdb\x02\n" +
 	"\x0eConnectRequest\x121\n" +
 	"\x05hello\x18\x01 \x01(\v2\x19.ballast.gateway.v1.HelloH\x00R\x05hello\x126\n" +
 	"\areading\x18\x02 \x01(\v2\x1a.ballast.device.v1.ReadingH\x00R\areading\x126\n" +
-	"\x05state\x18\x03 \x01(\v2\x1e.ballast.device.v1.DeviceStateH\x00R\x05state\x129\n" +
-	"\bevidence\x18\x04 \x01(\v2\x1b.ballast.device.v1.EvidenceH\x00R\bevidence\x127\n" +
-	"\x05meter\x18\x05 \x01(\v2\x1f.ballast.device.v1.MeterReadingH\x00R\x05meter\x121\n" +
+	"\x05state\x18\x03 \x01(\v2\x1e.ballast.device.v1.DeviceStateH\x00R\x05state\x127\n" +
+	"\bevidence\x18\x04 \x01(\v2\x19.ballast.common.v1.SignedH\x00R\bevidence\x121\n" +
+	"\x05meter\x18\x05 \x01(\v2\x19.ballast.common.v1.SignedH\x00R\x05meter\x121\n" +
 	"\x03ack\x18\x06 \x01(\v2\x1d.ballast.device.v1.CommandAckH\x00R\x03ackB\a\n" +
 	"\x05frame\"O\n" +
 	"\x05Hello\x12'\n" +
 	"\x0fconcentrator_id\x18\x01 \x01(\tR\x0econcentratorId\x12\x1d\n" +
 	"\n" +
-	"device_ids\x18\x02 \x03(\tR\tdeviceIds\"\xca\x01\n" +
-	"\x0fConnectResponse\x128\n" +
-	"\acommand\x18\x01 \x01(\v2\x1c.ballast.dispatch.v1.CommandH\x00R\acommand\x127\n" +
+	"device_ids\x18\x02 \x03(\tR\tdeviceIds\"\xc7\x01\n" +
+	"\x0fConnectResponse\x125\n" +
+	"\acommand\x18\x01 \x01(\v2\x19.ballast.common.v1.SignedH\x00R\acommand\x127\n" +
 	"\adurable\x18\x02 \x01(\v2\x1b.ballast.gateway.v1.DurableH\x00R\adurable\x12;\n" +
 	"\tslow_down\x18\x03 \x01(\v2\x1c.ballast.gateway.v1.SlowDownH\x00R\bslowDownB\a\n" +
 	"\x05frame\"*\n" +
@@ -461,19 +464,17 @@ var file_ballast_gateway_v1_gateway_proto_goTypes = []any{
 	(*SlowDown)(nil),        // 4: ballast.gateway.v1.SlowDown
 	(*v1.Reading)(nil),      // 5: ballast.device.v1.Reading
 	(*v1.DeviceState)(nil),  // 6: ballast.device.v1.DeviceState
-	(*v1.Evidence)(nil),     // 7: ballast.device.v1.Evidence
-	(*v1.MeterReading)(nil), // 8: ballast.device.v1.MeterReading
-	(*v1.CommandAck)(nil),   // 9: ballast.device.v1.CommandAck
-	(*v11.Command)(nil),     // 10: ballast.dispatch.v1.Command
+	(*v11.Signed)(nil),      // 7: ballast.common.v1.Signed
+	(*v1.CommandAck)(nil),   // 8: ballast.device.v1.CommandAck
 }
 var file_ballast_gateway_v1_gateway_proto_depIdxs = []int32{
 	1,  // 0: ballast.gateway.v1.ConnectRequest.hello:type_name -> ballast.gateway.v1.Hello
 	5,  // 1: ballast.gateway.v1.ConnectRequest.reading:type_name -> ballast.device.v1.Reading
 	6,  // 2: ballast.gateway.v1.ConnectRequest.state:type_name -> ballast.device.v1.DeviceState
-	7,  // 3: ballast.gateway.v1.ConnectRequest.evidence:type_name -> ballast.device.v1.Evidence
-	8,  // 4: ballast.gateway.v1.ConnectRequest.meter:type_name -> ballast.device.v1.MeterReading
-	9,  // 5: ballast.gateway.v1.ConnectRequest.ack:type_name -> ballast.device.v1.CommandAck
-	10, // 6: ballast.gateway.v1.ConnectResponse.command:type_name -> ballast.dispatch.v1.Command
+	7,  // 3: ballast.gateway.v1.ConnectRequest.evidence:type_name -> ballast.common.v1.Signed
+	7,  // 4: ballast.gateway.v1.ConnectRequest.meter:type_name -> ballast.common.v1.Signed
+	8,  // 5: ballast.gateway.v1.ConnectRequest.ack:type_name -> ballast.device.v1.CommandAck
+	7,  // 6: ballast.gateway.v1.ConnectResponse.command:type_name -> ballast.common.v1.Signed
 	3,  // 7: ballast.gateway.v1.ConnectResponse.durable:type_name -> ballast.gateway.v1.Durable
 	4,  // 8: ballast.gateway.v1.ConnectResponse.slow_down:type_name -> ballast.gateway.v1.SlowDown
 	0,  // 9: ballast.gateway.v1.DeviceGatewayService.Connect:input_type -> ballast.gateway.v1.ConnectRequest

@@ -7,7 +7,7 @@ require 'google/protobuf'
 require 'google/protobuf/timestamp_pb'
 
 
-descriptor_data = "\n\x1c\x62\x61llast/common/v1/meta.proto\x12\x11\x62\x61llast.common.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"t\n\x04Meta\x12\x12\n\nmessage_id\x18\x01 \x01(\t\x12\x15\n\revent_time_us\x18\x02 \x01(\x03\x12/\n\x0bproduced_at\x18\x03 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x10\n\x08producer\x18\x04 \x01(\tB\x90\x01\n$io.vanja.ballast.contracts.common.v1P\x01ZHgithub.com/vpetreski/ballast/contracts/gen/go/ballast/common/v1;commonv1\xaa\x02\x1b\x42\x61llast.Contracts.Common.V1b\x06proto3"
+descriptor_data = "\n\x1c\x62\x61llast/common/v1/meta.proto\x12\x11\x62\x61llast.common.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"t\n\x04Meta\x12\x12\n\nmessage_id\x18\x01 \x01(\t\x12\x15\n\revent_time_us\x18\x02 \x01(\x03\x12/\n\x0bproduced_at\x18\x03 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x10\n\x08producer\x18\x04 \x01(\t\"v\n\x06Signed\x12%\n\x04meta\x18\x01 \x01(\x0b\x32\x17.ballast.common.v1.Meta\x12\x11\n\tdevice_id\x18\x02 \x01(\t\x12\x0e\n\x06key_id\x18\x03 \x01(\t\x12\x0f\n\x07payload\x18\x04 \x01(\x0c\x12\x11\n\tsignature\x18\x05 \x01(\x0c\x42\x90\x01\n$io.vanja.ballast.contracts.common.v1P\x01ZHgithub.com/vpetreski/ballast/contracts/gen/go/ballast/common/v1;commonv1\xaa\x02\x1b\x42\x61llast.Contracts.Common.V1b\x06proto3"
 
 pool = ::Google::Protobuf::DescriptorPool.generated_pool
 pool.add_serialized_file(descriptor_data)
@@ -16,6 +16,7 @@ module Ballast
   module Common
     module V1
       Meta = ::Google::Protobuf::DescriptorPool.generated_pool.lookup("ballast.common.v1.Meta").msgclass
+      Signed = ::Google::Protobuf::DescriptorPool.generated_pool.lookup("ballast.common.v1.Signed").msgclass
     end
   end
 end

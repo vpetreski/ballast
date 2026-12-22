@@ -11,19 +11,31 @@ public interface ConnectResponseOrBuilder extends
     com.google.protobuf.MessageOrBuilder {
 
   /**
-   * <code>.ballast.dispatch.v1.Command command = 1;</code>
+   * <pre>
+   * Payload: dispatch.v1.Command.
+   * </pre>
+   *
+   * <code>.ballast.common.v1.Signed command = 1;</code>
    * @return Whether the command field is set.
    */
   boolean hasCommand();
   /**
-   * <code>.ballast.dispatch.v1.Command command = 1;</code>
+   * <pre>
+   * Payload: dispatch.v1.Command.
+   * </pre>
+   *
+   * <code>.ballast.common.v1.Signed command = 1;</code>
    * @return The command.
    */
-  io.vanja.ballast.contracts.dispatch.v1.Command getCommand();
+  io.vanja.ballast.contracts.common.v1.Signed getCommand();
   /**
-   * <code>.ballast.dispatch.v1.Command command = 1;</code>
+   * <pre>
+   * Payload: dispatch.v1.Command.
+   * </pre>
+   *
+   * <code>.ballast.common.v1.Signed command = 1;</code>
    */
-  io.vanja.ballast.contracts.dispatch.v1.CommandOrBuilder getCommandOrBuilder();
+  io.vanja.ballast.contracts.common.v1.SignedOrBuilder getCommandOrBuilder();
 
   /**
    * <pre>

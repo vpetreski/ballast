@@ -95,6 +95,87 @@ func (x *Meta) GetProducer() string {
 	return ""
 }
 
+// Signed carries a message whose origin must be provable end to end. The signature covers the exact payload bytes:
+// protobuf does not promise the same bytes from every language, so nobody re-serializes before verifying.
+type Signed struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Meta     *Meta                  `protobuf:"bytes,1,opt,name=meta,proto3" json:"meta,omitempty"`
+	DeviceId string                 `protobuf:"bytes,2,opt,name=device_id,json=deviceId,proto3" json:"device_id,omitempty"`
+	// Which key signed: "dispatch", "device:<id>" or "meter:<id>".
+	KeyId string `protobuf:"bytes,3,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
+	// The serialized inner message.
+	Payload []byte `protobuf:"bytes,4,opt,name=payload,proto3" json:"payload,omitempty"`
+	// Ed25519 over payload.
+	Signature     []byte `protobuf:"bytes,5,opt,name=signature,proto3" json:"signature,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Signed) Reset() {
+	*x = Signed{}
+	mi := &file_ballast_common_v1_meta_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Signed) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Signed) ProtoMessage() {}
+
+func (x *Signed) ProtoReflect() protoreflect.Message {
+	mi := &file_ballast_common_v1_meta_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Signed.ProtoReflect.Descriptor instead.
+func (*Signed) Descriptor() ([]byte, []int) {
+	return file_ballast_common_v1_meta_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *Signed) GetMeta() *Meta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
+func (x *Signed) GetDeviceId() string {
+	if x != nil {
+		return x.DeviceId
+	}
+	return ""
+}
+
+func (x *Signed) GetKeyId() string {
+	if x != nil {
+		return x.KeyId
+	}
+	return ""
+}
+
+func (x *Signed) GetPayload() []byte {
+	if x != nil {
+		return x.Payload
+	}
+	return nil
+}
+
+func (x *Signed) GetSignature() []byte {
+	if x != nil {
+		return x.Signature
+	}
+	return nil
+}
+
 var File_ballast_common_v1_meta_proto protoreflect.FileDescriptor
 
 const file_ballast_common_v1_meta_proto_rawDesc = "" +
@@ -106,7 +187,13 @@ const file_ballast_common_v1_meta_proto_rawDesc = "" +
 	"\revent_time_us\x18\x02 \x01(\x03R\veventTimeUs\x12;\n" +
 	"\vproduced_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"producedAt\x12\x1a\n" +
-	"\bproducer\x18\x04 \x01(\tR\bproducerB\x90\x01\n" +
+	"\bproducer\x18\x04 \x01(\tR\bproducer\"\xa1\x01\n" +
+	"\x06Signed\x12+\n" +
+	"\x04meta\x18\x01 \x01(\v2\x17.ballast.common.v1.MetaR\x04meta\x12\x1b\n" +
+	"\tdevice_id\x18\x02 \x01(\tR\bdeviceId\x12\x15\n" +
+	"\x06key_id\x18\x03 \x01(\tR\x05keyId\x12\x18\n" +
+	"\apayload\x18\x04 \x01(\fR\apayload\x12\x1c\n" +
+	"\tsignature\x18\x05 \x01(\fR\tsignatureB\x90\x01\n" +
 	"$io.vanja.ballast.contracts.common.v1P\x01ZHgithub.com/vpetreski/ballast/contracts/gen/go/ballast/common/v1;commonv1\xaa\x02\x1bBallast.Contracts.Common.V1b\x06proto3"
 
 var (
@@ -121,18 +208,20 @@ func file_ballast_common_v1_meta_proto_rawDescGZIP() []byte {
 	return file_ballast_common_v1_meta_proto_rawDescData
 }
 
-var file_ballast_common_v1_meta_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
+var file_ballast_common_v1_meta_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_ballast_common_v1_meta_proto_goTypes = []any{
 	(*Meta)(nil),                  // 0: ballast.common.v1.Meta
-	(*timestamppb.Timestamp)(nil), // 1: google.protobuf.Timestamp
+	(*Signed)(nil),                // 1: ballast.common.v1.Signed
+	(*timestamppb.Timestamp)(nil), // 2: google.protobuf.Timestamp
 }
 var file_ballast_common_v1_meta_proto_depIdxs = []int32{
-	1, // 0: ballast.common.v1.Meta.produced_at:type_name -> google.protobuf.Timestamp
-	1, // [1:1] is the sub-list for method output_type
-	1, // [1:1] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	2, // 0: ballast.common.v1.Meta.produced_at:type_name -> google.protobuf.Timestamp
+	0, // 1: ballast.common.v1.Signed.meta:type_name -> ballast.common.v1.Meta
+	2, // [2:2] is the sub-list for method output_type
+	2, // [2:2] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_ballast_common_v1_meta_proto_init() }
@@ -146,7 +235,7 @@ func file_ballast_common_v1_meta_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_ballast_common_v1_meta_proto_rawDesc), len(file_ballast_common_v1_meta_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   1,
+			NumMessages:   2,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

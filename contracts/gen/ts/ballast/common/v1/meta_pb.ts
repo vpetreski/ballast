@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file ballast/common/v1/meta.proto.
  */
 export const file_ballast_common_v1_meta: GenFile = /*@__PURE__*/
-  fileDesc("ChxiYWxsYXN0L2NvbW1vbi92MS9tZXRhLnByb3RvEhFiYWxsYXN0LmNvbW1vbi52MSJ0CgRNZXRhEhIKCm1lc3NhZ2VfaWQYASABKAkSFQoNZXZlbnRfdGltZV91cxgCIAEoAxIvCgtwcm9kdWNlZF9hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEAoIcHJvZHVjZXIYBCABKAlCkAEKJGlvLnZhbmphLmJhbGxhc3QuY29udHJhY3RzLmNvbW1vbi52MVABWkhnaXRodWIuY29tL3ZwZXRyZXNraS9iYWxsYXN0L2NvbnRyYWN0cy9nZW4vZ28vYmFsbGFzdC9jb21tb24vdjE7Y29tbW9udjGqAhtCYWxsYXN0LkNvbnRyYWN0cy5Db21tb24uVjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
+  fileDesc("ChxiYWxsYXN0L2NvbW1vbi92MS9tZXRhLnByb3RvEhFiYWxsYXN0LmNvbW1vbi52MSJ0CgRNZXRhEhIKCm1lc3NhZ2VfaWQYASABKAkSFQoNZXZlbnRfdGltZV91cxgCIAEoAxIvCgtwcm9kdWNlZF9hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEAoIcHJvZHVjZXIYBCABKAkidgoGU2lnbmVkEiUKBG1ldGEYASABKAsyFy5iYWxsYXN0LmNvbW1vbi52MS5NZXRhEhEKCWRldmljZV9pZBgCIAEoCRIOCgZrZXlfaWQYAyABKAkSDwoHcGF5bG9hZBgEIAEoDBIRCglzaWduYXR1cmUYBSABKAxCkAEKJGlvLnZhbmphLmJhbGxhc3QuY29udHJhY3RzLmNvbW1vbi52MVABWkhnaXRodWIuY29tL3ZwZXRyZXNraS9iYWxsYXN0L2NvbnRyYWN0cy9nZW4vZ28vYmFsbGFzdC9jb21tb24vdjE7Y29tbW9udjGqAhtCYWxsYXN0LkNvbnRyYWN0cy5Db21tb24uVjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
 
 /**
  * Meta is the first field of every message on every topic.
@@ -55,4 +55,50 @@ export type Meta = Message<"ballast.common.v1.Meta"> & {
  */
 export const MetaSchema: GenMessage<Meta> = /*@__PURE__*/
   messageDesc(file_ballast_common_v1_meta, 0);
+
+/**
+ * Signed carries a message whose origin must be provable end to end. The signature covers the exact payload bytes:
+ * protobuf does not promise the same bytes from every language, so nobody re-serializes before verifying.
+ *
+ * @generated from message ballast.common.v1.Signed
+ */
+export type Signed = Message<"ballast.common.v1.Signed"> & {
+  /**
+   * @generated from field: ballast.common.v1.Meta meta = 1;
+   */
+  meta?: Meta | undefined;
+
+  /**
+   * @generated from field: string device_id = 2;
+   */
+  deviceId: string;
+
+  /**
+   * Which key signed: "dispatch", "device:<id>" or "meter:<id>".
+   *
+   * @generated from field: string key_id = 3;
+   */
+  keyId: string;
+
+  /**
+   * The serialized inner message.
+   *
+   * @generated from field: bytes payload = 4;
+   */
+  payload: Uint8Array;
+
+  /**
+   * Ed25519 over payload.
+   *
+   * @generated from field: bytes signature = 5;
+   */
+  signature: Uint8Array;
+};
+
+/**
+ * Describes the message ballast.common.v1.Signed.
+ * Use `create(SignedSchema)` to create a new message.
+ */
+export const SignedSchema: GenMessage<Signed> = /*@__PURE__*/
+  messageDesc(file_ballast_common_v1_meta, 1);
 

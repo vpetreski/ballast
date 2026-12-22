@@ -118,14 +118,4 @@ public interface EvidenceOrBuilder extends
    */
   io.vanja.ballast.contracts.device.v1.EvidenceSampleOrBuilder getSamplesOrBuilder(
       int index);
-
-  /**
-   * <pre>
-   * Ed25519 by the device key over the serialized message with this field empty.
-   * </pre>
-   *
-   * <code>bytes signature = 11;</code>
-   * @return The signature.
-   */
-  com.google.protobuf.ByteString getSignature();
 }

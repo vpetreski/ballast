@@ -30,9 +30,13 @@ public object ConnectResponseKt {
     internal fun _build(): io.vanja.ballast.contracts.gateway.v1.ConnectResponse = _builder.build()
 
     /**
-     * `.ballast.dispatch.v1.Command command = 1;`
+     * ```
+     * Payload: dispatch.v1.Command.
+     * ```
+     *
+     * `.ballast.common.v1.Signed command = 1;`
      */
-    public var command: io.vanja.ballast.contracts.dispatch.v1.Command
+    public var command: io.vanja.ballast.contracts.common.v1.Signed
       @kotlin.jvm.JvmName("getCommand")
         get() = _builder.command
       @kotlin.jvm.JvmName("setCommand")
@@ -40,13 +44,21 @@ public object ConnectResponseKt {
         _builder.command = value
       }
     /**
-     * `.ballast.dispatch.v1.Command command = 1;`
+     * ```
+     * Payload: dispatch.v1.Command.
+     * ```
+     *
+     * `.ballast.common.v1.Signed command = 1;`
      */
     public fun clearCommand() {
       _builder.clearCommand()
     }
     /**
-     * `.ballast.dispatch.v1.Command command = 1;`
+     * ```
+     * Payload: dispatch.v1.Command.
+     * ```
+     *
+     * `.ballast.common.v1.Signed command = 1;`
      * @return Whether the command field is set.
      */
     public fun hasCommand(): kotlin.Boolean {
@@ -137,7 +149,7 @@ public object ConnectResponseKt {
 public inline fun io.vanja.ballast.contracts.gateway.v1.ConnectResponse.copy(block: `io.vanja.ballast.contracts.gateway.v1`.ConnectResponseKt.Dsl.() -> kotlin.Unit): io.vanja.ballast.contracts.gateway.v1.ConnectResponse =
   `io.vanja.ballast.contracts.gateway.v1`.ConnectResponseKt.Dsl._create(this.toBuilder()).apply { block() }._build()
 
-public val io.vanja.ballast.contracts.gateway.v1.ConnectResponseOrBuilder.commandOrNull: io.vanja.ballast.contracts.dispatch.v1.Command?
+public val io.vanja.ballast.contracts.gateway.v1.ConnectResponseOrBuilder.commandOrNull: io.vanja.ballast.contracts.common.v1.Signed?
   get() = if (hasCommand()) getCommand() else null
 
 public val io.vanja.ballast.contracts.gateway.v1.ConnectResponseOrBuilder.durableOrNull: io.vanja.ballast.contracts.gateway.v1.Durable?

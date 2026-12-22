@@ -82,35 +82,34 @@ public final class Device extends com.google.protobuf.GeneratedFile {
         "id\030\003 \001(\t\022\020\n\010sequence\030\004 \001(\003\022\025\n\rfrequency_" +
         "uhz\030\005 \001(\003\022\017\n\007power_w\030\006 \001(\005\022\020\n\010stored_j\030\007" +
         " \001(\003\"G\n\016EvidenceSample\022\r\n\005at_us\030\001 \001(\003\022\025\n" +
-        "\rfrequency_uhz\030\002 \001(\003\022\017\n\007power_w\030\003 \001(\005\"\207\002" +
+        "\rfrequency_uhz\030\002 \001(\003\022\017\n\007power_w\030\003 \001(\005\"\364\001" +
         "\n\010Evidence\022%\n\004meta\030\001 \001(\0132\027.ballast.commo" +
         "n.v1.Meta\022\021\n\tdevice_id\030\002 \001(\t\022\023\n\013district" +
         "_id\030\003 \001(\t\022\020\n\010award_id\030\004 \001(\t\022\r\n\005epoch\030\005 \001" +
         "(\003\022\017\n\007version\030\006 \001(\003\022\017\n\007from_us\030\007 \001(\003\022\r\n\005" +
         "to_us\030\010 \001(\003\022\023\n\013delivered_j\030\t \001(\003\0222\n\007samp" +
         "les\030\n \003(\0132!.ballast.device.v1.EvidenceSa" +
-        "mple\022\021\n\tsignature\030\013 \001(\014\"\241\001\n\014MeterReading" +
-        "\022%\n\004meta\030\001 \001(\0132\027.ballast.common.v1.Meta\022" +
-        "\021\n\tdevice_id\030\002 \001(\t\022\020\n\010meter_id\030\003 \001(\t\022\017\n\007" +
-        "from_us\030\004 \001(\003\022\r\n\005to_us\030\005 \001(\003\022\022\n\nexported" +
-        "_j\030\006 \001(\003\022\021\n\tsignature\030\007 \001(\014\"\250\001\n\nCommandA" +
-        "ck\022%\n\004meta\030\001 \001(\0132\027.ballast.common.v1.Met" +
-        "a\022\021\n\tdevice_id\030\002 \001(\t\022\020\n\010award_id\030\003 \001(\t\022\r" +
-        "\n\005epoch\030\004 \001(\003\022\017\n\007version\030\005 \001(\003\022.\n\007outcom" +
-        "e\030\006 \001(\0162\035.ballast.device.v1.AckOutcome*x" +
-        "\n\014DeviceHealth\022\035\n\031DEVICE_HEALTH_UNSPECIF" +
-        "IED\020\000\022\024\n\020DEVICE_HEALTH_OK\020\001\022\032\n\026DEVICE_HE" +
-        "ALTH_DEGRADED\020\002\022\027\n\023DEVICE_HEALTH_FAULT\020\003" +
-        "*\314\001\n\nAckOutcome\022\033\n\027ACK_OUTCOME_UNSPECIFI" +
-        "ED\020\000\022\030\n\024ACK_OUTCOME_ACCEPTED\020\001\022\036\n\032ACK_OU" +
-        "TCOME_REJECTED_STALE\020\002\022 \n\034ACK_OUTCOME_RE" +
-        "JECTED_EXPIRED\020\003\022\"\n\036ACK_OUTCOME_REJECTED" +
-        "_SIGNATURE\020\004\022!\n\035ACK_OUTCOME_REJECTED_CAP" +
-        "ACITY\020\005B\220\001\n$io.vanja.ballast.contracts.d" +
-        "evice.v1P\001ZHgithub.com/vpetreski/ballast" +
-        "/contracts/gen/go/ballast/device/v1;devi" +
-        "cev1\252\002\033Ballast.Contracts.Device.V1b\006prot" +
-        "o3"
+        "mple\"\216\001\n\014MeterReading\022%\n\004meta\030\001 \001(\0132\027.ba" +
+        "llast.common.v1.Meta\022\021\n\tdevice_id\030\002 \001(\t\022" +
+        "\020\n\010meter_id\030\003 \001(\t\022\017\n\007from_us\030\004 \001(\003\022\r\n\005to" +
+        "_us\030\005 \001(\003\022\022\n\nexported_j\030\006 \001(\003\"\250\001\n\nComman" +
+        "dAck\022%\n\004meta\030\001 \001(\0132\027.ballast.common.v1.M" +
+        "eta\022\021\n\tdevice_id\030\002 \001(\t\022\020\n\010award_id\030\003 \001(\t" +
+        "\022\r\n\005epoch\030\004 \001(\003\022\017\n\007version\030\005 \001(\003\022.\n\007outc" +
+        "ome\030\006 \001(\0162\035.ballast.device.v1.AckOutcome" +
+        "*x\n\014DeviceHealth\022\035\n\031DEVICE_HEALTH_UNSPEC" +
+        "IFIED\020\000\022\024\n\020DEVICE_HEALTH_OK\020\001\022\032\n\026DEVICE_" +
+        "HEALTH_DEGRADED\020\002\022\027\n\023DEVICE_HEALTH_FAULT" +
+        "\020\003*\314\001\n\nAckOutcome\022\033\n\027ACK_OUTCOME_UNSPECI" +
+        "FIED\020\000\022\030\n\024ACK_OUTCOME_ACCEPTED\020\001\022\036\n\032ACK_" +
+        "OUTCOME_REJECTED_STALE\020\002\022 \n\034ACK_OUTCOME_" +
+        "REJECTED_EXPIRED\020\003\022\"\n\036ACK_OUTCOME_REJECT" +
+        "ED_SIGNATURE\020\004\022!\n\035ACK_OUTCOME_REJECTED_C" +
+        "APACITY\020\005B\220\001\n$io.vanja.ballast.contracts" +
+        ".device.v1P\001ZHgithub.com/vpetreski/balla" +
+        "st/contracts/gen/go/ballast/device/v1;de" +
+        "vicev1\252\002\033Ballast.Contracts.Device.V1b\006pr" +
+        "oto3"
       };
       descriptor = com.google.protobuf.Descriptors.FileDescriptor
         .internalBuildGeneratedFileFrom(descriptorData,
@@ -145,13 +144,13 @@ public final class Device extends com.google.protobuf.GeneratedFile {
     internal_static_ballast_device_v1_Evidence_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ballast_device_v1_Evidence_descriptor,
-        new java.lang.String[] { "Meta", "DeviceId", "DistrictId", "AwardId", "Epoch", "Version", "FromUs", "ToUs", "DeliveredJ", "Samples", "Signature", });
+        new java.lang.String[] { "Meta", "DeviceId", "DistrictId", "AwardId", "Epoch", "Version", "FromUs", "ToUs", "DeliveredJ", "Samples", });
     internal_static_ballast_device_v1_MeterReading_descriptor =
       getDescriptor().getMessageType(4);
     internal_static_ballast_device_v1_MeterReading_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ballast_device_v1_MeterReading_descriptor,
-        new java.lang.String[] { "Meta", "DeviceId", "MeterId", "FromUs", "ToUs", "ExportedJ", "Signature", });
+        new java.lang.String[] { "Meta", "DeviceId", "MeterId", "FromUs", "ToUs", "ExportedJ", });
     internal_static_ballast_device_v1_CommandAck_descriptor =
       getDescriptor().getMessageType(5);
     internal_static_ballast_device_v1_CommandAck_fieldAccessorTable = new

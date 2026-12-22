@@ -218,7 +218,11 @@ private static final long serialVersionUID = 0L;
 
   public static final int EVIDENCE_FIELD_NUMBER = 4;
   /**
-   * <code>.ballast.device.v1.Evidence evidence = 4;</code>
+   * <pre>
+   * Payload: device.v1.Evidence.
+   * </pre>
+   *
+   * <code>.ballast.common.v1.Signed evidence = 4;</code>
    * @return Whether the evidence field is set.
    */
   @java.lang.Override
@@ -226,30 +230,38 @@ private static final long serialVersionUID = 0L;
     return frameCase_ == 4;
   }
   /**
-   * <code>.ballast.device.v1.Evidence evidence = 4;</code>
+   * <pre>
+   * Payload: device.v1.Evidence.
+   * </pre>
+   *
+   * <code>.ballast.common.v1.Signed evidence = 4;</code>
    * @return The evidence.
    */
   @java.lang.Override
-  public io.vanja.ballast.contracts.device.v1.Evidence getEvidence() {
+  public io.vanja.ballast.contracts.common.v1.Signed getEvidence() {
     if (frameCase_ == 4) {
-       return (io.vanja.ballast.contracts.device.v1.Evidence) frame_;
+       return (io.vanja.ballast.contracts.common.v1.Signed) frame_;
     }
-    return io.vanja.ballast.contracts.device.v1.Evidence.getDefaultInstance();
+    return io.vanja.ballast.contracts.common.v1.Signed.getDefaultInstance();
   }
   /**
-   * <code>.ballast.device.v1.Evidence evidence = 4;</code>
+   * <pre>
+   * Payload: device.v1.Evidence.
+   * </pre>
+   *
+   * <code>.ballast.common.v1.Signed evidence = 4;</code>
    */
   @java.lang.Override
-  public io.vanja.ballast.contracts.device.v1.EvidenceOrBuilder getEvidenceOrBuilder() {
+  public io.vanja.ballast.contracts.common.v1.SignedOrBuilder getEvidenceOrBuilder() {
     if (frameCase_ == 4) {
-       return (io.vanja.ballast.contracts.device.v1.Evidence) frame_;
+       return (io.vanja.ballast.contracts.common.v1.Signed) frame_;
     }
-    return io.vanja.ballast.contracts.device.v1.Evidence.getDefaultInstance();
+    return io.vanja.ballast.contracts.common.v1.Signed.getDefaultInstance();
   }
   private void writeEvidenceField(
       com.google.protobuf.CodedOutputStream output)
       throws java.io.IOException {
-    io.vanja.ballast.contracts.device.v1.Evidence tmp = (io.vanja.ballast.contracts.device.v1.Evidence) frame_;
+    io.vanja.ballast.contracts.common.v1.Signed tmp = (io.vanja.ballast.contracts.common.v1.Signed) frame_;
     output.writeUInt32NoTag(34);
     output.writeUInt32NoTag(tmp.getSerializedSize());
     tmp.writeTo(output);
@@ -257,7 +269,11 @@ private static final long serialVersionUID = 0L;
 
   public static final int METER_FIELD_NUMBER = 5;
   /**
-   * <code>.ballast.device.v1.MeterReading meter = 5;</code>
+   * <pre>
+   * Payload: device.v1.MeterReading.
+   * </pre>
+   *
+   * <code>.ballast.common.v1.Signed meter = 5;</code>
    * @return Whether the meter field is set.
    */
   @java.lang.Override
@@ -265,30 +281,38 @@ private static final long serialVersionUID = 0L;
     return frameCase_ == 5;
   }
   /**
-   * <code>.ballast.device.v1.MeterReading meter = 5;</code>
+   * <pre>
+   * Payload: device.v1.MeterReading.
+   * </pre>
+   *
+   * <code>.ballast.common.v1.Signed meter = 5;</code>
    * @return The meter.
    */
   @java.lang.Override
-  public io.vanja.ballast.contracts.device.v1.MeterReading getMeter() {
+  public io.vanja.ballast.contracts.common.v1.Signed getMeter() {
     if (frameCase_ == 5) {
-       return (io.vanja.ballast.contracts.device.v1.MeterReading) frame_;
+       return (io.vanja.ballast.contracts.common.v1.Signed) frame_;
     }
-    return io.vanja.ballast.contracts.device.v1.MeterReading.getDefaultInstance();
+    return io.vanja.ballast.contracts.common.v1.Signed.getDefaultInstance();
   }
   /**
-   * <code>.ballast.device.v1.MeterReading meter = 5;</code>
+   * <pre>
+   * Payload: device.v1.MeterReading.
+   * </pre>
+   *
+   * <code>.ballast.common.v1.Signed meter = 5;</code>
    */
   @java.lang.Override
-  public io.vanja.ballast.contracts.device.v1.MeterReadingOrBuilder getMeterOrBuilder() {
+  public io.vanja.ballast.contracts.common.v1.SignedOrBuilder getMeterOrBuilder() {
     if (frameCase_ == 5) {
-       return (io.vanja.ballast.contracts.device.v1.MeterReading) frame_;
+       return (io.vanja.ballast.contracts.common.v1.Signed) frame_;
     }
-    return io.vanja.ballast.contracts.device.v1.MeterReading.getDefaultInstance();
+    return io.vanja.ballast.contracts.common.v1.Signed.getDefaultInstance();
   }
   private void writeMeterField(
       com.google.protobuf.CodedOutputStream output)
       throws java.io.IOException {
-    io.vanja.ballast.contracts.device.v1.MeterReading tmp = (io.vanja.ballast.contracts.device.v1.MeterReading) frame_;
+    io.vanja.ballast.contracts.common.v1.Signed tmp = (io.vanja.ballast.contracts.common.v1.Signed) frame_;
     output.writeUInt32NoTag(42);
     output.writeUInt32NoTag(tmp.getSerializedSize());
     tmp.writeTo(output);
@@ -383,11 +407,11 @@ private static final long serialVersionUID = 0L;
     }
     if (frameCase_ == 4) {
       size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(4, (io.vanja.ballast.contracts.device.v1.Evidence) frame_);
+        .computeMessageSize(4, (io.vanja.ballast.contracts.common.v1.Signed) frame_);
     }
     if (frameCase_ == 5) {
       size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(5, (io.vanja.ballast.contracts.device.v1.MeterReading) frame_);
+        .computeMessageSize(5, (io.vanja.ballast.contracts.common.v1.Signed) frame_);
     }
     if (frameCase_ == 6) {
       size += com.google.protobuf.CodedOutputStream
@@ -1375,9 +1399,13 @@ private static final long serialVersionUID = 0L;
     }
 
     private com.google.protobuf.SingleFieldBuilder<
-        io.vanja.ballast.contracts.device.v1.Evidence, io.vanja.ballast.contracts.device.v1.Evidence.Builder, io.vanja.ballast.contracts.device.v1.EvidenceOrBuilder> evidenceBuilder_;
+        io.vanja.ballast.contracts.common.v1.Signed, io.vanja.ballast.contracts.common.v1.Signed.Builder, io.vanja.ballast.contracts.common.v1.SignedOrBuilder> evidenceBuilder_;
     /**
-     * <code>.ballast.device.v1.Evidence evidence = 4;</code>
+     * <pre>
+     * Payload: device.v1.Evidence.
+     * </pre>
+     *
+     * <code>.ballast.common.v1.Signed evidence = 4;</code>
      * @return Whether the evidence field is set.
      */
     @java.lang.Override
@@ -1385,27 +1413,35 @@ private static final long serialVersionUID = 0L;
       return frameCase_ == 4;
     }
     /**
-     * <code>.ballast.device.v1.Evidence evidence = 4;</code>
+     * <pre>
+     * Payload: device.v1.Evidence.
+     * </pre>
+     *
+     * <code>.ballast.common.v1.Signed evidence = 4;</code>
      * @return The evidence.
      */
     @java.lang.Override
-    public io.vanja.ballast.contracts.device.v1.Evidence getEvidence() {
+    public io.vanja.ballast.contracts.common.v1.Signed getEvidence() {
       if (evidenceBuilder_ == null) {
         if (frameCase_ == 4) {
-          return (io.vanja.ballast.contracts.device.v1.Evidence) frame_;
+          return (io.vanja.ballast.contracts.common.v1.Signed) frame_;
         }
-        return io.vanja.ballast.contracts.device.v1.Evidence.getDefaultInstance();
+        return io.vanja.ballast.contracts.common.v1.Signed.getDefaultInstance();
       } else {
         if (frameCase_ == 4) {
           return evidenceBuilder_.getMessage();
         }
-        return io.vanja.ballast.contracts.device.v1.Evidence.getDefaultInstance();
+        return io.vanja.ballast.contracts.common.v1.Signed.getDefaultInstance();
       }
     }
     /**
-     * <code>.ballast.device.v1.Evidence evidence = 4;</code>
+     * <pre>
+     * Payload: device.v1.Evidence.
+     * </pre>
+     *
+     * <code>.ballast.common.v1.Signed evidence = 4;</code>
      */
-    public Builder setEvidence(io.vanja.ballast.contracts.device.v1.Evidence value) {
+    public Builder setEvidence(io.vanja.ballast.contracts.common.v1.Signed value) {
       if (evidenceBuilder_ == null) {
         java.util.Objects.requireNonNull(value);
         frame_ = value;
@@ -1425,21 +1461,29 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>.ballast.device.v1.Evidence evidence = 4;</code>
+     * <pre>
+     * Payload: device.v1.Evidence.
+     * </pre>
+     *
+     * <code>.ballast.common.v1.Signed evidence = 4;</code>
      */
     public Builder setEvidence(
-        io.vanja.ballast.contracts.device.v1.Evidence.Builder builderForValue) {
+        io.vanja.ballast.contracts.common.v1.Signed.Builder builderForValue) {
       java.util.Objects.requireNonNull(builderForValue);
       return setEvidence(builderForValue.build());
     }
     /**
-     * <code>.ballast.device.v1.Evidence evidence = 4;</code>
+     * <pre>
+     * Payload: device.v1.Evidence.
+     * </pre>
+     *
+     * <code>.ballast.common.v1.Signed evidence = 4;</code>
      */
-    public Builder mergeEvidence(io.vanja.ballast.contracts.device.v1.Evidence value) {
+    public Builder mergeEvidence(io.vanja.ballast.contracts.common.v1.Signed value) {
       if (evidenceBuilder_ == null) {
         if (frameCase_ == 4 &&
-            frame_ != io.vanja.ballast.contracts.device.v1.Evidence.getDefaultInstance()) {
-          frame_ = io.vanja.ballast.contracts.device.v1.Evidence.newBuilder((io.vanja.ballast.contracts.device.v1.Evidence) frame_)
+            frame_ != io.vanja.ballast.contracts.common.v1.Signed.getDefaultInstance()) {
+          frame_ = io.vanja.ballast.contracts.common.v1.Signed.newBuilder((io.vanja.ballast.contracts.common.v1.Signed) frame_)
               .mergeFrom(value).buildPartial();
         } else {
           frame_ = value;
@@ -1464,7 +1508,11 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>.ballast.device.v1.Evidence evidence = 4;</code>
+     * <pre>
+     * Payload: device.v1.Evidence.
+     * </pre>
+     *
+     * <code>.ballast.common.v1.Signed evidence = 4;</code>
      */
     public Builder clearEvidence() {
       if (evidenceBuilder_ == null) {
@@ -1485,38 +1533,50 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>.ballast.device.v1.Evidence evidence = 4;</code>
+     * <pre>
+     * Payload: device.v1.Evidence.
+     * </pre>
+     *
+     * <code>.ballast.common.v1.Signed evidence = 4;</code>
      */
-    public io.vanja.ballast.contracts.device.v1.Evidence.Builder getEvidenceBuilder() {
+    public io.vanja.ballast.contracts.common.v1.Signed.Builder getEvidenceBuilder() {
       return internalGetEvidenceFieldBuilder().getBuilder();
     }
     /**
-     * <code>.ballast.device.v1.Evidence evidence = 4;</code>
+     * <pre>
+     * Payload: device.v1.Evidence.
+     * </pre>
+     *
+     * <code>.ballast.common.v1.Signed evidence = 4;</code>
      */
     @java.lang.Override
-    public io.vanja.ballast.contracts.device.v1.EvidenceOrBuilder getEvidenceOrBuilder() {
+    public io.vanja.ballast.contracts.common.v1.SignedOrBuilder getEvidenceOrBuilder() {
       if ((frameCase_ == 4) && (evidenceBuilder_ != null)) {
         return evidenceBuilder_.getMessageOrBuilder();
       } else {
         if (frameCase_ == 4) {
-          return (io.vanja.ballast.contracts.device.v1.Evidence) frame_;
+          return (io.vanja.ballast.contracts.common.v1.Signed) frame_;
         }
-        return io.vanja.ballast.contracts.device.v1.Evidence.getDefaultInstance();
+        return io.vanja.ballast.contracts.common.v1.Signed.getDefaultInstance();
       }
     }
     /**
-     * <code>.ballast.device.v1.Evidence evidence = 4;</code>
+     * <pre>
+     * Payload: device.v1.Evidence.
+     * </pre>
+     *
+     * <code>.ballast.common.v1.Signed evidence = 4;</code>
      */
     private com.google.protobuf.SingleFieldBuilder<
-        io.vanja.ballast.contracts.device.v1.Evidence, io.vanja.ballast.contracts.device.v1.Evidence.Builder, io.vanja.ballast.contracts.device.v1.EvidenceOrBuilder> 
+        io.vanja.ballast.contracts.common.v1.Signed, io.vanja.ballast.contracts.common.v1.Signed.Builder, io.vanja.ballast.contracts.common.v1.SignedOrBuilder> 
         internalGetEvidenceFieldBuilder() {
       if (evidenceBuilder_ == null) {
         if (!(frameCase_ == 4)) {
-          frame_ = io.vanja.ballast.contracts.device.v1.Evidence.getDefaultInstance();
+          frame_ = io.vanja.ballast.contracts.common.v1.Signed.getDefaultInstance();
         }
         evidenceBuilder_ = new com.google.protobuf.SingleFieldBuilder<
-            io.vanja.ballast.contracts.device.v1.Evidence, io.vanja.ballast.contracts.device.v1.Evidence.Builder, io.vanja.ballast.contracts.device.v1.EvidenceOrBuilder>(
-                (io.vanja.ballast.contracts.device.v1.Evidence) frame_,
+            io.vanja.ballast.contracts.common.v1.Signed, io.vanja.ballast.contracts.common.v1.Signed.Builder, io.vanja.ballast.contracts.common.v1.SignedOrBuilder>(
+                (io.vanja.ballast.contracts.common.v1.Signed) frame_,
                 getParentForChildren(),
                 isClean());
         frame_ = null;
@@ -1552,9 +1612,13 @@ private static final long serialVersionUID = 0L;
     }
 
     private com.google.protobuf.SingleFieldBuilder<
-        io.vanja.ballast.contracts.device.v1.MeterReading, io.vanja.ballast.contracts.device.v1.MeterReading.Builder, io.vanja.ballast.contracts.device.v1.MeterReadingOrBuilder> meterBuilder_;
+        io.vanja.ballast.contracts.common.v1.Signed, io.vanja.ballast.contracts.common.v1.Signed.Builder, io.vanja.ballast.contracts.common.v1.SignedOrBuilder> meterBuilder_;
     /**
-     * <code>.ballast.device.v1.MeterReading meter = 5;</code>
+     * <pre>
+     * Payload: device.v1.MeterReading.
+     * </pre>
+     *
+     * <code>.ballast.common.v1.Signed meter = 5;</code>
      * @return Whether the meter field is set.
      */
     @java.lang.Override
@@ -1562,27 +1626,35 @@ private static final long serialVersionUID = 0L;
       return frameCase_ == 5;
     }
     /**
-     * <code>.ballast.device.v1.MeterReading meter = 5;</code>
+     * <pre>
+     * Payload: device.v1.MeterReading.
+     * </pre>
+     *
+     * <code>.ballast.common.v1.Signed meter = 5;</code>
      * @return The meter.
      */
     @java.lang.Override
-    public io.vanja.ballast.contracts.device.v1.MeterReading getMeter() {
+    public io.vanja.ballast.contracts.common.v1.Signed getMeter() {
       if (meterBuilder_ == null) {
         if (frameCase_ == 5) {
-          return (io.vanja.ballast.contracts.device.v1.MeterReading) frame_;
+          return (io.vanja.ballast.contracts.common.v1.Signed) frame_;
         }
-        return io.vanja.ballast.contracts.device.v1.MeterReading.getDefaultInstance();
+        return io.vanja.ballast.contracts.common.v1.Signed.getDefaultInstance();
       } else {
         if (frameCase_ == 5) {
           return meterBuilder_.getMessage();
         }
-        return io.vanja.ballast.contracts.device.v1.MeterReading.getDefaultInstance();
+        return io.vanja.ballast.contracts.common.v1.Signed.getDefaultInstance();
       }
     }
     /**
-     * <code>.ballast.device.v1.MeterReading meter = 5;</code>
+     * <pre>
+     * Payload: device.v1.MeterReading.
+     * </pre>
+     *
+     * <code>.ballast.common.v1.Signed meter = 5;</code>
      */
-    public Builder setMeter(io.vanja.ballast.contracts.device.v1.MeterReading value) {
+    public Builder setMeter(io.vanja.ballast.contracts.common.v1.Signed value) {
       if (meterBuilder_ == null) {
         java.util.Objects.requireNonNull(value);
         frame_ = value;
@@ -1602,21 +1674,29 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>.ballast.device.v1.MeterReading meter = 5;</code>
+     * <pre>
+     * Payload: device.v1.MeterReading.
+     * </pre>
+     *
+     * <code>.ballast.common.v1.Signed meter = 5;</code>
      */
     public Builder setMeter(
-        io.vanja.ballast.contracts.device.v1.MeterReading.Builder builderForValue) {
+        io.vanja.ballast.contracts.common.v1.Signed.Builder builderForValue) {
       java.util.Objects.requireNonNull(builderForValue);
       return setMeter(builderForValue.build());
     }
     /**
-     * <code>.ballast.device.v1.MeterReading meter = 5;</code>
+     * <pre>
+     * Payload: device.v1.MeterReading.
+     * </pre>
+     *
+     * <code>.ballast.common.v1.Signed meter = 5;</code>
      */
-    public Builder mergeMeter(io.vanja.ballast.contracts.device.v1.MeterReading value) {
+    public Builder mergeMeter(io.vanja.ballast.contracts.common.v1.Signed value) {
       if (meterBuilder_ == null) {
         if (frameCase_ == 5 &&
-            frame_ != io.vanja.ballast.contracts.device.v1.MeterReading.getDefaultInstance()) {
-          frame_ = io.vanja.ballast.contracts.device.v1.MeterReading.newBuilder((io.vanja.ballast.contracts.device.v1.MeterReading) frame_)
+            frame_ != io.vanja.ballast.contracts.common.v1.Signed.getDefaultInstance()) {
+          frame_ = io.vanja.ballast.contracts.common.v1.Signed.newBuilder((io.vanja.ballast.contracts.common.v1.Signed) frame_)
               .mergeFrom(value).buildPartial();
         } else {
           frame_ = value;
@@ -1641,7 +1721,11 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>.ballast.device.v1.MeterReading meter = 5;</code>
+     * <pre>
+     * Payload: device.v1.MeterReading.
+     * </pre>
+     *
+     * <code>.ballast.common.v1.Signed meter = 5;</code>
      */
     public Builder clearMeter() {
       if (meterBuilder_ == null) {
@@ -1662,38 +1746,50 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>.ballast.device.v1.MeterReading meter = 5;</code>
+     * <pre>
+     * Payload: device.v1.MeterReading.
+     * </pre>
+     *
+     * <code>.ballast.common.v1.Signed meter = 5;</code>
      */
-    public io.vanja.ballast.contracts.device.v1.MeterReading.Builder getMeterBuilder() {
+    public io.vanja.ballast.contracts.common.v1.Signed.Builder getMeterBuilder() {
       return internalGetMeterFieldBuilder().getBuilder();
     }
     /**
-     * <code>.ballast.device.v1.MeterReading meter = 5;</code>
+     * <pre>
+     * Payload: device.v1.MeterReading.
+     * </pre>
+     *
+     * <code>.ballast.common.v1.Signed meter = 5;</code>
      */
     @java.lang.Override
-    public io.vanja.ballast.contracts.device.v1.MeterReadingOrBuilder getMeterOrBuilder() {
+    public io.vanja.ballast.contracts.common.v1.SignedOrBuilder getMeterOrBuilder() {
       if ((frameCase_ == 5) && (meterBuilder_ != null)) {
         return meterBuilder_.getMessageOrBuilder();
       } else {
         if (frameCase_ == 5) {
-          return (io.vanja.ballast.contracts.device.v1.MeterReading) frame_;
+          return (io.vanja.ballast.contracts.common.v1.Signed) frame_;
         }
-        return io.vanja.ballast.contracts.device.v1.MeterReading.getDefaultInstance();
+        return io.vanja.ballast.contracts.common.v1.Signed.getDefaultInstance();
       }
     }
     /**
-     * <code>.ballast.device.v1.MeterReading meter = 5;</code>
+     * <pre>
+     * Payload: device.v1.MeterReading.
+     * </pre>
+     *
+     * <code>.ballast.common.v1.Signed meter = 5;</code>
      */
     private com.google.protobuf.SingleFieldBuilder<
-        io.vanja.ballast.contracts.device.v1.MeterReading, io.vanja.ballast.contracts.device.v1.MeterReading.Builder, io.vanja.ballast.contracts.device.v1.MeterReadingOrBuilder> 
+        io.vanja.ballast.contracts.common.v1.Signed, io.vanja.ballast.contracts.common.v1.Signed.Builder, io.vanja.ballast.contracts.common.v1.SignedOrBuilder> 
         internalGetMeterFieldBuilder() {
       if (meterBuilder_ == null) {
         if (!(frameCase_ == 5)) {
-          frame_ = io.vanja.ballast.contracts.device.v1.MeterReading.getDefaultInstance();
+          frame_ = io.vanja.ballast.contracts.common.v1.Signed.getDefaultInstance();
         }
         meterBuilder_ = new com.google.protobuf.SingleFieldBuilder<
-            io.vanja.ballast.contracts.device.v1.MeterReading, io.vanja.ballast.contracts.device.v1.MeterReading.Builder, io.vanja.ballast.contracts.device.v1.MeterReadingOrBuilder>(
-                (io.vanja.ballast.contracts.device.v1.MeterReading) frame_,
+            io.vanja.ballast.contracts.common.v1.Signed, io.vanja.ballast.contracts.common.v1.Signed.Builder, io.vanja.ballast.contracts.common.v1.SignedOrBuilder>(
+                (io.vanja.ballast.contracts.common.v1.Signed) frame_,
                 getParentForChildren(),
                 isClean());
         frame_ = null;

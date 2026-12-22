@@ -4,17 +4,17 @@
 
 import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
-import type { CommandAck, DeviceState, Evidence, MeterReading, Reading } from "../../device/v1/device_pb.js";
+import type { Signed } from "../../common/v1/meta_pb.js";
+import { file_ballast_common_v1_meta } from "../../common/v1/meta_pb.js";
+import type { CommandAck, DeviceState, Reading } from "../../device/v1/device_pb.js";
 import { file_ballast_device_v1_device } from "../../device/v1/device_pb.js";
-import type { Command } from "../../dispatch/v1/dispatch_pb.js";
-import { file_ballast_dispatch_v1_dispatch } from "../../dispatch/v1/dispatch_pb.js";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file ballast/gateway/v1/gateway.proto.
  */
 export const file_ballast_gateway_v1_gateway: GenFile = /*@__PURE__*/
-  fileDesc("CiBiYWxsYXN0L2dhdGV3YXkvdjEvZ2F0ZXdheS5wcm90bxISYmFsbGFzdC5nYXRld2F5LnYxIrYCCg5Db25uZWN0UmVxdWVzdBIqCgVoZWxsbxgBIAEoCzIZLmJhbGxhc3QuZ2F0ZXdheS52MS5IZWxsb0gAEi0KB3JlYWRpbmcYAiABKAsyGi5iYWxsYXN0LmRldmljZS52MS5SZWFkaW5nSAASLwoFc3RhdGUYAyABKAsyHi5iYWxsYXN0LmRldmljZS52MS5EZXZpY2VTdGF0ZUgAEi8KCGV2aWRlbmNlGAQgASgLMhsuYmFsbGFzdC5kZXZpY2UudjEuRXZpZGVuY2VIABIwCgVtZXRlchgFIAEoCzIfLmJhbGxhc3QuZGV2aWNlLnYxLk1ldGVyUmVhZGluZ0gAEiwKA2FjaxgGIAEoCzIdLmJhbGxhc3QuZGV2aWNlLnYxLkNvbW1hbmRBY2tIAEIHCgVmcmFtZSI0CgVIZWxsbxIXCg9jb25jZW50cmF0b3JfaWQYASABKAkSEgoKZGV2aWNlX2lkcxgCIAMoCSKuAQoPQ29ubmVjdFJlc3BvbnNlEi8KB2NvbW1hbmQYASABKAsyHC5iYWxsYXN0LmRpc3BhdGNoLnYxLkNvbW1hbmRIABIuCgdkdXJhYmxlGAIgASgLMhsuYmFsbGFzdC5nYXRld2F5LnYxLkR1cmFibGVIABIxCglzbG93X2Rvd24YAyABKAsyHC5iYWxsYXN0LmdhdGV3YXkudjEuU2xvd0Rvd25IAEIHCgVmcmFtZSIeCgdEdXJhYmxlEhMKC21lc3NhZ2VfaWRzGAEgAygJIiMKCFNsb3dEb3duEhcKD21pbl9pbnRlcnZhbF9tcxgBIAEoBTJuChREZXZpY2VHYXRld2F5U2VydmljZRJWCgdDb25uZWN0EiIuYmFsbGFzdC5nYXRld2F5LnYxLkNvbm5lY3RSZXF1ZXN0GiMuYmFsbGFzdC5nYXRld2F5LnYxLkNvbm5lY3RSZXNwb25zZSgBMAFClAEKJWlvLnZhbmphLmJhbGxhc3QuY29udHJhY3RzLmdhdGV3YXkudjFQAVpKZ2l0aHViLmNvbS92cGV0cmVza2kvYmFsbGFzdC9jb250cmFjdHMvZ2VuL2dvL2JhbGxhc3QvZ2F0ZXdheS92MTtnYXRld2F5djGqAhxCYWxsYXN0LkNvbnRyYWN0cy5HYXRld2F5LlYxYgZwcm90bzM", [file_ballast_device_v1_device, file_ballast_dispatch_v1_dispatch]);
+  fileDesc("CiBiYWxsYXN0L2dhdGV3YXkvdjEvZ2F0ZXdheS5wcm90bxISYmFsbGFzdC5nYXRld2F5LnYxIq4CCg5Db25uZWN0UmVxdWVzdBIqCgVoZWxsbxgBIAEoCzIZLmJhbGxhc3QuZ2F0ZXdheS52MS5IZWxsb0gAEi0KB3JlYWRpbmcYAiABKAsyGi5iYWxsYXN0LmRldmljZS52MS5SZWFkaW5nSAASLwoFc3RhdGUYAyABKAsyHi5iYWxsYXN0LmRldmljZS52MS5EZXZpY2VTdGF0ZUgAEi0KCGV2aWRlbmNlGAQgASgLMhkuYmFsbGFzdC5jb21tb24udjEuU2lnbmVkSAASKgoFbWV0ZXIYBSABKAsyGS5iYWxsYXN0LmNvbW1vbi52MS5TaWduZWRIABIsCgNhY2sYBiABKAsyHS5iYWxsYXN0LmRldmljZS52MS5Db21tYW5kQWNrSABCBwoFZnJhbWUiNAoFSGVsbG8SFwoPY29uY2VudHJhdG9yX2lkGAEgASgJEhIKCmRldmljZV9pZHMYAiADKAkiqwEKD0Nvbm5lY3RSZXNwb25zZRIsCgdjb21tYW5kGAEgASgLMhkuYmFsbGFzdC5jb21tb24udjEuU2lnbmVkSAASLgoHZHVyYWJsZRgCIAEoCzIbLmJhbGxhc3QuZ2F0ZXdheS52MS5EdXJhYmxlSAASMQoJc2xvd19kb3duGAMgASgLMhwuYmFsbGFzdC5nYXRld2F5LnYxLlNsb3dEb3duSABCBwoFZnJhbWUiHgoHRHVyYWJsZRITCgttZXNzYWdlX2lkcxgBIAMoCSIjCghTbG93RG93bhIXCg9taW5faW50ZXJ2YWxfbXMYASABKAUybgoURGV2aWNlR2F0ZXdheVNlcnZpY2USVgoHQ29ubmVjdBIiLmJhbGxhc3QuZ2F0ZXdheS52MS5Db25uZWN0UmVxdWVzdBojLmJhbGxhc3QuZ2F0ZXdheS52MS5Db25uZWN0UmVzcG9uc2UoATABQpQBCiVpby52YW5qYS5iYWxsYXN0LmNvbnRyYWN0cy5nYXRld2F5LnYxUAFaSmdpdGh1Yi5jb20vdnBldHJlc2tpL2JhbGxhc3QvY29udHJhY3RzL2dlbi9nby9iYWxsYXN0L2dhdGV3YXkvdjE7Z2F0ZXdheXYxqgIcQmFsbGFzdC5Db250cmFjdHMuR2F0ZXdheS5WMWIGcHJvdG8z", [file_ballast_common_v1_meta, file_ballast_device_v1_device]);
 
 /**
  * @generated from message ballast.gateway.v1.ConnectRequest
@@ -43,15 +43,19 @@ export type ConnectRequest = Message<"ballast.gateway.v1.ConnectRequest"> & {
     case: "state";
   } | {
     /**
-     * @generated from field: ballast.device.v1.Evidence evidence = 4;
+     * Payload: device.v1.Evidence.
+     *
+     * @generated from field: ballast.common.v1.Signed evidence = 4;
      */
-    value: Evidence;
+    value: Signed;
     case: "evidence";
   } | {
     /**
-     * @generated from field: ballast.device.v1.MeterReading meter = 5;
+     * Payload: device.v1.MeterReading.
+     *
+     * @generated from field: ballast.common.v1.Signed meter = 5;
      */
-    value: MeterReading;
+    value: Signed;
     case: "meter";
   } | {
     /**
@@ -100,9 +104,11 @@ export type ConnectResponse = Message<"ballast.gateway.v1.ConnectResponse"> & {
    */
   frame: {
     /**
-     * @generated from field: ballast.dispatch.v1.Command command = 1;
+     * Payload: dispatch.v1.Command.
+     *
+     * @generated from field: ballast.common.v1.Signed command = 1;
      */
-    value: Command;
+    value: Signed;
     case: "command";
   } | {
     /**

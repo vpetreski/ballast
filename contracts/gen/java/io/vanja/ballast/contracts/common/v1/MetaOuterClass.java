@@ -31,6 +31,11 @@ public final class MetaOuterClass extends com.google.protobuf.GeneratedFile {
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_ballast_common_v1_Meta_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_ballast_common_v1_Signed_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_ballast_common_v1_Signed_fieldAccessorTable;
 
   public static com.google.protobuf.Descriptors.FileDescriptor
       getDescriptor() {
@@ -48,6 +53,9 @@ public final class MetaOuterClass extends com.google.protobuf.GeneratedFile {
         "to\"t\n\004Meta\022\022\n\nmessage_id\030\001 \001(\t\022\025\n\revent_" +
         "time_us\030\002 \001(\003\022/\n\013produced_at\030\003 \001(\0132\032.goo" +
         "gle.protobuf.Timestamp\022\020\n\010producer\030\004 \001(\t" +
+        "\"v\n\006Signed\022%\n\004meta\030\001 \001(\0132\027.ballast.commo" +
+        "n.v1.Meta\022\021\n\tdevice_id\030\002 \001(\t\022\016\n\006key_id\030\003" +
+        " \001(\t\022\017\n\007payload\030\004 \001(\014\022\021\n\tsignature\030\005 \001(\014" +
         "B\220\001\n$io.vanja.ballast.contracts.common.v" +
         "1P\001ZHgithub.com/vpetreski/ballast/contra" +
         "cts/gen/go/ballast/common/v1;commonv1\252\002\033" +
@@ -69,6 +77,12 @@ public final class MetaOuterClass extends com.google.protobuf.GeneratedFile {
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ballast_common_v1_Meta_descriptor,
         new java.lang.String[] { "MessageId", "EventTimeUs", "ProducedAt", "Producer", });
+    internal_static_ballast_common_v1_Signed_descriptor =
+      getDescriptor().getMessageType(1);
+    internal_static_ballast_common_v1_Signed_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_ballast_common_v1_Signed_descriptor,
+        new java.lang.String[] { "Meta", "DeviceId", "KeyId", "Payload", "Signature", });
     descriptor.resolveAllFeaturesImmutable();
     com.google.protobuf.TimestampProto.getDescriptor();
   }

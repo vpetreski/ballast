@@ -25,7 +25,7 @@ message DroopCurve {
   int32 power_limit_w = 4;
 }
 
-// Topic dispatch.commands.v1, key device_id. A device obeys the highest (epoch, version) it has ever accepted.
+// Topic dispatch.commands.v1, key device_id, inside common.v1.Signed. A device obeys the highest (epoch, version) it has ever accepted.
 message Command {
   ballast.common.v1.Meta meta = 1;
   string device_id = 2;
@@ -38,8 +38,6 @@ message Command {
   int64 valid_from_us = 7;
   int64 until_us = 8;
   DroopCurve curve = 9;
-  // Ed25519 by dispatch over the serialized message with this field empty.
-  bytes signature = 10;
 }
 
 enum DeliveryVerdict {

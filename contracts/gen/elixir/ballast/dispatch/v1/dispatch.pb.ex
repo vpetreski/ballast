@@ -59,7 +59,6 @@ defmodule Ballast.Dispatch.V1.Command do
   field :valid_from_us, 7, type: :int64, json_name: "validFromUs"
   field :until_us, 8, type: :int64, json_name: "untilUs"
   field :curve, 9, type: Ballast.Dispatch.V1.DroopCurve
-  field :signature, 10, type: :bytes
 end
 
 defmodule Ballast.Dispatch.V1.DeliveryVerified do

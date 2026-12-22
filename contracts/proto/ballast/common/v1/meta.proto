@@ -23,3 +23,16 @@ message Meta {
   // The service that wrote it, for example "dispatch".
   string producer = 4;
 }
+
+// Signed carries a message whose origin must be provable end to end. The signature covers the exact payload bytes:
+// protobuf does not promise the same bytes from every language, so nobody re-serializes before verifying.
+message Signed {
+  Meta meta = 1;
+  string device_id = 2;
+  // Which key signed: "dispatch", "device:<id>" or "meter:<id>".
+  string key_id = 3;
+  // The serialized inner message.
+  bytes payload = 4;
+  // Ed25519 over payload.
+  bytes signature = 5;
+}

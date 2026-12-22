@@ -7,7 +7,7 @@ package io.vanja.ballast.contracts.dispatch.v1;
 
 /**
  * <pre>
- * Topic dispatch.commands.v1, key device_id. A device obeys the highest (epoch, version) it has ever accepted.
+ * Topic dispatch.commands.v1, key device_id, inside common.v1.Signed. A device obeys the highest (epoch, version) it has ever accepted.
  * </pre>
  *
  * Protobuf type {@code ballast.dispatch.v1.Command}
@@ -35,7 +35,6 @@ private static final long serialVersionUID = 0L;
     deviceId_ = "";
     awardId_ = "";
     kind_ = 0;
-    signature_ = com.google.protobuf.ByteString.EMPTY;
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -273,21 +272,6 @@ private static final long serialVersionUID = 0L;
     tmp.writeTo(output);
   }
 
-  public static final int SIGNATURE_FIELD_NUMBER = 10;
-  private com.google.protobuf.ByteString signature_ = com.google.protobuf.ByteString.EMPTY;
-  /**
-   * <pre>
-   * Ed25519 by dispatch over the serialized message with this field empty.
-   * </pre>
-   *
-   * <code>bytes signature = 10;</code>
-   * @return The signature.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString getSignature() {
-    return signature_;
-  }
-
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -329,9 +313,6 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000002) != 0)) {
       writeCurveField(output);
     }
-    if (!signature_.isEmpty()) {
-      output.writeBytes(10, signature_);
-    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -369,10 +350,6 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000002) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(9, getCurve());
-    }
-    if (!signature_.isEmpty()) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeBytesSize(10, signature_);
     }
     return size;
   }
@@ -421,8 +398,6 @@ private static final long serialVersionUID = 0L;
       if (!getCurve()
           .equals(other.getCurve())) return false;
     }
-    if (!getSignature()
-        .equals(other.getSignature())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -460,8 +435,6 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + CURVE_FIELD_NUMBER;
       hash = (53 * hash) + getCurve().hashCode();
     }
-    hash = (37 * hash) + SIGNATURE_FIELD_NUMBER;
-    hash = (53 * hash) + getSignature().hashCode();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -561,7 +534,7 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * Topic dispatch.commands.v1, key device_id. A device obeys the highest (epoch, version) it has ever accepted.
+   * Topic dispatch.commands.v1, key device_id, inside common.v1.Signed. A device obeys the highest (epoch, version) it has ever accepted.
    * </pre>
    *
    * Protobuf type {@code ballast.dispatch.v1.Command}
@@ -621,7 +594,6 @@ private static final long serialVersionUID = 0L;
         curveBuilder_.dispose();
         curveBuilder_ = null;
       }
-      signature_ = com.google.protobuf.ByteString.EMPTY;
       return this;
     }
 
@@ -696,10 +668,6 @@ private static final long serialVersionUID = 0L;
         result.untilUs_ = untilUs_;
         
       }
-      if (((from_bitField0_ & 0x00000200) != 0)) {
-        result.signature_ = signature_;
-        
-      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -745,9 +713,6 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasCurve()) {
         mergeCurve(other.getCurve());
-      }
-      if (!other.getSignature().isEmpty()) {
-        setSignature(other.getSignature());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -816,11 +781,6 @@ private static final long serialVersionUID = 0L;
               parseCurveField(input, extensionRegistry);
               break;
             } // case 74
-            case 82: {
-              signature_ = input.readBytes();
-              bitField0_ |= 0x00000200;
-              break;
-            } // case 82
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1440,50 +1400,6 @@ private static final long serialVersionUID = 0L;
       }
       input.popLimitAfterMessage(oldLimit);
       bitField0_ |= 0x00000002;
-    }
-
-    private com.google.protobuf.ByteString signature_ = com.google.protobuf.ByteString.EMPTY;
-    /**
-     * <pre>
-     * Ed25519 by dispatch over the serialized message with this field empty.
-     * </pre>
-     *
-     * <code>bytes signature = 10;</code>
-     * @return The signature.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString getSignature() {
-      return signature_;
-    }
-    /**
-     * <pre>
-     * Ed25519 by dispatch over the serialized message with this field empty.
-     * </pre>
-     *
-     * <code>bytes signature = 10;</code>
-     * @param value The signature to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSignature(com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      signature_ = value;
-      bitField0_ |= 0x00000200;
-      onChanged();
-      return this;
-    }
-    /**
-     * <pre>
-     * Ed25519 by dispatch over the serialized message with this field empty.
-     * </pre>
-     *
-     * <code>bytes signature = 10;</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSignature() {
-      bitField0_ = (bitField0_ & ~0x00000200);
-      signature_ = getDefaultInstance().getSignature();
-      onChanged();
-      return this;
     }
 
     // @@protoc_insertion_point(builder_scope:ballast.dispatch.v1.Command)

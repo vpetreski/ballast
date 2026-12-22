@@ -1,5 +1,5 @@
+from ballast.common.v1 import meta_pb2 as _meta_pb2
 from ballast.device.v1 import device_pb2 as _device_pb2
-from ballast.dispatch.v1 import dispatch_pb2 as _dispatch_pb2
 from google.protobuf.internal import containers as _containers
 from google.protobuf import descriptor as _descriptor
 from google.protobuf import message as _message
@@ -19,10 +19,10 @@ class ConnectRequest(_message.Message):
     hello: Hello
     reading: _device_pb2.Reading
     state: _device_pb2.DeviceState
-    evidence: _device_pb2.Evidence
-    meter: _device_pb2.MeterReading
+    evidence: _meta_pb2.Signed
+    meter: _meta_pb2.Signed
     ack: _device_pb2.CommandAck
-    def __init__(self, hello: _Optional[_Union[Hello, _Mapping[_Any, _Any]]] = ..., reading: _Optional[_Union[_device_pb2.Reading, _Mapping[_Any, _Any]]] = ..., state: _Optional[_Union[_device_pb2.DeviceState, _Mapping[_Any, _Any]]] = ..., evidence: _Optional[_Union[_device_pb2.Evidence, _Mapping[_Any, _Any]]] = ..., meter: _Optional[_Union[_device_pb2.MeterReading, _Mapping[_Any, _Any]]] = ..., ack: _Optional[_Union[_device_pb2.CommandAck, _Mapping[_Any, _Any]]] = ...) -> None: ...
+    def __init__(self, hello: _Optional[_Union[Hello, _Mapping[_Any, _Any]]] = ..., reading: _Optional[_Union[_device_pb2.Reading, _Mapping[_Any, _Any]]] = ..., state: _Optional[_Union[_device_pb2.DeviceState, _Mapping[_Any, _Any]]] = ..., evidence: _Optional[_Union[_meta_pb2.Signed, _Mapping[_Any, _Any]]] = ..., meter: _Optional[_Union[_meta_pb2.Signed, _Mapping[_Any, _Any]]] = ..., ack: _Optional[_Union[_device_pb2.CommandAck, _Mapping[_Any, _Any]]] = ...) -> None: ...
 
 class Hello(_message.Message):
     __slots__ = ("concentrator_id", "device_ids")
@@ -37,10 +37,10 @@ class ConnectResponse(_message.Message):
     COMMAND_FIELD_NUMBER: _ClassVar[int]
     DURABLE_FIELD_NUMBER: _ClassVar[int]
     SLOW_DOWN_FIELD_NUMBER: _ClassVar[int]
-    command: _dispatch_pb2.Command
+    command: _meta_pb2.Signed
     durable: Durable
     slow_down: SlowDown
-    def __init__(self, command: _Optional[_Union[_dispatch_pb2.Command, _Mapping[_Any, _Any]]] = ..., durable: _Optional[_Union[Durable, _Mapping[_Any, _Any]]] = ..., slow_down: _Optional[_Union[SlowDown, _Mapping[_Any, _Any]]] = ...) -> None: ...
+    def __init__(self, command: _Optional[_Union[_meta_pb2.Signed, _Mapping[_Any, _Any]]] = ..., durable: _Optional[_Union[Durable, _Mapping[_Any, _Any]]] = ..., slow_down: _Optional[_Union[SlowDown, _Mapping[_Any, _Any]]] = ...) -> None: ...
 
 class Durable(_message.Message):
     __slots__ = ("message_ids",)

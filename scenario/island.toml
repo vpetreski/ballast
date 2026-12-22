@@ -1,0 +1,52 @@
+# The one place that decides how the island behaves. Every service, test, chart and published number reads this file.
+# The island is fictional. A value marked [sourced] sits inside a range from a document listed in docs/sources.md;
+# a value marked [chosen] is ours.
+
+[grid]
+nominal_hz = 50.0
+demand_mw = 400.0              # [chosen] a small island on a summer evening
+inertia_s = 3.0                # [chosen] stored energy / demand AFTER the unit is lost; Iberia 2025 was 2.21 to 2.71 [sourced]
+load_damping_per_hz = 0.02     # [sourced] demand falls 2 % per Hz
+
+[trip]
+lost_mw = 60.0                 # [chosen] the largest unit
+at_s = 5.0
+
+[governor]                     # conventional reserve on the remaining plant
+headroom_mw = 70.0             # [chosen] covers the lost unit with a margin
+time_constant_s = 10.0         # [sourced] first-order lag used by ENTSO-E for aggregated primary control
+droop = 0.05                   # [sourced] example value
+rating_mw = 400.0              # [chosen]
+footroom_mw = 100.0            # [chosen] how far the plant can turn down when frequency is high
+
+[recovery]                     # the operator starts replacement plant; homes let go by themselves as frequency returns
+start_s = 30.0                 # [chosen] after the trip; compressed, a real system takes minutes
+ramp_s = 60.0                  # [chosen]
+
+[detector]                     # one detector for the whole grid
+open_below_hz = 49.8           # [chosen]
+close_above_hz = 49.9          # [chosen]
+close_after_s = 10.0           # [chosen]
+
+[shedding]                     # when the grid protects itself by cutting customers off
+stages_hz = [48.8, 48.75, 48.7, 48.6, 48.5, 48.4, 48.2, 48.0, 47.8]    # [sourced] Great Britain, 2019
+stage_share = [0.05, 0.05, 0.10, 0.075, 0.075, 0.075, 0.075, 0.05, 0.05] # [sourced] England and Wales, 2019
+relay_delay_s = 0.2            # [chosen]
+
+[homes]
+count = 10000                  # [chosen]
+rated_power_w = 5000           # [chosen]
+capacity_kwh = 10.0            # [chosen]
+household_floor = 0.2          # [chosen] the share a family always keeps
+awarded_mw = 40.0              # [chosen] until forecast and market set it: what is sold, never the 50 MW on the labels
+districts = 20
+concentrators = 100
+
+[droop]                        # what each armed battery does by itself
+deadband_hz = 0.015            # [sourced] Great Britain, Dynamic Containment
+full_at_hz = 0.5               # [sourced] same; ours is one straight line, the real curve has a knee
+measurement_delay_s = 0.1      # [chosen] one frequency window
+inverter_lag_s = 0.15          # [chosen]
+
+[cloud_loop]                   # run C only: the same batteries, commanded from the cloud
+round_trip_s = 1.5             # [chosen] placeholder until this system's own latency is measured

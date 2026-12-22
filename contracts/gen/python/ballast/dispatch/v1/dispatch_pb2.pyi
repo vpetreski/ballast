@@ -42,7 +42,7 @@ class DroopCurve(_message.Message):
     def __init__(self, nominal_uhz: _Optional[int] = ..., deadband_uhz: _Optional[int] = ..., full_at_uhz: _Optional[int] = ..., power_limit_w: _Optional[int] = ...) -> None: ...
 
 class Command(_message.Message):
-    __slots__ = ("meta", "device_id", "award_id", "kind", "epoch", "version", "valid_from_us", "until_us", "curve", "signature")
+    __slots__ = ("meta", "device_id", "award_id", "kind", "epoch", "version", "valid_from_us", "until_us", "curve")
     META_FIELD_NUMBER: _ClassVar[int]
     DEVICE_ID_FIELD_NUMBER: _ClassVar[int]
     AWARD_ID_FIELD_NUMBER: _ClassVar[int]
@@ -52,7 +52,6 @@ class Command(_message.Message):
     VALID_FROM_US_FIELD_NUMBER: _ClassVar[int]
     UNTIL_US_FIELD_NUMBER: _ClassVar[int]
     CURVE_FIELD_NUMBER: _ClassVar[int]
-    SIGNATURE_FIELD_NUMBER: _ClassVar[int]
     meta: _meta_pb2.Meta
     device_id: str
     award_id: str
@@ -62,8 +61,7 @@ class Command(_message.Message):
     valid_from_us: int
     until_us: int
     curve: DroopCurve
-    signature: bytes
-    def __init__(self, meta: _Optional[_Union[_meta_pb2.Meta, _Mapping[_Any, _Any]]] = ..., device_id: _Optional[str] = ..., award_id: _Optional[str] = ..., kind: _Optional[_Union[CommandKind, str]] = ..., epoch: _Optional[int] = ..., version: _Optional[int] = ..., valid_from_us: _Optional[int] = ..., until_us: _Optional[int] = ..., curve: _Optional[_Union[DroopCurve, _Mapping[_Any, _Any]]] = ..., signature: _Optional[bytes] = ...) -> None: ...
+    def __init__(self, meta: _Optional[_Union[_meta_pb2.Meta, _Mapping[_Any, _Any]]] = ..., device_id: _Optional[str] = ..., award_id: _Optional[str] = ..., kind: _Optional[_Union[CommandKind, str]] = ..., epoch: _Optional[int] = ..., version: _Optional[int] = ..., valid_from_us: _Optional[int] = ..., until_us: _Optional[int] = ..., curve: _Optional[_Union[DroopCurve, _Mapping[_Any, _Any]]] = ...) -> None: ...
 
 class DeliveryVerified(_message.Message):
     __slots__ = ("meta", "event_id", "award_id", "device_id", "district_id", "from_us", "to_us", "owed_j", "evidence_j", "metered_j", "accepted_j", "verdict")

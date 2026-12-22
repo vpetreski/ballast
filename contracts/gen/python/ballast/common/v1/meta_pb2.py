@@ -25,7 +25,7 @@ _sym_db = _symbol_database.Default()
 from google.protobuf import timestamp_pb2 as google_dot_protobuf_dot_timestamp__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1c\x62\x61llast/common/v1/meta.proto\x12\x11\x62\x61llast.common.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"t\n\x04Meta\x12\x12\n\nmessage_id\x18\x01 \x01(\t\x12\x15\n\revent_time_us\x18\x02 \x01(\x03\x12/\n\x0bproduced_at\x18\x03 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x10\n\x08producer\x18\x04 \x01(\tB\x90\x01\n$io.vanja.ballast.contracts.common.v1P\x01ZHgithub.com/vpetreski/ballast/contracts/gen/go/ballast/common/v1;commonv1\xaa\x02\x1b\x42\x61llast.Contracts.Common.V1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1c\x62\x61llast/common/v1/meta.proto\x12\x11\x62\x61llast.common.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"t\n\x04Meta\x12\x12\n\nmessage_id\x18\x01 \x01(\t\x12\x15\n\revent_time_us\x18\x02 \x01(\x03\x12/\n\x0bproduced_at\x18\x03 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x10\n\x08producer\x18\x04 \x01(\t\"v\n\x06Signed\x12%\n\x04meta\x18\x01 \x01(\x0b\x32\x17.ballast.common.v1.Meta\x12\x11\n\tdevice_id\x18\x02 \x01(\t\x12\x0e\n\x06key_id\x18\x03 \x01(\t\x12\x0f\n\x07payload\x18\x04 \x01(\x0c\x12\x11\n\tsignature\x18\x05 \x01(\x0c\x42\x90\x01\n$io.vanja.ballast.contracts.common.v1P\x01ZHgithub.com/vpetreski/ballast/contracts/gen/go/ballast/common/v1;commonv1\xaa\x02\x1b\x42\x61llast.Contracts.Common.V1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -35,4 +35,6 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._serialized_options = b'\n$io.vanja.ballast.contracts.common.v1P\001ZHgithub.com/vpetreski/ballast/contracts/gen/go/ballast/common/v1;commonv1\252\002\033Ballast.Contracts.Common.V1'
   _globals['_META']._serialized_start=84
   _globals['_META']._serialized_end=200
+  _globals['_SIGNED']._serialized_start=202
+  _globals['_SIGNED']._serialized_end=320
 # @@protoc_insertion_point(module_scope)

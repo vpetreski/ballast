@@ -1,0 +1,44 @@
+{
+  "nominal_uhz": 50000000,
+  "deadband_uhz": 15000,
+  "full_at_uhz": 500000,
+  "power_limit_w": 4000,
+  "cases": [
+    {
+      "frequency_uhz": 51000000,
+      "power_w": 0
+    },
+    {
+      "frequency_uhz": 50000000,
+      "power_w": 0
+    },
+    {
+      "frequency_uhz": 49985000,
+      "power_w": 0
+    },
+    {
+      "frequency_uhz": 49984999,
+      "power_w": 0
+    },
+    {
+      "frequency_uhz": 49900000,
+      "power_w": 701
+    },
+    {
+      "frequency_uhz": 49742500,
+      "power_w": 2000
+    },
+    {
+      "frequency_uhz": 49500001,
+      "power_w": 3999
+    },
+    {
+      "frequency_uhz": 49500000,
+      "power_w": 4000
+    },
+    {
+      "frequency_uhz": 47000000,
+      "power_w": 4000
+    }
+  ]
+}

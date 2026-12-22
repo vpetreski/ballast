@@ -25,30 +25,29 @@ namespace Ballast.Contracts.Gateway.V1 {
       byte[] descriptorData = global::System.Convert.FromBase64String(
           string.Concat(
             "CiBiYWxsYXN0L2dhdGV3YXkvdjEvZ2F0ZXdheS5wcm90bxISYmFsbGFzdC5n",
-            "YXRld2F5LnYxGh5iYWxsYXN0L2RldmljZS92MS9kZXZpY2UucHJvdG8aImJh",
-            "bGxhc3QvZGlzcGF0Y2gvdjEvZGlzcGF0Y2gucHJvdG8itgIKDkNvbm5lY3RS",
-            "ZXF1ZXN0EioKBWhlbGxvGAEgASgLMhkuYmFsbGFzdC5nYXRld2F5LnYxLkhl",
-            "bGxvSAASLQoHcmVhZGluZxgCIAEoCzIaLmJhbGxhc3QuZGV2aWNlLnYxLlJl",
-            "YWRpbmdIABIvCgVzdGF0ZRgDIAEoCzIeLmJhbGxhc3QuZGV2aWNlLnYxLkRl",
-            "dmljZVN0YXRlSAASLwoIZXZpZGVuY2UYBCABKAsyGy5iYWxsYXN0LmRldmlj",
-            "ZS52MS5FdmlkZW5jZUgAEjAKBW1ldGVyGAUgASgLMh8uYmFsbGFzdC5kZXZp",
-            "Y2UudjEuTWV0ZXJSZWFkaW5nSAASLAoDYWNrGAYgASgLMh0uYmFsbGFzdC5k",
-            "ZXZpY2UudjEuQ29tbWFuZEFja0gAQgcKBWZyYW1lIjQKBUhlbGxvEhcKD2Nv",
-            "bmNlbnRyYXRvcl9pZBgBIAEoCRISCgpkZXZpY2VfaWRzGAIgAygJIq4BCg9D",
-            "b25uZWN0UmVzcG9uc2USLwoHY29tbWFuZBgBIAEoCzIcLmJhbGxhc3QuZGlz",
-            "cGF0Y2gudjEuQ29tbWFuZEgAEi4KB2R1cmFibGUYAiABKAsyGy5iYWxsYXN0",
-            "LmdhdGV3YXkudjEuRHVyYWJsZUgAEjEKCXNsb3dfZG93bhgDIAEoCzIcLmJh",
-            "bGxhc3QuZ2F0ZXdheS52MS5TbG93RG93bkgAQgcKBWZyYW1lIh4KB0R1cmFi",
-            "bGUSEwoLbWVzc2FnZV9pZHMYASADKAkiIwoIU2xvd0Rvd24SFwoPbWluX2lu",
-            "dGVydmFsX21zGAEgASgFMm4KFERldmljZUdhdGV3YXlTZXJ2aWNlElYKB0Nv",
-            "bm5lY3QSIi5iYWxsYXN0LmdhdGV3YXkudjEuQ29ubmVjdFJlcXVlc3QaIy5i",
-            "YWxsYXN0LmdhdGV3YXkudjEuQ29ubmVjdFJlc3BvbnNlKAEwAUKUAQolaW8u",
-            "dmFuamEuYmFsbGFzdC5jb250cmFjdHMuZ2F0ZXdheS52MVABWkpnaXRodWIu",
-            "Y29tL3ZwZXRyZXNraS9iYWxsYXN0L2NvbnRyYWN0cy9nZW4vZ28vYmFsbGFz",
-            "dC9nYXRld2F5L3YxO2dhdGV3YXl2MaoCHEJhbGxhc3QuQ29udHJhY3RzLkdh",
-            "dGV3YXkuVjFiBnByb3RvMw=="));
+            "YXRld2F5LnYxGhxiYWxsYXN0L2NvbW1vbi92MS9tZXRhLnByb3RvGh5iYWxs",
+            "YXN0L2RldmljZS92MS9kZXZpY2UucHJvdG8irgIKDkNvbm5lY3RSZXF1ZXN0",
+            "EioKBWhlbGxvGAEgASgLMhkuYmFsbGFzdC5nYXRld2F5LnYxLkhlbGxvSAAS",
+            "LQoHcmVhZGluZxgCIAEoCzIaLmJhbGxhc3QuZGV2aWNlLnYxLlJlYWRpbmdI",
+            "ABIvCgVzdGF0ZRgDIAEoCzIeLmJhbGxhc3QuZGV2aWNlLnYxLkRldmljZVN0",
+            "YXRlSAASLQoIZXZpZGVuY2UYBCABKAsyGS5iYWxsYXN0LmNvbW1vbi52MS5T",
+            "aWduZWRIABIqCgVtZXRlchgFIAEoCzIZLmJhbGxhc3QuY29tbW9uLnYxLlNp",
+            "Z25lZEgAEiwKA2FjaxgGIAEoCzIdLmJhbGxhc3QuZGV2aWNlLnYxLkNvbW1h",
+            "bmRBY2tIAEIHCgVmcmFtZSI0CgVIZWxsbxIXCg9jb25jZW50cmF0b3JfaWQY",
+            "ASABKAkSEgoKZGV2aWNlX2lkcxgCIAMoCSKrAQoPQ29ubmVjdFJlc3BvbnNl",
+            "EiwKB2NvbW1hbmQYASABKAsyGS5iYWxsYXN0LmNvbW1vbi52MS5TaWduZWRI",
+            "ABIuCgdkdXJhYmxlGAIgASgLMhsuYmFsbGFzdC5nYXRld2F5LnYxLkR1cmFi",
+            "bGVIABIxCglzbG93X2Rvd24YAyABKAsyHC5iYWxsYXN0LmdhdGV3YXkudjEu",
+            "U2xvd0Rvd25IAEIHCgVmcmFtZSIeCgdEdXJhYmxlEhMKC21lc3NhZ2VfaWRz",
+            "GAEgAygJIiMKCFNsb3dEb3duEhcKD21pbl9pbnRlcnZhbF9tcxgBIAEoBTJu",
+            "ChREZXZpY2VHYXRld2F5U2VydmljZRJWCgdDb25uZWN0EiIuYmFsbGFzdC5n",
+            "YXRld2F5LnYxLkNvbm5lY3RSZXF1ZXN0GiMuYmFsbGFzdC5nYXRld2F5LnYx",
+            "LkNvbm5lY3RSZXNwb25zZSgBMAFClAEKJWlvLnZhbmphLmJhbGxhc3QuY29u",
+            "dHJhY3RzLmdhdGV3YXkudjFQAVpKZ2l0aHViLmNvbS92cGV0cmVza2kvYmFs",
+            "bGFzdC9jb250cmFjdHMvZ2VuL2dvL2JhbGxhc3QvZ2F0ZXdheS92MTtnYXRl",
+            "d2F5djGqAhxCYWxsYXN0LkNvbnRyYWN0cy5HYXRld2F5LlYxYgZwcm90bzM="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
-          new pbr::FileDescriptor[] { global::Ballast.Contracts.Device.V1.DeviceReflection.Descriptor, global::Ballast.Contracts.Dispatch.V1.DispatchReflection.Descriptor, },
+          new pbr::FileDescriptor[] { global::Ballast.Contracts.Common.V1.MetaReflection.Descriptor, global::Ballast.Contracts.Device.V1.DeviceReflection.Descriptor, },
           new pbr::GeneratedClrTypeInfo(null, null, new pbr::GeneratedClrTypeInfo[] {
             new pbr::GeneratedClrTypeInfo(typeof(global::Ballast.Contracts.Gateway.V1.ConnectRequest), global::Ballast.Contracts.Gateway.V1.ConnectRequest.Parser, new[]{ "Hello", "Reading", "State", "Evidence", "Meter", "Ack" }, new[]{ "Frame" }, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Ballast.Contracts.Gateway.V1.Hello), global::Ballast.Contracts.Gateway.V1.Hello.Parser, new[]{ "ConcentratorId", "DeviceIds" }, null, null, null, null),
@@ -164,10 +163,15 @@ namespace Ballast.Contracts.Gateway.V1 {
 
     /// <summary>Field number for the "evidence" field.</summary>
     public const int EvidenceFieldNumber = 4;
+    /**
+     * <summary>
+     *  Payload: device.v1.Evidence.
+     * </summary>
+     */
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public global::Ballast.Contracts.Device.V1.Evidence Evidence {
-      get { return frameCase_ == FrameOneofCase.Evidence ? (global::Ballast.Contracts.Device.V1.Evidence) frame_ : null; }
+    public global::Ballast.Contracts.Common.V1.Signed Evidence {
+      get { return frameCase_ == FrameOneofCase.Evidence ? (global::Ballast.Contracts.Common.V1.Signed) frame_ : null; }
       set {
         frame_ = value;
         frameCase_ = value == null ? FrameOneofCase.None : FrameOneofCase.Evidence;
@@ -176,10 +180,15 @@ namespace Ballast.Contracts.Gateway.V1 {
 
     /// <summary>Field number for the "meter" field.</summary>
     public const int MeterFieldNumber = 5;
+    /**
+     * <summary>
+     *  Payload: device.v1.MeterReading.
+     * </summary>
+     */
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public global::Ballast.Contracts.Device.V1.MeterReading Meter {
-      get { return frameCase_ == FrameOneofCase.Meter ? (global::Ballast.Contracts.Device.V1.MeterReading) frame_ : null; }
+    public global::Ballast.Contracts.Common.V1.Signed Meter {
+      get { return frameCase_ == FrameOneofCase.Meter ? (global::Ballast.Contracts.Common.V1.Signed) frame_ : null; }
       set {
         frame_ = value;
         frameCase_ = value == null ? FrameOneofCase.None : FrameOneofCase.Meter;
@@ -396,13 +405,13 @@ namespace Ballast.Contracts.Gateway.V1 {
           break;
         case FrameOneofCase.Evidence:
           if (Evidence == null) {
-            Evidence = new global::Ballast.Contracts.Device.V1.Evidence();
+            Evidence = new global::Ballast.Contracts.Common.V1.Signed();
           }
           Evidence.MergeFrom(other.Evidence);
           break;
         case FrameOneofCase.Meter:
           if (Meter == null) {
-            Meter = new global::Ballast.Contracts.Device.V1.MeterReading();
+            Meter = new global::Ballast.Contracts.Common.V1.Signed();
           }
           Meter.MergeFrom(other.Meter);
           break;
@@ -461,7 +470,7 @@ namespace Ballast.Contracts.Gateway.V1 {
             break;
           }
           case 34: {
-            global::Ballast.Contracts.Device.V1.Evidence subBuilder = new global::Ballast.Contracts.Device.V1.Evidence();
+            global::Ballast.Contracts.Common.V1.Signed subBuilder = new global::Ballast.Contracts.Common.V1.Signed();
             if (frameCase_ == FrameOneofCase.Evidence) {
               subBuilder.MergeFrom(Evidence);
             }
@@ -470,7 +479,7 @@ namespace Ballast.Contracts.Gateway.V1 {
             break;
           }
           case 42: {
-            global::Ballast.Contracts.Device.V1.MeterReading subBuilder = new global::Ballast.Contracts.Device.V1.MeterReading();
+            global::Ballast.Contracts.Common.V1.Signed subBuilder = new global::Ballast.Contracts.Common.V1.Signed();
             if (frameCase_ == FrameOneofCase.Meter) {
               subBuilder.MergeFrom(Meter);
             }
@@ -534,7 +543,7 @@ namespace Ballast.Contracts.Gateway.V1 {
             break;
           }
           case 34: {
-            global::Ballast.Contracts.Device.V1.Evidence subBuilder = new global::Ballast.Contracts.Device.V1.Evidence();
+            global::Ballast.Contracts.Common.V1.Signed subBuilder = new global::Ballast.Contracts.Common.V1.Signed();
             if (frameCase_ == FrameOneofCase.Evidence) {
               subBuilder.MergeFrom(Evidence);
             }
@@ -543,7 +552,7 @@ namespace Ballast.Contracts.Gateway.V1 {
             break;
           }
           case 42: {
-            global::Ballast.Contracts.Device.V1.MeterReading subBuilder = new global::Ballast.Contracts.Device.V1.MeterReading();
+            global::Ballast.Contracts.Common.V1.Signed subBuilder = new global::Ballast.Contracts.Common.V1.Signed();
             if (frameCase_ == FrameOneofCase.Meter) {
               subBuilder.MergeFrom(Meter);
             }
@@ -849,10 +858,15 @@ namespace Ballast.Contracts.Gateway.V1 {
 
     /// <summary>Field number for the "command" field.</summary>
     public const int CommandFieldNumber = 1;
+    /**
+     * <summary>
+     *  Payload: dispatch.v1.Command.
+     * </summary>
+     */
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public global::Ballast.Contracts.Dispatch.V1.Command Command {
-      get { return frameCase_ == FrameOneofCase.Command ? (global::Ballast.Contracts.Dispatch.V1.Command) frame_ : null; }
+    public global::Ballast.Contracts.Common.V1.Signed Command {
+      get { return frameCase_ == FrameOneofCase.Command ? (global::Ballast.Contracts.Common.V1.Signed) frame_ : null; }
       set {
         frame_ = value;
         frameCase_ = value == null ? FrameOneofCase.None : FrameOneofCase.Command;
@@ -1031,7 +1045,7 @@ namespace Ballast.Contracts.Gateway.V1 {
       switch (other.FrameCase) {
         case FrameOneofCase.Command:
           if (Command == null) {
-            Command = new global::Ballast.Contracts.Dispatch.V1.Command();
+            Command = new global::Ballast.Contracts.Common.V1.Signed();
           }
           Command.MergeFrom(other.Command);
           break;
@@ -1069,7 +1083,7 @@ namespace Ballast.Contracts.Gateway.V1 {
             _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
             break;
           case 10: {
-            global::Ballast.Contracts.Dispatch.V1.Command subBuilder = new global::Ballast.Contracts.Dispatch.V1.Command();
+            global::Ballast.Contracts.Common.V1.Signed subBuilder = new global::Ballast.Contracts.Common.V1.Signed();
             if (frameCase_ == FrameOneofCase.Command) {
               subBuilder.MergeFrom(Command);
             }
@@ -1115,7 +1129,7 @@ namespace Ballast.Contracts.Gateway.V1 {
             _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
             break;
           case 10: {
-            global::Ballast.Contracts.Dispatch.V1.Command subBuilder = new global::Ballast.Contracts.Dispatch.V1.Command();
+            global::Ballast.Contracts.Common.V1.Signed subBuilder = new global::Ballast.Contracts.Common.V1.Signed();
             if (frameCase_ == FrameOneofCase.Command) {
               subBuilder.MergeFrom(Command);
             }

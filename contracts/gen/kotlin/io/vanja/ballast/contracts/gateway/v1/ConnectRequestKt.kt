@@ -102,9 +102,13 @@ public object ConnectRequestKt {
     }
 
     /**
-     * `.ballast.device.v1.Evidence evidence = 4;`
+     * ```
+     * Payload: device.v1.Evidence.
+     * ```
+     *
+     * `.ballast.common.v1.Signed evidence = 4;`
      */
-    public var evidence: io.vanja.ballast.contracts.device.v1.Evidence
+    public var evidence: io.vanja.ballast.contracts.common.v1.Signed
       @kotlin.jvm.JvmName("getEvidence")
         get() = _builder.evidence
       @kotlin.jvm.JvmName("setEvidence")
@@ -112,13 +116,21 @@ public object ConnectRequestKt {
         _builder.evidence = value
       }
     /**
-     * `.ballast.device.v1.Evidence evidence = 4;`
+     * ```
+     * Payload: device.v1.Evidence.
+     * ```
+     *
+     * `.ballast.common.v1.Signed evidence = 4;`
      */
     public fun clearEvidence() {
       _builder.clearEvidence()
     }
     /**
-     * `.ballast.device.v1.Evidence evidence = 4;`
+     * ```
+     * Payload: device.v1.Evidence.
+     * ```
+     *
+     * `.ballast.common.v1.Signed evidence = 4;`
      * @return Whether the evidence field is set.
      */
     public fun hasEvidence(): kotlin.Boolean {
@@ -126,9 +138,13 @@ public object ConnectRequestKt {
     }
 
     /**
-     * `.ballast.device.v1.MeterReading meter = 5;`
+     * ```
+     * Payload: device.v1.MeterReading.
+     * ```
+     *
+     * `.ballast.common.v1.Signed meter = 5;`
      */
-    public var meter: io.vanja.ballast.contracts.device.v1.MeterReading
+    public var meter: io.vanja.ballast.contracts.common.v1.Signed
       @kotlin.jvm.JvmName("getMeter")
         get() = _builder.meter
       @kotlin.jvm.JvmName("setMeter")
@@ -136,13 +152,21 @@ public object ConnectRequestKt {
         _builder.meter = value
       }
     /**
-     * `.ballast.device.v1.MeterReading meter = 5;`
+     * ```
+     * Payload: device.v1.MeterReading.
+     * ```
+     *
+     * `.ballast.common.v1.Signed meter = 5;`
      */
     public fun clearMeter() {
       _builder.clearMeter()
     }
     /**
-     * `.ballast.device.v1.MeterReading meter = 5;`
+     * ```
+     * Payload: device.v1.MeterReading.
+     * ```
+     *
+     * `.ballast.common.v1.Signed meter = 5;`
      * @return Whether the meter field is set.
      */
     public fun hasMeter(): kotlin.Boolean {
@@ -194,10 +218,10 @@ public val io.vanja.ballast.contracts.gateway.v1.ConnectRequestOrBuilder.reading
 public val io.vanja.ballast.contracts.gateway.v1.ConnectRequestOrBuilder.stateOrNull: io.vanja.ballast.contracts.device.v1.DeviceState?
   get() = if (hasState()) getState() else null
 
-public val io.vanja.ballast.contracts.gateway.v1.ConnectRequestOrBuilder.evidenceOrNull: io.vanja.ballast.contracts.device.v1.Evidence?
+public val io.vanja.ballast.contracts.gateway.v1.ConnectRequestOrBuilder.evidenceOrNull: io.vanja.ballast.contracts.common.v1.Signed?
   get() = if (hasEvidence()) getEvidence() else null
 
-public val io.vanja.ballast.contracts.gateway.v1.ConnectRequestOrBuilder.meterOrNull: io.vanja.ballast.contracts.device.v1.MeterReading?
+public val io.vanja.ballast.contracts.gateway.v1.ConnectRequestOrBuilder.meterOrNull: io.vanja.ballast.contracts.common.v1.Signed?
   get() = if (hasMeter()) getMeter() else null
 
 public val io.vanja.ballast.contracts.gateway.v1.ConnectRequestOrBuilder.ackOrNull: io.vanja.ballast.contracts.device.v1.CommandAck?

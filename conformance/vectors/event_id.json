@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "grid": "island",
+      "opened_at_us": 0,
+      "event_id": "35a25e0302513740"
+    },
+    {
+      "grid": "island",
+      "opened_at_us": 5999999,
+      "event_id": "d2047b8d40e36d40"
+    },
+    {
+      "grid": "island",
+      "opened_at_us": 6000000,
+      "event_id": "7427c33867015b6c"
+    },
+    {
+      "grid": "island",
+      "opened_at_us": 2592005250000,
+      "event_id": "161419a864e8a241"
+    }
+  ]
+}

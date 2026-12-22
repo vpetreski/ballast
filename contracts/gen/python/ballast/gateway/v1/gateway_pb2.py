@@ -22,11 +22,11 @@ _runtime_version.ValidateProtobufRuntimeVersion(
 _sym_db = _symbol_database.Default()
 
 
+from ballast.common.v1 import meta_pb2 as ballast_dot_common_dot_v1_dot_meta__pb2
 from ballast.device.v1 import device_pb2 as ballast_dot_device_dot_v1_dot_device__pb2
-from ballast.dispatch.v1 import dispatch_pb2 as ballast_dot_dispatch_dot_v1_dot_dispatch__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n ballast/gateway/v1/gateway.proto\x12\x12\x62\x61llast.gateway.v1\x1a\x1e\x62\x61llast/device/v1/device.proto\x1a\"ballast/dispatch/v1/dispatch.proto\"\xb6\x02\n\x0e\x43onnectRequest\x12*\n\x05hello\x18\x01 \x01(\x0b\x32\x19.ballast.gateway.v1.HelloH\x00\x12-\n\x07reading\x18\x02 \x01(\x0b\x32\x1a.ballast.device.v1.ReadingH\x00\x12/\n\x05state\x18\x03 \x01(\x0b\x32\x1e.ballast.device.v1.DeviceStateH\x00\x12/\n\x08\x65vidence\x18\x04 \x01(\x0b\x32\x1b.ballast.device.v1.EvidenceH\x00\x12\x30\n\x05meter\x18\x05 \x01(\x0b\x32\x1f.ballast.device.v1.MeterReadingH\x00\x12,\n\x03\x61\x63k\x18\x06 \x01(\x0b\x32\x1d.ballast.device.v1.CommandAckH\x00\x42\x07\n\x05\x66rame\"4\n\x05Hello\x12\x17\n\x0f\x63oncentrator_id\x18\x01 \x01(\t\x12\x12\n\ndevice_ids\x18\x02 \x03(\t\"\xae\x01\n\x0f\x43onnectResponse\x12/\n\x07\x63ommand\x18\x01 \x01(\x0b\x32\x1c.ballast.dispatch.v1.CommandH\x00\x12.\n\x07\x64urable\x18\x02 \x01(\x0b\x32\x1b.ballast.gateway.v1.DurableH\x00\x12\x31\n\tslow_down\x18\x03 \x01(\x0b\x32\x1c.ballast.gateway.v1.SlowDownH\x00\x42\x07\n\x05\x66rame\"\x1e\n\x07\x44urable\x12\x13\n\x0bmessage_ids\x18\x01 \x03(\t\"#\n\x08SlowDown\x12\x17\n\x0fmin_interval_ms\x18\x01 \x01(\x05\x32n\n\x14\x44\x65viceGatewayService\x12V\n\x07\x43onnect\x12\".ballast.gateway.v1.ConnectRequest\x1a#.ballast.gateway.v1.ConnectResponse(\x01\x30\x01\x42\x94\x01\n%io.vanja.ballast.contracts.gateway.v1P\x01ZJgithub.com/vpetreski/ballast/contracts/gen/go/ballast/gateway/v1;gatewayv1\xaa\x02\x1c\x42\x61llast.Contracts.Gateway.V1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n ballast/gateway/v1/gateway.proto\x12\x12\x62\x61llast.gateway.v1\x1a\x1c\x62\x61llast/common/v1/meta.proto\x1a\x1e\x62\x61llast/device/v1/device.proto\"\xae\x02\n\x0e\x43onnectRequest\x12*\n\x05hello\x18\x01 \x01(\x0b\x32\x19.ballast.gateway.v1.HelloH\x00\x12-\n\x07reading\x18\x02 \x01(\x0b\x32\x1a.ballast.device.v1.ReadingH\x00\x12/\n\x05state\x18\x03 \x01(\x0b\x32\x1e.ballast.device.v1.DeviceStateH\x00\x12-\n\x08\x65vidence\x18\x04 \x01(\x0b\x32\x19.ballast.common.v1.SignedH\x00\x12*\n\x05meter\x18\x05 \x01(\x0b\x32\x19.ballast.common.v1.SignedH\x00\x12,\n\x03\x61\x63k\x18\x06 \x01(\x0b\x32\x1d.ballast.device.v1.CommandAckH\x00\x42\x07\n\x05\x66rame\"4\n\x05Hello\x12\x17\n\x0f\x63oncentrator_id\x18\x01 \x01(\t\x12\x12\n\ndevice_ids\x18\x02 \x03(\t\"\xab\x01\n\x0f\x43onnectResponse\x12,\n\x07\x63ommand\x18\x01 \x01(\x0b\x32\x19.ballast.common.v1.SignedH\x00\x12.\n\x07\x64urable\x18\x02 \x01(\x0b\x32\x1b.ballast.gateway.v1.DurableH\x00\x12\x31\n\tslow_down\x18\x03 \x01(\x0b\x32\x1c.ballast.gateway.v1.SlowDownH\x00\x42\x07\n\x05\x66rame\"\x1e\n\x07\x44urable\x12\x13\n\x0bmessage_ids\x18\x01 \x03(\t\"#\n\x08SlowDown\x12\x17\n\x0fmin_interval_ms\x18\x01 \x01(\x05\x32n\n\x14\x44\x65viceGatewayService\x12V\n\x07\x43onnect\x12\".ballast.gateway.v1.ConnectRequest\x1a#.ballast.gateway.v1.ConnectResponse(\x01\x30\x01\x42\x94\x01\n%io.vanja.ballast.contracts.gateway.v1P\x01ZJgithub.com/vpetreski/ballast/contracts/gen/go/ballast/gateway/v1;gatewayv1\xaa\x02\x1c\x42\x61llast.Contracts.Gateway.V1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -34,16 +34,16 @@ _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'ballast.gateway.v1.gateway_
 if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._loaded_options = None
   _globals['DESCRIPTOR']._serialized_options = b'\n%io.vanja.ballast.contracts.gateway.v1P\001ZJgithub.com/vpetreski/ballast/contracts/gen/go/ballast/gateway/v1;gatewayv1\252\002\034Ballast.Contracts.Gateway.V1'
-  _globals['_CONNECTREQUEST']._serialized_start=125
-  _globals['_CONNECTREQUEST']._serialized_end=435
-  _globals['_HELLO']._serialized_start=437
-  _globals['_HELLO']._serialized_end=489
-  _globals['_CONNECTRESPONSE']._serialized_start=492
-  _globals['_CONNECTRESPONSE']._serialized_end=666
-  _globals['_DURABLE']._serialized_start=668
-  _globals['_DURABLE']._serialized_end=698
-  _globals['_SLOWDOWN']._serialized_start=700
-  _globals['_SLOWDOWN']._serialized_end=735
-  _globals['_DEVICEGATEWAYSERVICE']._serialized_start=737
-  _globals['_DEVICEGATEWAYSERVICE']._serialized_end=847
+  _globals['_CONNECTREQUEST']._serialized_start=119
+  _globals['_CONNECTREQUEST']._serialized_end=421
+  _globals['_HELLO']._serialized_start=423
+  _globals['_HELLO']._serialized_end=475
+  _globals['_CONNECTRESPONSE']._serialized_start=478
+  _globals['_CONNECTRESPONSE']._serialized_end=649
+  _globals['_DURABLE']._serialized_start=651
+  _globals['_DURABLE']._serialized_end=681
+  _globals['_SLOWDOWN']._serialized_start=683
+  _globals['_SLOWDOWN']._serialized_end=718
+  _globals['_DEVICEGATEWAYSERVICE']._serialized_start=720
+  _globals['_DEVICEGATEWAYSERVICE']._serialized_end=830
 # @@protoc_insertion_point(module_scope)

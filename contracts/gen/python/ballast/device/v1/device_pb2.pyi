@@ -87,7 +87,7 @@ class EvidenceSample(_message.Message):
     def __init__(self, at_us: _Optional[int] = ..., frequency_uhz: _Optional[int] = ..., power_w: _Optional[int] = ...) -> None: ...
 
 class Evidence(_message.Message):
-    __slots__ = ("meta", "device_id", "district_id", "award_id", "epoch", "version", "from_us", "to_us", "delivered_j", "samples", "signature")
+    __slots__ = ("meta", "device_id", "district_id", "award_id", "epoch", "version", "from_us", "to_us", "delivered_j", "samples")
     META_FIELD_NUMBER: _ClassVar[int]
     DEVICE_ID_FIELD_NUMBER: _ClassVar[int]
     DISTRICT_ID_FIELD_NUMBER: _ClassVar[int]
@@ -98,7 +98,6 @@ class Evidence(_message.Message):
     TO_US_FIELD_NUMBER: _ClassVar[int]
     DELIVERED_J_FIELD_NUMBER: _ClassVar[int]
     SAMPLES_FIELD_NUMBER: _ClassVar[int]
-    SIGNATURE_FIELD_NUMBER: _ClassVar[int]
     meta: _meta_pb2.Meta
     device_id: str
     district_id: str
@@ -109,26 +108,23 @@ class Evidence(_message.Message):
     to_us: int
     delivered_j: int
     samples: _containers.RepeatedCompositeFieldContainer[EvidenceSample]
-    signature: bytes
-    def __init__(self, meta: _Optional[_Union[_meta_pb2.Meta, _Mapping[_Any, _Any]]] = ..., device_id: _Optional[str] = ..., district_id: _Optional[str] = ..., award_id: _Optional[str] = ..., epoch: _Optional[int] = ..., version: _Optional[int] = ..., from_us: _Optional[int] = ..., to_us: _Optional[int] = ..., delivered_j: _Optional[int] = ..., samples: _Optional[_Iterable[_Union[EvidenceSample, _Mapping[_Any, _Any]]]] = ..., signature: _Optional[bytes] = ...) -> None: ...
+    def __init__(self, meta: _Optional[_Union[_meta_pb2.Meta, _Mapping[_Any, _Any]]] = ..., device_id: _Optional[str] = ..., district_id: _Optional[str] = ..., award_id: _Optional[str] = ..., epoch: _Optional[int] = ..., version: _Optional[int] = ..., from_us: _Optional[int] = ..., to_us: _Optional[int] = ..., delivered_j: _Optional[int] = ..., samples: _Optional[_Iterable[_Union[EvidenceSample, _Mapping[_Any, _Any]]]] = ...) -> None: ...
 
 class MeterReading(_message.Message):
-    __slots__ = ("meta", "device_id", "meter_id", "from_us", "to_us", "exported_j", "signature")
+    __slots__ = ("meta", "device_id", "meter_id", "from_us", "to_us", "exported_j")
     META_FIELD_NUMBER: _ClassVar[int]
     DEVICE_ID_FIELD_NUMBER: _ClassVar[int]
     METER_ID_FIELD_NUMBER: _ClassVar[int]
     FROM_US_FIELD_NUMBER: _ClassVar[int]
     TO_US_FIELD_NUMBER: _ClassVar[int]
     EXPORTED_J_FIELD_NUMBER: _ClassVar[int]
-    SIGNATURE_FIELD_NUMBER: _ClassVar[int]
     meta: _meta_pb2.Meta
     device_id: str
     meter_id: str
     from_us: int
     to_us: int
     exported_j: int
-    signature: bytes
-    def __init__(self, meta: _Optional[_Union[_meta_pb2.Meta, _Mapping[_Any, _Any]]] = ..., device_id: _Optional[str] = ..., meter_id: _Optional[str] = ..., from_us: _Optional[int] = ..., to_us: _Optional[int] = ..., exported_j: _Optional[int] = ..., signature: _Optional[bytes] = ...) -> None: ...
+    def __init__(self, meta: _Optional[_Union[_meta_pb2.Meta, _Mapping[_Any, _Any]]] = ..., device_id: _Optional[str] = ..., meter_id: _Optional[str] = ..., from_us: _Optional[int] = ..., to_us: _Optional[int] = ..., exported_j: _Optional[int] = ...) -> None: ...
 
 class CommandAck(_message.Message):
     __slots__ = ("meta", "device_id", "award_id", "epoch", "version", "outcome")

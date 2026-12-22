@@ -64,37 +64,36 @@ public final class Gateway extends com.google.protobuf.GeneratedFile {
     static {
       java.lang.String[] descriptorData = {
         "\n ballast/gateway/v1/gateway.proto\022\022ball" +
-        "ast.gateway.v1\032\036ballast/device/v1/device" +
-        ".proto\032\"ballast/dispatch/v1/dispatch.pro" +
-        "to\"\266\002\n\016ConnectRequest\022*\n\005hello\030\001 \001(\0132\031.b" +
-        "allast.gateway.v1.HelloH\000\022-\n\007reading\030\002 \001" +
-        "(\0132\032.ballast.device.v1.ReadingH\000\022/\n\005stat" +
-        "e\030\003 \001(\0132\036.ballast.device.v1.DeviceStateH" +
-        "\000\022/\n\010evidence\030\004 \001(\0132\033.ballast.device.v1." +
-        "EvidenceH\000\0220\n\005meter\030\005 \001(\0132\037.ballast.devi" +
-        "ce.v1.MeterReadingH\000\022,\n\003ack\030\006 \001(\0132\035.ball" +
-        "ast.device.v1.CommandAckH\000B\007\n\005frame\"4\n\005H" +
-        "ello\022\027\n\017concentrator_id\030\001 \001(\t\022\022\n\ndevice_" +
-        "ids\030\002 \003(\t\"\256\001\n\017ConnectResponse\022/\n\007command" +
-        "\030\001 \001(\0132\034.ballast.dispatch.v1.CommandH\000\022." +
-        "\n\007durable\030\002 \001(\0132\033.ballast.gateway.v1.Dur" +
-        "ableH\000\0221\n\tslow_down\030\003 \001(\0132\034.ballast.gate" +
-        "way.v1.SlowDownH\000B\007\n\005frame\"\036\n\007Durable\022\023\n" +
-        "\013message_ids\030\001 \003(\t\"#\n\010SlowDown\022\027\n\017min_in" +
-        "terval_ms\030\001 \001(\0052n\n\024DeviceGatewayService\022" +
-        "V\n\007Connect\022\".ballast.gateway.v1.ConnectR" +
-        "equest\032#.ballast.gateway.v1.ConnectRespo" +
-        "nse(\0010\001B\224\001\n%io.vanja.ballast.contracts.g" +
-        "ateway.v1P\001ZJgithub.com/vpetreski/ballas" +
-        "t/contracts/gen/go/ballast/gateway/v1;ga" +
-        "tewayv1\252\002\034Ballast.Contracts.Gateway.V1b\006" +
-        "proto3"
+        "ast.gateway.v1\032\034ballast/common/v1/meta.p" +
+        "roto\032\036ballast/device/v1/device.proto\"\256\002\n" +
+        "\016ConnectRequest\022*\n\005hello\030\001 \001(\0132\031.ballast" +
+        ".gateway.v1.HelloH\000\022-\n\007reading\030\002 \001(\0132\032.b" +
+        "allast.device.v1.ReadingH\000\022/\n\005state\030\003 \001(" +
+        "\0132\036.ballast.device.v1.DeviceStateH\000\022-\n\010e" +
+        "vidence\030\004 \001(\0132\031.ballast.common.v1.Signed" +
+        "H\000\022*\n\005meter\030\005 \001(\0132\031.ballast.common.v1.Si" +
+        "gnedH\000\022,\n\003ack\030\006 \001(\0132\035.ballast.device.v1." +
+        "CommandAckH\000B\007\n\005frame\"4\n\005Hello\022\027\n\017concen" +
+        "trator_id\030\001 \001(\t\022\022\n\ndevice_ids\030\002 \003(\t\"\253\001\n\017" +
+        "ConnectResponse\022,\n\007command\030\001 \001(\0132\031.balla" +
+        "st.common.v1.SignedH\000\022.\n\007durable\030\002 \001(\0132\033" +
+        ".ballast.gateway.v1.DurableH\000\0221\n\tslow_do" +
+        "wn\030\003 \001(\0132\034.ballast.gateway.v1.SlowDownH\000" +
+        "B\007\n\005frame\"\036\n\007Durable\022\023\n\013message_ids\030\001 \003(" +
+        "\t\"#\n\010SlowDown\022\027\n\017min_interval_ms\030\001 \001(\0052n" +
+        "\n\024DeviceGatewayService\022V\n\007Connect\022\".ball" +
+        "ast.gateway.v1.ConnectRequest\032#.ballast." +
+        "gateway.v1.ConnectResponse(\0010\001B\224\001\n%io.va" +
+        "nja.ballast.contracts.gateway.v1P\001ZJgith" +
+        "ub.com/vpetreski/ballast/contracts/gen/g" +
+        "o/ballast/gateway/v1;gatewayv1\252\002\034Ballast" +
+        ".Contracts.Gateway.V1b\006proto3"
       };
       descriptor = com.google.protobuf.Descriptors.FileDescriptor
         .internalBuildGeneratedFileFrom(descriptorData,
           new com.google.protobuf.Descriptors.FileDescriptor[] {
+            io.vanja.ballast.contracts.common.v1.MetaOuterClass.getDescriptor(),
             io.vanja.ballast.contracts.device.v1.Device.getDescriptor(),
-            io.vanja.ballast.contracts.dispatch.v1.Dispatch.getDescriptor(),
           });
     }
   }
@@ -132,8 +131,8 @@ public final class Gateway extends com.google.protobuf.GeneratedFile {
         internal_static_ballast_gateway_v1_SlowDown_descriptor,
         new java.lang.String[] { "MinIntervalMs", });
     descriptor.resolveAllFeaturesImmutable();
+    io.vanja.ballast.contracts.common.v1.MetaOuterClass.getDescriptor();
     io.vanja.ballast.contracts.device.v1.Device.getDescriptor();
-    io.vanja.ballast.contracts.dispatch.v1.Dispatch.getDescriptor();
   }
 
   // @@protoc_insertion_point(outer_class_scope)

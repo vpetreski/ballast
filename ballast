@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# The one command of this repository. Needs Docker and nothing else.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+
+secrets() { # made once per clone, never committed
+  [[ -f .env ]] && return
+  local name
+  umask 077
+  for name in POSTGRES PULSE_DB DISPATCH_DB MARKET_DB LEDGER_DB MEMBERS_DB COPILOT_DB; do
+    printf '%s_PASSWORD=%s\n' "$name" "$(LC_ALL=C od -An -N24 -tx1 /dev/urandom | tr -d ' \n')"
+  done >.env
+}
+
+case "${1:-help}" in
+  up) secrets; docker compose up --build --detach --quiet-pull --wait-timeout 120 ;;
+  test) python3 -I skeleton/e2e.py ;;
+  logs) shift; docker compose logs "$@" ;;
+  down) docker compose down --volumes ;;
+  contracts) docker build --target out --output type=local,dest=contracts/gen contracts ;;
+  *) echo "usage: ./ballast up | test | logs [service] | down | contracts" ;;
+esac
