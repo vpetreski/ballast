@@ -1397,6 +1397,11 @@ namespace Ballast.Contracts.Gateway.V1 {
     /// <summary>Field number for the "min_interval_ms" field.</summary>
     public const int MinIntervalMsFieldNumber = 1;
     private int minIntervalMs_;
+    /**
+     * <summary>
+     *  Send each home's live reading no more often than this. Zero: the gateway keeps up again.
+     * </summary>
+     */
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public int MinIntervalMs {

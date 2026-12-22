@@ -36,7 +36,7 @@ export type Posting = Message<"ballast.ledger.v1.Posting"> & {
   entryId: string;
 
   /**
-   * "operator", "platform" or "member:<device_id>".
+   * "operator", "platform", "member:<device_id>", or "held:<device_id>" while a delivery is disputed.
    *
    * @generated from field: string account_id = 4;
    */

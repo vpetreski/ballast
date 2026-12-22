@@ -86,7 +86,7 @@ type Posting struct {
 	Meta      *v1.Meta               `protobuf:"bytes,1,opt,name=meta,proto3" json:"meta,omitempty"`
 	PostingId string                 `protobuf:"bytes,2,opt,name=posting_id,json=postingId,proto3" json:"posting_id,omitempty"`
 	EntryId   string                 `protobuf:"bytes,3,opt,name=entry_id,json=entryId,proto3" json:"entry_id,omitempty"`
-	// "operator", "platform" or "member:<device_id>".
+	// "operator", "platform", "member:<device_id>", or "held:<device_id>" while a delivery is disputed.
 	AccountId string      `protobuf:"bytes,4,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
 	Kind      PostingKind `protobuf:"varint,5,opt,name=kind,proto3,enum=ballast.ledger.v1.PostingKind" json:"kind,omitempty"`
 	// Millionths of a currency unit. Positive credits the account, negative debits it. An entry sums to zero.

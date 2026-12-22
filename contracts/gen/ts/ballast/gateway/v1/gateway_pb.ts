@@ -158,6 +158,8 @@ export const DurableSchema: GenMessage<Durable> = /*@__PURE__*/
  */
 export type SlowDown = Message<"ballast.gateway.v1.SlowDown"> & {
   /**
+   * Send each home's live reading no more often than this. Zero: the gateway keeps up again.
+   *
    * @generated from field: int32 min_interval_ms = 1;
    */
   minIntervalMs: number;

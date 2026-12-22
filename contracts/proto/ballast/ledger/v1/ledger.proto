@@ -23,7 +23,7 @@ message Posting {
   ballast.common.v1.Meta meta = 1;
   string posting_id = 2;
   string entry_id = 3;
-  // "operator", "platform" or "member:<device_id>".
+  // "operator", "platform", "member:<device_id>", or "held:<device_id>" while a delivery is disputed.
   string account_id = 4;
   PostingKind kind = 5;
   // Millionths of a currency unit. Positive credits the account, negative debits it. An entry sums to zero.
