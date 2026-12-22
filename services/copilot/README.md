@@ -180,7 +180,7 @@ Six events and one run each show that the path works. They are no measure of how
 
 Both proposed the steeper curve after the plain trip, and none after the delay. Claude proposed none after the lying home either, where the rules did.
 **The recordings found a mistake that the tests had not:** the first version compared *when* the homes gave most and
-*when* the frequency was lowest. With invented telemetry that worked. In the recordings only 18 to 40 of 50 homes were heard in a second, the sum jumped with their number, and
+*when* the frequency was lowest. With invented telemetry that worked. In the recordings only 18 to 43 of 50 homes were heard in a second, the sum jumped with their number, and
 the rules proposed a steeper curve after the delay, where it does harm. Now the average of the homes heard, in the last full second before the lowest frequency, decides.
 
 ## Run and test only this module
