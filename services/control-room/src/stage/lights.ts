@@ -67,7 +67,9 @@ out vec4 colour;
 void main() {
   float from = length(gl_PointCoord - 0.5) * 2.0;
   float strength = u_glow ? pow(max(1.0 - from, 0.0), 2.0) : 1.0 - smoothstep(0.65, 1.0, from);
-  colour = vec4(v_colour * strength, 0.0);    // no alpha: light only ever adds to the page behind it
+  vec3 light = v_colour * strength;
+  // Alpha is at least the brightest channel. Less is not a colour in premultiplied alpha, and a wide-gamut screen shows nothing.
+  colour = vec4(light, max(light.r, max(light.g, light.b)));
 }`;
 
 const GLOW_FOR = 4;
