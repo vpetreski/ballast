@@ -108,10 +108,13 @@ def test_every_tool_is_strict_and_none_can_write() -> None:
         ([READ], "too many turns"),
     ],
 )
-def test_without_a_usable_answer_the_rules_write(explain: Explain, script: list[Reply], why: str) -> None:
+def test_without_a_usable_answer_the_rules_write(
+    explain: Explain, script: list[Reply], why: str, capsys: pytest.CaptureFixture[str]
+) -> None:
     fake = FakeApi(*script)
     checked, writer, note = explain(fake)
-    assert (writer, note) == ("rules", f"Claude was asked and gave no draft: {why}")
+    assert (writer, note) == ("rules", "Claude was asked and gave no draft")
+    assert f'"msg": "Claude gave no draft", "reason": "{why}"' in capsys.readouterr().out
     assert checked.findings[0].text == NADIR
     assert len(fake.requests) <= TURNS
 
@@ -129,13 +132,14 @@ def test_a_passing_trouble_costs_a_turn_and_not_the_draft(explain: Explain) -> N
     assert len(fake.requests[-1]["messages"]) == 3  # what did not match the schema is not in the history
 
 
-def test_it_gives_up_in_time(explain: Explain) -> None:
+def test_it_gives_up_in_time(explain: Explain, capsys: pytest.CaptureFixture[str]) -> None:
     def slow(_: dict[str, Any]) -> Reply:
         time.sleep(5)
         return READ
 
     _, writer, note = explain(FakeApi(slow), seconds=0.5)
-    assert (writer, note) == ("rules", "Claude was asked and gave no draft: out of time")
+    assert (writer, note) == ("rules", "Claude was asked and gave no draft")
+    assert "out of time" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize(

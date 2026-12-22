@@ -85,7 +85,7 @@ ANSWER: dict[str, object] = {
 
 
 class Unusable(Exception):
-    """No draft came out of it. The message says why, and a reader of the proposal may see it."""
+    """No draft came out of it. The message says why, for the log."""
 
 
 class Proposed(BaseModel):

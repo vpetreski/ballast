@@ -35,5 +35,8 @@ def app(books: dict[str, Notebook]) -> FastAPI:
 
 if __name__ == "__main__":
     uvicorn.run(
-        app({case.name: case.book() for case in CASES}), host="127.0.0.1", port=int(sys.argv[1]), log_level="warning"
+        app({case.event_id: case.book() for case in CASES}),
+        host="127.0.0.1",
+        port=int(sys.argv[1]),
+        log_level="warning",
     )

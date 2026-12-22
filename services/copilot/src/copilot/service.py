@@ -138,8 +138,9 @@ class Service:
         order = {"event_id": notebook.event.event_id}
         try:
             draft = Draft.model_validate(web.ask(f"{self.claude_url}/v1/drafts", order, timeout_s=WRITER_S))
-        except web.Refused as e:
-            return self._by_the_rules(notebook, f"Claude was asked and gave no draft: {e.why}")
+        except web.Refused as e:  # why, is in the log: a reader gets no words that came over the network
+            telemetry.log("warn", "Claude gave no draft", reason=e.why)
+            return self._by_the_rules(notebook, "Claude was asked and gave no draft")
         except ValidationError:
             return self._by_the_rules(notebook, "Claude was asked and its draft had the wrong form")
         except (OSError, ValueError) as e:

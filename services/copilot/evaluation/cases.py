@@ -86,11 +86,16 @@ class Case:
     must_not_say: frozenset[str]
     may_change: bool  # whether a steeper curve is a sensible answer to this event
 
+    @property
+    def event_id(self) -> str:
+        """Not the name, which would tell a model what to look for."""
+        return hashlib.sha256(self.name.encode()).hexdigest()[:16]
+
     @cache  # noqa: B019 - there are six
     def book(self) -> Notebook:
         """Each case is an event of its own, although some share a recording."""
         r = self.altered(Recording.load(self.recording))
-        return replace(r, event=replace(r.event, event_id=self.name)).notebook()
+        return replace(r, event=replace(r.event, event_id=self.event_id)).notebook()
 
 
 def case(name: str, recording: str, altered: Any, must: str, must_not: str, *, may_change: bool = False) -> Case:
