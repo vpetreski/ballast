@@ -89,6 +89,7 @@ Needs Docker, and Node for the browser. From anywhere:
     services/members/check unit
     services/members/check integration    # the real process against a real Kafka and PostgreSQL
     services/members/check browser        # the real container in Chromium
+    services/members/check load           # the numbers below, not a part of "all of it"
 
 `BALLAST_PROJECT` and `BALLAST_PORTS` choose the stack, as for `./ballast`; the check adds `-check` to the name and removes what it started.
 
@@ -96,12 +97,25 @@ Needs Docker, and Node for the browser. From anywhere:
 |---|---|
 | Every amount appears once, every column adds up, every calculation can be repeated | `StatementTest`, `PageTest`, on random islands |
 | No bytes can stop the projection | `DecoderTest#test_no_bytes_do_anything_else` |
-| `SIGKILL` after every batch, duplicates, any order, garbage, then a rebuild from offset zero: the same JSON and the same page, byte for byte | `ProjectionTest#test_kills_…` |
+| `SIGKILL` each time something was written, duplicates, any order, garbage, then a rebuild from offset zero: the same JSON and the same page, byte for byte | `ProjectionTest#test_kills_…` |
 | Two processes, one killed | `ProjectionTest#test_two_processes_…` |
 | The database cuts every connection | `ProjectionTest#test_it_survives_losing_the_database` |
 | Accessible (axe), no sideways scrolling at 390 and 1440 px, whole without scripts, prints on A4 | `browser/tests/statement.spec.ts` |
 
-NUMBERS
+## Measured
+
+On an Apple M4 Max, in Docker with 16 CPUs shared with other work, one run each.
+
+| What | Result | How |
+|---|---|---|
+| Reading 10,000 homes and four events from offset zero: 140,015 messages | 12.1 s, about 11,500 a second | `check load`, from "projecting" to "caught up" |
+| The page, 8 requests at a time, 4,000 in all | 12 ms in the middle, 24 ms at the 99th percentile | `check load` |
+| The most memory the container ever used in that run | 139 MB; in earlier runs up to 174 MB, so the limit is 256 MB | `check load` |
+| The image | 379 MB, runs as user 65532 on a read-only file system | `docker images`, `compose.yaml` |
+| Every service together: this statement, the ledger's own account and the physics | 0.169149 on the page and in the ledger for `home-00001` | `./ballast up && ./ballast test`, then `GET :7480/v1/accounts/member:home-00001` |
+
+With Kafka paused, `GET /healthz` answered 503 after one second while the page stayed readable, and 200 again after it went on. That was tried
+by hand, no test covers it.
 
 ## Decisions
 
@@ -110,7 +124,7 @@ NUMBERS
   catches the day on which they differ from the ledger's.
 - **One process.** The web server and the projection share it, because one home reads its statement now and then. When the projection fails in a way it does not
   know, the process ends and is started again.
-- **Traces and metrics, no log export.** A batch is a trace of its own that links to the messages in it. Metrics in Ruby's OpenTelemetry are still before 1.0. Logs are the lines on standard output.
+- **Traces and metrics, no log export.** A batch is a trace of its own with one link to every trace that led to it. Metrics in Ruby's OpenTelemetry are still before 1.0. Logs are the lines on standard output.
 
 ## What it deliberately does not do
 

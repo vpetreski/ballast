@@ -76,7 +76,9 @@ class Stack
   def send_all(messages)
     @finish = nil
     producer = Rdkafka::Config.new(@kafka).producer
-    messages.map { |topic, key, payload| producer.produce(topic:, key:, payload:) }.each(&:wait)
+    messages.each_slice(50_000) do |some| # the producer refuses more than 100,000 at a time
+      some.map { |topic, key, payload| producer.produce(topic:, key:, payload:) }.each(&:wait)
+    end
   ensure
     producer&.close
   end

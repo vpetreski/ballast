@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Tests this module alone, in containers. Usage: services/members/check [static | unit | integration | browser]
-# Without an argument: all four. BALLAST_PROJECT and BALLAST_PORTS choose the names and the ports, as for ./ballast.
+# Tests this module alone, in containers. Usage: services/members/check [static | unit | integration | browser | load]
+# Without an argument: the first four. load measures 10,000 homes, see the README. BALLAST_PROJECT and BALLAST_PORTS choose the names and the ports, as for ./ballast.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
@@ -33,11 +33,21 @@ browser() { # the container as it ships, asked by a real browser
   export MEMBERS_URL="http://127.0.0.1:${BALLAST_PORTS:-74}90"
   (cd browser && npm ci --no-audit --no-fund --loglevel=error && npx playwright install chromium-headless-shell && npx playwright test "$@")
 }
+load() { # 10,000 homes and four events from offset zero, then one page asked for again and again
+  stack
+  run ruby -Itest test/integration/load.rb 4
+  compose up --build --detach --quiet-build members
+  local url="http://127.0.0.1:${BALLAST_PORTS:-74}90"
+  until curl --fail --silent --output /dev/null "$url/healthz"; do sleep 1; done
+  compose logs --no-log-prefix members
+  npx --yes autocannon@8 --connections 8 --amount 4000 "$url/statements/load-00500"
+  echo "most memory ever used, in bytes: $(compose exec --no-TTY members cat /sys/fs/cgroup/memory.peak)"
+}
 
 image
 trap '[[ ${#network[@]} -eq 0 ]] || compose --progress quiet down --volumes --remove-orphans' EXIT
 case "${1:-all}" in
   all) static; unit; integration; browser ;;
-  static | unit | integration | browser) "$@" ;;
-  *) echo "usage: $0 [static | unit | integration | browser]" >&2; exit 2 ;;
+  static | unit | integration | browser | load) "$@" ;;
+  *) echo "usage: $0 [static | unit | integration | browser | load]" >&2; exit 2 ;;
 esac

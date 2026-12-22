@@ -28,9 +28,9 @@ module Members
       [OpenTelemetry.tracer_provider, OpenTelemetry.meter_provider].each { it.shutdown(timeout: 2) if it.respond_to?(:shutdown) }
     end
 
-    # A batch has many causes, so it is a trace of its own that links to them.
+    # A batch has many causes, so it is a trace of its own, linked to each of theirs once: a span keeps at most 128 links.
     def batch(messages, &)
-      links = messages.filter_map { link(it.headers["traceparent"]) }.uniq(&:span_context)
+      links = messages.filter_map { link(it.headers["traceparent"]) }.uniq { it.span_context.trace_id }
       attributes = { "messaging.system" => "kafka", "messaging.batch.message_count" => messages.size }
       tracer.in_span("project batch", links:, attributes:, kind: :consumer, &)
     end

@@ -29,6 +29,20 @@ class PageTest < Minitest::Test
     refute_includes page("home-3"), "Your meter"
   end
 
+  def test_an_earning_comes_before_the_fee_that_is_taken_from_it
+    assert_match(/Energy\b.*Our fee/m, page("home-1")[/Paid for this event.*?Together/m])
+  end
+
+  # A ledger that divides differently: the amount stays, and nothing false is said about it.
+  def test_what_does_not_fit_the_rules_is_not_explained
+    dearer = @award.with(availability_micros_per_mw_h: @award.availability_micros_per_mw_h + 1_000_000)
+    html = Members::Page.of(Story.statement("home-1", @ledger, [dearer], grid_events: [Story.grid_event]))
+
+    assert_includes html, "We cannot show the calculation"
+    refute_includes html, "homes stood ready"
+    assert_includes html, "Your battery earned 0.177300 ISL"
+  end
+
   # On 300 random islands: whatever column a person adds up, the result is the number printed under it.
   def test_every_printed_column_adds_up
     300.times do |seed|

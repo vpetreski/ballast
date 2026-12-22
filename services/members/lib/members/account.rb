@@ -3,10 +3,13 @@
 module Members
   # The postings of one account in the order of island time. The ledger never changes a posting; it cancels one with a second.
   class Account
+    # At the same moment, what was earned comes before what is taken from it.
+    ORDER = { availability: 0, utilisation: 1, penalty: 2, fee: 3, reversal: 4 }.freeze # : Hash[kind, Integer]
+
     attr_reader :postings
 
     def initialize(postings, currency)
-      @postings = postings.sort_by { [it.event_time_us, it.entry_id] }
+      @postings = postings.sort_by { [it.event_time_us, ORDER.fetch(it.kind), it.entry_id] }
       @currency = currency
       @cancelling = @postings.select(&:reversal?).to_h { [it.reverses_entry_id, it] }
     end

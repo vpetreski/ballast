@@ -26,9 +26,9 @@ meter disagree, and the money waits until that is settled.</p>
 <h2>Standing ready</h2>
 <% if (award = period.award) %>
 <p class="when"><%= IslandTime.span(award.period_start_us, award.period_end_us).capitalize %></p>
-<% homes = period.ready.postings.filter_map { period.ready.homes(it) }.first %>
+<% homes = period.ready.postings.filter_map { period.ready.homes(it) if period.ready.calculation(it) }.first %>
 <p>The grid operator bought <%= kilowatts(award.awarded_w) %> kW of help for this period, to be there if a power station
-fails.<% if homes %> <%= homes == 1 ? "One home" : "#{Decimal.exact(homes)} homes" %> stood ready and share the payment equally.<% end %></p>
+fails.<% if homes %> <%= homes == 1 ? "One home stood ready." : "#{Decimal.exact(homes)} homes stood ready and share the payment equally." %><% end %></p>
 <% end %>
 <%== table(period.ready, period.ready.paid, "Paid for standing ready") %>
 <%== table(period.ready, period.ready.held, "Set aside for standing ready, not in your total") %>
