@@ -116,7 +116,7 @@ tool() { # the hashes are the ones GitHub shows for the files of each release
   esac
   mkdir -p "$bin/.$1"
   curl --fail --silent --show-error --location --retry 3 --output "$bin/$1.tar.gz" "https://github.com/$url"
-  echo "$sum  $bin/$1.tar.gz" | sha256sum --check --quiet
+  echo "$sum  $bin/$1.tar.gz" | shasum -a 256 --check --quiet
   tar -xzf "$bin/$1.tar.gz" -C "$bin/.$1"
   install -m 755 "$(find "$bin/.$1" -type f -name "$1")" "$bin/$1"
   [[ -z ${GITHUB_PATH:-} ]] || echo "$bin" >>"$GITHUB_PATH"
