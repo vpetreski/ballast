@@ -15,11 +15,21 @@ export interface Scene {
 export interface Painter {
   kind: "webgl" | "canvas";
   paint(scene: Scene, width: number, height: number, density: number): void;
-  dispose(): void;
 }
 
 /** A lamp needs a moment to go dark. Seconds of the simulation, so slow motion shows it slowly. */
 const FADE_S = 0.04;
+/** After this the last glimmer is too weak for a screen. */
+const DARK_AFTER_S = FADE_S * 8;
+
+/** How far each fade has come. Two scenes with the same answer look the same, so the second need not be drawn. */
+export const progress = ({ time, islands }: Scene): string =>
+  islands
+    .map(({ dark }) =>
+      dark.map(({ at, below }) => `${below}:${Math.min(Math.max(time - at, -1e-9), DARK_AFTER_S)}`).join(),
+    )
+    .join("|");
+
 /** The scenario has nine stages. */
 const MOST_CUTS = 10;
 
@@ -42,7 +52,7 @@ void main() {
   float lit = u_time < off ? 1.0 : exp((off - u_time) / ${FADE_S});
   vec3 lamp = mix(vec3(1.0, 0.92, 0.78), vec3(1.0, 0.66, 0.30), a_look.z);
   vec3 dead = vec3(0.20, 0.25, 0.295);
-  v_colour = u_glow ? lamp * lit * a_look.y * 0.05 : mix(dead, lamp * a_look.y * 1.05, lit);
+  v_colour = u_glow ? lamp * lit * a_look.y * 0.2 : mix(dead, lamp * a_look.y * 1.05, lit);
   vec2 at = (u_box.xy + a_at * u_box.zw) / u_canvas;
   gl_Position = vec4(at.x * 2.0 - 1.0, 1.0 - at.y * 2.0, 0.0, 1.0);
   gl_PointSize = u_glow ? u_size * 9.0 : u_size * mix(0.85, 1.25, a_look.y * lit);
@@ -60,11 +70,19 @@ void main() {
   colour = vec4(v_colour * strength, 0.0);    // no alpha: light only ever adds to the page behind it
 }`;
 
+const GLOW_FOR = 4;
+
 /** Lights keep their size on the island, but never shrink below what a screen can show. */
 const lampSize = (box: DOMRect, density: number) => Math.max(1.5, (box.width * density) / 360);
 
 function webgl(canvas: HTMLCanvasElement, lights: Light[]): Painter | null {
-  const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false });
+  // Where the processor has to play the graphics card, the plain canvas is much faster.
+  const gl = canvas.getContext("webgl2", {
+    alpha: true,
+    premultipliedAlpha: true,
+    antialias: false,
+    failIfMajorPerformanceCaveat: true,
+  });
   if (!gl) return null;
   const program = gl.createProgram();
   for (const [kind, source] of [
@@ -82,7 +100,13 @@ function webgl(canvas: HTMLCanvasElement, lights: Light[]): Painter | null {
   // biome-ignore lint/correctness/useHookAtTopLevel: a WebGL call, not a React hook
   gl.useProgram(program);
 
-  const data = new Float32Array(lights.flatMap((l) => [l.x, l.y, l.rank, l.brightness, l.warmth]));
+  // The glow is soft, so every fourth lamp can glow for its neighbours. Those come first.
+  const glowing = lights.length / GLOW_FOR;
+  const ordered = [
+    ...lights.filter((_, n) => n % GLOW_FOR === 0),
+    ...lights.filter((_, n) => n % GLOW_FOR !== 0),
+  ];
+  const data = new Float32Array(ordered.flatMap((l) => [l.x, l.y, l.rank, l.brightness, l.warmth]));
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
   for (const [name, size, offset] of [
@@ -119,14 +143,11 @@ function webgl(canvas: HTMLCanvasElement, lights: Light[]): Painter | null {
           Array.from({ length: MOST_CUTS }, (_, n) => [dark[n]?.at ?? 0, dark[n]?.below ?? 0]).flat(),
         );
         gl.uniform1f(at.size, lampSize(box, density));
-        for (const glow of [1, 0]) {
-          gl.uniform1i(at.glow, glow);
-          gl.drawArrays(gl.POINTS, 0, lights.length);
-        }
+        gl.uniform1i(at.glow, 1);
+        gl.drawArrays(gl.POINTS, 0, glowing);
+        gl.uniform1i(at.glow, 0);
+        gl.drawArrays(gl.POINTS, 0, lights.length);
       }
-    },
-    dispose() {
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
     },
   };
 }
@@ -167,7 +188,6 @@ function plain(canvas: HTMLCanvasElement, lights: Light[]): Painter | null {
         }
       }
     },
-    dispose() {},
   };
 }
 

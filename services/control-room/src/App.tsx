@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import init from "../vendor/island/island_wasm.js";
 import { Journey } from "./Journey.tsx";
 import { ARTICLE, ARTICLE_IS_PUBLISHED, REPOSITORY } from "./links.ts";
@@ -14,6 +14,9 @@ import { Narration, Stage } from "./stage/Stage.tsx";
 import { Trace } from "./stage/Trace.tsx";
 import { Scrubber, Transport } from "./stage/Transport.tsx";
 import { verdict } from "./words.ts";
+
+/** The demo build does not contain the live part at all. */
+const Live = __LIVE__ ? lazy(() => import("./live/Live.tsx")) : null;
 
 const LIGHT_KW = (scenario.demandMw * 1000) / LIGHTS;
 
@@ -53,6 +56,7 @@ export function App() {
         <strong>Ballast</strong>
         <p>Simulation of a fictional island</p>
         <nav aria-label="Project">
+          {__LIVE__ && <a href="#live">Live system</a>}
           {ARTICLE_IS_PUBLISHED && <a href={ARTICLE}>Article</a>}
           <a href={REPOSITORY}>
             Code<span className="roomy"> on GitHub</span>
@@ -91,8 +95,15 @@ export function App() {
             {outcomes && <p className="verdict">{verdict(outcomes, settings.homesMw)}</p>}
           </div>
         </section>
-        <Boundary settings={settings} onChange={change} />
-        <Journey />
+        {/* Asks for the same module again, so it waits until the page knows that there is one. */}
+        {physics === "ready" && <Boundary settings={settings} onChange={change} />}
+        {Live ? (
+          <Suspense fallback={null}>
+            <Live />
+          </Suspense>
+        ) : (
+          <Journey />
+        )}
         <Notes />
       </main>
     </>

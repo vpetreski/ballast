@@ -11,7 +11,8 @@ export const percent = (cutMw: number): string =>
   `${((cutMw / scenario.demandMw) * 100).toLocaleString("en-US", { maximumFractionDigits: 1 })} %`;
 export const lights = (cutMw: number): number => lightsOut(cutMw, scenario.demandMw);
 
-const list = (names: string[]) => names.join(" and ").replace(" and ", names.length > 2 ? ", " : " and ");
+const list = (names: string[]) =>
+  names.length > 2 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names.join(" and ");
 
 /** What is happening at this moment, in one line. It changes only when something does, so a screen reader can follow. */
 export function narrate(time: number, cutMw: Record<CaseName, number>): string {
@@ -21,7 +22,7 @@ export function narrate(time: number, cutMw: Record<CaseName, number>): string {
     return `The largest unit is gone, and ${scenario.lostMw} MW with it. The frequency reacts at once.`;
   }
   const cuts = [...new Set(dark.map((name) => percent(cutMw[name])))];
-  const lost = cuts.length === 1 ? cuts[0] : dark.map((name) => percent(cutMw[name])).join(" and ");
+  const lost = cuts.length === 1 ? cuts[0] : list(dark.map((name) => percent(cutMw[name])));
   const kept = (["A", "B", "C"] as const).filter((name) => cutMw[name] === 0);
   const rest =
     kept.length > 0 ? ` ${list([...kept])} ${kept.length > 1 ? "keep" : "keeps"} every light on.` : "";

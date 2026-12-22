@@ -5,8 +5,8 @@ export interface Track {
   end: number;
 }
 
-/** The longest step one frame may take: a tab that slept must not jump over the event. */
-const LONGEST_FRAME_MS = 100;
+/** The longest step one frame may take. Slow frames still keep real time; a tab that slept does not jump over the event. */
+const LONGEST_FRAME_MS = 500;
 
 export function advance(time: number, elapsedMs: number, speed: number, { start, end }: Track): number {
   const step = (Math.min(Math.max(elapsedMs, 0), LONGEST_FRAME_MS) / 1000) * speed;

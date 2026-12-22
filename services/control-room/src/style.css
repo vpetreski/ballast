@@ -430,6 +430,152 @@ input.scrubber {
   border: 0;
 }
 
+/* The running system */
+.live {
+  scroll-margin-top: 3rem;
+}
+.now-grid {
+  display: grid;
+  gap: 1.5rem 4rem;
+  margin-top: 1.6rem;
+}
+.running {
+  position: relative;
+  min-height: 240px;
+}
+.running .map {
+  position: absolute;
+  inset: 1.6rem 0 0;
+}
+.link {
+  color: var(--quiet);
+}
+.link::before {
+  content: "";
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.6em;
+  border: 1px solid var(--quiet);
+  border-radius: 50%;
+}
+.link[data-link="live"]::before {
+  background: var(--lamp);
+  border-color: var(--lamp);
+}
+path.now {
+  fill: none;
+  stroke: var(--lamp);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+circle.now {
+  fill: var(--lamp);
+}
+.numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.8rem;
+}
+.numbers dt {
+  color: var(--quiet);
+  font-size: 0.86rem;
+}
+.numbers dt::first-letter {
+  text-transform: uppercase;
+}
+.numbers dd {
+  margin: 0;
+}
+.numbers [data-tone="bad"] dd {
+  color: var(--cut);
+}
+.state .numbers + .numbers,
+.state .panel,
+.facts > * + * {
+  margin-top: 0.7rem;
+}
+.calm {
+  color: var(--quiet);
+}
+.trip-form {
+  margin-top: 1.1rem;
+}
+.trip-form fieldset {
+  border: 0;
+  padding: 0;
+}
+.trip-form legend {
+  padding: 0;
+  margin-bottom: 0.3rem;
+}
+.trip-form label {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  min-height: 2rem;
+}
+.trip-form button {
+  margin-top: 0.6rem;
+}
+.trip-form p {
+  margin-top: 0.6rem;
+  min-height: 1.45em;
+}
+input[type="radio"] {
+  accent-color: var(--text);
+}
+.which {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 2rem;
+  align-items: baseline;
+  margin-top: 2.6rem;
+}
+.which h3 {
+  font-size: 1.12rem;
+}
+.facts blockquote {
+  margin: 0;
+  max-width: 62ch;
+}
+.facts cite {
+  display: block;
+  color: var(--quiet);
+  font-size: 0.86rem;
+  font-style: normal;
+  overflow-wrap: anywhere;
+}
+.statement {
+  max-width: 28rem;
+}
+.statement tbody th::first-letter {
+  text-transform: uppercase;
+}
+.decide {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+.decide p {
+  flex-basis: 100%;
+}
+input[type="text"],
+select {
+  font: inherit;
+  color: var(--text);
+  background: var(--sea);
+  border: 1px solid var(--shore);
+  border-radius: 3px;
+  min-height: 2.4rem;
+  max-width: 100%;
+  padding: 0 0.6rem;
+}
+input[type="text"] {
+  flex: 1 1 12rem;
+}
+
 /* From the order to the explanation */
 .journey {
   border-top: 1px solid var(--hair);
@@ -526,6 +672,14 @@ input.scrubber {
   }
   .bench {
     grid-template-columns: minmax(0, 1fr) clamp(300px, 25vw, 560px);
+  }
+}
+@media (min-width: 900px) and (max-width: 1279px) {
+  .island dl {
+    gap: 1rem;
+  }
+  .island dd {
+    font-size: 1.3rem;
   }
 }
 @media (max-width: 899px) {
@@ -710,6 +864,9 @@ input.scrubber {
   }
   .step {
     grid-template-columns: minmax(0, 1fr) clamp(190px, 16vw, 340px);
+  }
+  .now-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) clamp(260px, 21vw, 440px);
   }
   .live .step {
     grid-template-columns: clamp(260px, 25vw, 520px) minmax(0, 1fr) clamp(150px, 13vw, 300px);

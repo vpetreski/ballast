@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useRef } from "react";
 import { lights } from "./island.ts";
-import { boxIn, type Dark, painter } from "./lights.ts";
+import { boxIn, type Dark, painter, progress } from "./lights.ts";
 import type { Player } from "./player.ts";
 
 const LIGHTS = lights();
@@ -27,11 +27,18 @@ export function Lights({ player, dark, stage }: Props) {
     let boxes: DOMRect[] = [];
     let asked = 0;
     let density = 1;
+    let drawn = "";
 
     const paint = () => {
       asked = 0;
       const islands = boxes.map((box, n) => ({ box, dark: latest.current[n] ?? [] }));
-      brush?.paint({ time: player.time, islands }, canvas.width, canvas.height, density);
+      const scene = { time: player.time, islands };
+      // Most frames of the event change no light.
+      const wanted = progress(scene);
+      if (wanted === drawn) return;
+      brush?.paint(scene, canvas.width, canvas.height, density);
+      drawn = wanted;
+      canvas.dataset["paints"] = String(Number(canvas.dataset["paints"] ?? 0) + 1);
     };
     const ask = () => {
       if (asked === 0) asked = requestAnimationFrame(paint);
@@ -44,11 +51,13 @@ export function Lights({ player, dark, stage }: Props) {
       boxes = [...area.querySelectorAll("[data-island]")].map((e) =>
         boxIn(e.getBoundingClientRect(), origin),
       );
+      drawn = "nothing";
       ask();
     };
     const lost = (event: Event) => event.preventDefault();
     const restored = () => {
       brush = painter(canvas, LIGHTS);
+      drawn = "nothing";
       ask();
     };
 

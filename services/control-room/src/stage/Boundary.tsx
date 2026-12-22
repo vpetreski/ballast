@@ -85,7 +85,9 @@ export function Boundary({ settings, onChange }: Props) {
   const answer = useSweep(settings.homesMw);
   const canvas = useRef<HTMLCanvasElement>(null);
   const { width, height } = useSize(canvas);
-  const always = useMemo(() => answer && inertiaWhereCloudAlwaysWorks(answer.cells), [answer]);
+  // A coarse map already shows the shape, but a neighbour's result is not good enough for a sentence with a number in it.
+  const exact = answer?.exact && answer.homesMw === settings.homesMw ? answer.cells : null;
+  const always = useMemo(() => exact && inertiaWhereCloudAlwaysWorks(exact), [exact]);
 
   useEffect(() => {
     if (canvas.current && answer && width > 0) drawLamps(canvas.current, answer, width, height);
@@ -106,8 +108,7 @@ export function Boundary({ settings, onChange }: Props) {
   const across = (settings.roundTripS / ROUND_TRIP.max) * 100;
   const down = (1 - (settings.inertiaS - INERTIA.min) / (INERTIA.max - INERTIA.min)) * 100;
   const sentence =
-    answer &&
-    boundary(settings.inertiaS, longestGoodRoundTrip(answer.cells, rowOf(settings.inertiaS)), always);
+    exact && boundary(settings.inertiaS, longestGoodRoundTrip(exact, rowOf(settings.inertiaS)), always);
 
   return (
     <section className="boundary" aria-labelledby="boundary">
@@ -118,11 +119,13 @@ export function Boundary({ settings, onChange }: Props) {
           Where it is lit, island C keeps all its lights.
         </p>
         <p aria-live="polite">{sentence ?? "Computing the map."}</p>
-        <p>
-          {always !== null
-            ? `From ${always.toFixed(1)} s of inertia up, the round trip no longer matters here. A big, heavy grid gives the cloud time. The usual island, with ${scenario.inertiaS.toFixed(1)} s, does not.`
-            : "More inertia helps, but with this much power from the homes no row of the map is lit from end to end."}
-        </p>
+        {exact && (
+          <p>
+            {always !== null
+              ? `From ${always.toFixed(1)} s of inertia up, the round trip no longer matters here. A big, heavy grid gives the cloud time. The usual island, with ${scenario.inertiaS.toFixed(1)} s, does not.`
+              : "More inertia helps, but with this much power from the homes no row of the map is lit from end to end."}
+          </p>
+        )}
         <p className="aside">
           Choose a point on the map, or use the controls above. The usual round trip of {scenario.roundTripS}{" "}
           s is our assumption, not a measurement.
@@ -138,7 +141,7 @@ export function Boundary({ settings, onChange }: Props) {
           className="paper"
           role="img"
           aria-label={`Map of round trip against inertia. ${sentence ?? ""}`}
-          data-exact={answer?.exact === true && answer.homesMw === settings.homesMw}
+          data-exact={exact !== null}
           onPointerDown={(event) => {
             event.currentTarget.setPointerCapture(event.pointerId);
             pick(event);
