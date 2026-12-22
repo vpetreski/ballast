@@ -1,0 +1,11 @@
+{
+ "findings": [
+  "The frequency fell to 49.125 Hz, 2.4 s after the event began.",
+  "At 49.125 Hz the frequency stayed above 48.800 Hz, where the grid starts to cut customers off.",
+  "All 50 homes in the settlement delivered what they owed.",
+  "At its steepest the frequency fell by 0.952 Hz per second.",
+  "The event lasted 70.2 s, from the fall below 49.800 Hz to a steady return above 49.900 Hz.",
+  "5.54 MJ were accepted in the settlement of 50 homes."
+ ],
+ "change": null
+}

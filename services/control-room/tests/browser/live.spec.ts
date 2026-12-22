@@ -110,15 +110,25 @@ test("a person approves or rejects, and only a signed-in one", async ({ page, li
   live.reply = { status: 401, body: {} };
   await page.getByLabel("Reason").fill("Seen and agreed");
   await page.getByRole("button", { name: "Approve" }).click();
-  await expect(page.locator(".decide")).toContainText("Only a signed-in operator");
+  await expect(page.locator(".decide [role=status]")).toContainText("Only a signed-in operator");
+  await page.getByLabel("Operator's password").fill("wrong");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.locator(".decide [role=alert]")).toContainText("not the password");
+  expect(await seriousFindings(page)).toEqual([]);
   live.reply = { status: 200, body: {} };
+  await page.getByLabel("Operator's password").fill("right");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByLabel("Operator's password")).toHaveCount(0);
+  await expect(page.locator(".decide [role=status]")).toContainText("You are signed in");
   await page.getByRole("button", { name: "Reject" }).click();
-  await expect(page.locator(".decide")).toContainText("Rejected.");
+  await expect(page.locator(".decide [role=status]")).toContainText("Rejected.");
   expect(live.posts).toEqual([
     {
       path: "copilot/v1/proposals/proposal-1/decision",
       body: { outcome: "APPROVED", reason: "Seen and agreed" },
     },
+    { path: "copilot/v1/session", body: { password: "wrong" } },
+    { path: "copilot/v1/session", body: { password: "right" } },
     {
       path: "copilot/v1/proposals/proposal-1/decision",
       body: { outcome: "REJECTED", reason: "Seen and agreed" },

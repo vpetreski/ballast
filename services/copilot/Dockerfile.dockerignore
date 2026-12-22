@@ -1,0 +1,6 @@
+*
+!contracts/gen/python
+!services/copilot/pyproject.toml
+!services/copilot/uv.lock
+!services/copilot/src
+**/__pycache__

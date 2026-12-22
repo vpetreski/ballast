@@ -1,0 +1,67 @@
+[project]
+name = "ballast-copilot"
+version = "0.1.0"
+description = "Explains a grid event with checked citations, and may propose one bounded change. It cannot act."
+requires-python = "==3.14.*"
+dependencies = [
+  "anthropic==2.24.0",
+  "confluent-kafka==2.16.2",
+  "fastapi==0.168.4",
+  "mcp==2.4.0", # 2.4.1 is tagged, but was not on PyPI on 2026-12-22
+  "opentelemetry-exporter-otlp-proto-http==1.46.2",
+  "opentelemetry-sdk==1.46.2",
+  "protobuf==7.37.1", # the version that generated contracts/gen/python
+  "psycopg[binary]==3.3.10",
+  "pydantic==2.14.4",
+  "uvicorn==0.58.0",
+]
+
+[dependency-groups]
+dev = [
+  "httpx==0.29.0",
+  "hypothesis==6.177.3",
+  "mypy==2.5.0",
+  "pytest==9.2.0",
+  "ruff==0.17.8",
+  "types-protobuf==7.37.0.20261218",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest]
+testpaths = ["tests"]
+pythonpath = ["src", ".", "../../contracts/gen/python"]
+addopts = ["-ra", "--strict-markers"]
+markers = ["stack: needs the Kafka and PostgreSQL of ./check integration"]
+
+[tool.mypy]
+strict = true
+mypy_path = "src:.:../../contracts/gen/python"
+packages = ["copilot", "evaluation", "tests"]
+namespace_packages = true
+explicit_package_bases = true
+warn_unreachable = true
+
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+src = ["src", "."]
+
+[tool.ruff.lint]
+select = ["A", "ARG", "B", "BLE", "C4", "DTZ", "E", "F", "I", "N", "PERF", "PL", "PT", "RET", "RUF", "S", "SIM", "TID", "UP", "W"]
+ignore = [
+  "N818", # `Refused` and `Unusable` are answers, not errors
+  "PLR2004", # the numbers are explained where they stand
+  "PLR0913", # so many things are needed there, and they have names
+]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"time.time".msg = "clocks are read in copilot.clock only"
+"time.time_ns".msg = "clocks are read in copilot.clock only"
+"time.monotonic".msg = "clocks are read in copilot.clock only"
+"datetime.datetime.now".msg = "clocks are read in copilot.clock only"
+
+[tool.ruff.lint.per-file-ignores]
+"src/copilot/clock.py" = ["TID251"]
+"tests/*" = ["S101", "S603", "S607"]

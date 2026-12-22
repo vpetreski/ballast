@@ -54,9 +54,8 @@ test("an open event has no end yet, and a short proposal is still a proposal", (
     phase: "OPENED",
   };
   expect(gridEvents.parse([event])[0]?.closed_at_us).toBeNull();
-  expect(proposals.parse([{ proposal_id: "p", event_id: "e", finding: "It fell." }])[0]?.findings).toEqual([
-    { text: "It fell.", citations: [] },
-  ]);
+  const short = { proposal_id: "p", event_id: "e", findings: [{ text: "It fell." }] };
+  expect(proposals.parse([short])[0]?.findings).toEqual([{ text: "It fell.", citations: [] }]);
 });
 
 test("units", () => {

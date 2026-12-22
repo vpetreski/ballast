@@ -570,6 +570,7 @@ input[type="radio"] {
   flex-basis: 100%;
 }
 input[type="text"],
+input[type="password"],
 select {
   font: inherit;
   color: var(--text);
@@ -580,7 +581,8 @@ select {
   max-width: 100%;
   padding: 0 0.6rem;
 }
-input[type="text"] {
+input[type="text"],
+input[type="password"] {
   flex: 1 1 12rem;
 }
 
@@ -668,7 +670,7 @@ input[type="text"] {
   }
   .map {
     position: absolute;
-    inset: 4.2rem var(--edge) 1.6rem 1rem;
+    inset: 5.2rem var(--edge) 2.6rem 1rem;
   }
   .island header,
   .island dl {

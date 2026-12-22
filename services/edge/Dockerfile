@@ -2,6 +2,7 @@
 # Built from the repository root, because the contracts and the scenario live there:
 #   docker build -f services/edge/Dockerfile .                                                   the service
 #   docker build -f services/edge/Dockerfile --target wasm --output services/edge/pkg .          the browser module
+#   docker build -f services/edge/Dockerfile --target native --output DIRECTORY .                the module's answers, without a browser
 FROM rust:1.100.1-slim-trixie AS source
 RUN apt-get update \
     && apt-get install -y --no-install-recommends cmake g++ libprotobuf-dev make protobuf-compiler \
@@ -26,6 +27,13 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry ./wasm.sh /pkg
 
 FROM scratch AS wasm
 COPY --from=wasm-build /pkg /
+
+FROM source AS native-run
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    cargo run --locked --release -p island-wasm --example native > /native.json
+
+FROM scratch AS native
+COPY --from=native-run /native.json /
 
 FROM debian:trixie-slim
 COPY --from=build /edge /usr/local/bin/edge
