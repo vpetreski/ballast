@@ -1,0 +1,44 @@
+spring:
+  application.name: ledger
+  threads.virtual.enabled: true
+  main.banner-mode: "off"
+  jackson.property-naming-strategy: SNAKE_CASE
+  lifecycle.timeout-per-shutdown-phase: 8s
+  datasource:
+    url: ${LEDGER_DB_URL:jdbc:postgresql://postgres:5432/ledger}
+    username: ledger
+    password: ${LEDGER_DB_PASSWORD}
+    hikari.maximum-pool-size: 4
+  kafka:
+    bootstrap-servers: ${KAFKA_BROKERS:kafka:9092}
+    consumer:
+      group-id: ledger
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      max-poll-records: 2000
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+      properties:
+        session.timeout.ms: 10000 # a killed ledger is replaced after ten seconds, not forty-five
+        heartbeat.interval.ms: 3000
+    listener:
+      type: batch
+      ack-mode: batch # offsets are committed after the database transaction
+    producer:
+      acks: all
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+      properties: # give up early enough to stop within ten seconds; the outbox tries again
+        max.block.ms: 5000
+        request.timeout.ms: 4000
+        delivery.timeout.ms: 6000
+        linger.ms: 5
+
+server.port: 7480
+server.shutdown: graceful
+
+# Boot reads OTEL_EXPORTER_OTLP_ENDPOINT by itself for traces and logs.
+management:
+  tracing.sampling.probability: 1.0
+
+logging:
+  structured.format.console: io.vanja.ballast.ledger.adapter.JsonLines
+  level.org.apache.kafka: warn
