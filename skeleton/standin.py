@@ -341,16 +341,21 @@ def ledger() -> None:
                 continue
             if island.manifest_sha256({d: v.accepted_j for d, v in got.items()}) != m.deliveries_sha256:
                 raise RuntimeError(f"manifest of {event} does not match what arrived")
-            price = awards[m.award_id].utilisation_price_micros_per_mwh
+            a = awards[m.award_id]
+            hours = (a.period_end_us - a.period_start_us) // 3_600_000_000
+            ready = a.awarded_w * hours * a.availability_price_micros_per_mw_h // 1_000_000 // len(got)
             for d, v in sorted(got.items()):
-                amount = v.accepted_j * price // 3_600_000_000  # joules in a megawatt hour
-                entry = f"{event}-{d}-utilisation"
-                for account, value in ((f"member:{d}", amount), ("operator", -amount)):
-                    posting = f"{entry}-{account}"
-                    db.execute("insert into postings values (%s, %s, %s, 'UTILISATION', %s) on conflict do nothing", (posting, entry, account, value))
-                    bus.send("ledger.postings.v1", f"{account}/{posting}", ledger_v1.Posting(
-                        meta=meta(posting, v.to_us), posting_id=posting, entry_id=entry, account_id=account, kind=ledger_v1.POSTING_KIND_UTILISATION,
-                        amount_micros=value, currency=CURRENCY, award_id=m.award_id, event_id=event))
+                energy = v.accepted_j * a.utilisation_price_micros_per_mwh // 3_600_000_000  # joules in a megawatt hour
+                for what, owner, amount in (("AVAILABILITY", "", ready), ("UTILISATION", event, energy)):
+                    for kind, other, value in ((what, "operator", amount), ("FEE", "platform", -(amount // 10))):
+                        entry = f"{owner or a.award_id}-{d}-{what}-{kind}".lower()
+                        for account, part in ((f"member:{d}", value), (other, -value)):
+                            posting = f"{entry}-{account}"
+                            db.execute("insert into postings values (%s, %s, %s, %s, %s) on conflict do nothing", (posting, entry, account, kind, part))
+                            bus.send("ledger.postings.v1", f"{account}/{posting}", ledger_v1.Posting(
+                                meta=meta(posting, v.to_us), posting_id=posting, entry_id=entry, account_id=account,
+                                kind=ledger_v1.PostingKind.Value(f"POSTING_KIND_{kind}"), amount_micros=part, currency=CURRENCY,
+                                award_id=m.award_id, event_id=owner))
             bus.flush()
             del manifests[event]
 
