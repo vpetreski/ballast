@@ -1,0 +1,5 @@
+*
+!services/control-room
+services/control-room/node_modules
+services/control-room/dist
+services/control-room/test-results
