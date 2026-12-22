@@ -1,0 +1,20 @@
+# Paths start at the repository root: ./ballast passes it as the project directory.
+services:
+  dispatch:
+    build: {context: ., dockerfile: services/dispatch/Dockerfile}
+    restart: unless-stopped
+    environment:
+      KAFKA_BROKERS: kafka:9092
+      DISPATCH_DB_PASSWORD: ${DISPATCH_DB_PASSWORD:?}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    depends_on:
+      topics: {condition: service_completed_successfully}
+      identity: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+    volumes: ["keys-public:/keys/public:ro", "keys-dispatch:/keys/dispatch:ro"]
+    ports: ["127.0.0.1:${BALLAST_PORTS:-74}30:7430"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m

@@ -1,0 +1,9 @@
+*
+!contracts/gen/java
+!contracts/gen/kotlin
+!scenario/island.toml
+!services/dispatch
+services/dispatch/**/build
+services/dispatch/**/.gradle
+services/dispatch/**/.kotlin
+services/dispatch/src/test
