@@ -32,7 +32,7 @@ def main() -> int:
     wrong = []
 
     protos = "\n".join(f"{p.parent.relative_to(ROOT / 'contracts/proto').as_posix().replace('/', '.')}.{m}"
-                       for p in (ROOT / "contracts/proto").rglob("*.proto") for m in re.findall(r"^message (\w+)", p.read_text(), re.M)).split()
+                       for p in (ROOT / "contracts/proto").rglob("*.proto") for m in re.findall(r"^message (\w+)", p.read_text(), re.MULTILINE)).split()
     wrong += [f"{name}: no message {t[k]}" for name, t in topics.items() for k in ("message", "payload") if k in t and t[k] not in protos]
 
     services = sorted(p.name for p in (ROOT / "services").iterdir() if p.is_dir())

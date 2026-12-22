@@ -10,13 +10,13 @@ from urllib.parse import unquote
 ROOT = Path(__file__).resolve().parent.parent
 HERE = "https://github.com/vpetreski/ballast"
 LINK = re.compile(r"\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)|(?:href|src|srcset)=\"([^\"]+)\"")
-FENCE = re.compile(r"^(```|~~~).*?^\1", re.M | re.S)
+FENCE = re.compile(r"^(```|~~~).*?^\1", re.MULTILINE | re.DOTALL)
 
 
 def anchors(text: str) -> set[str]:
     """The ids GitHub gives to headings, and the ones written by hand."""
     found, counts = set(re.findall(r"(?:id|name)=\"([^\"]+)\"", text)), {}
-    for heading in re.findall(r"^#{1,6}\s+(.+?)\s*#*$", FENCE.sub("", text), re.M):
+    for heading in re.findall(r"^#{1,6}\s+(.+?)\s*#*$", FENCE.sub("", text), re.MULTILINE):
         plain = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", re.sub(r"<[^>]+>", "", heading))
         slug = re.sub(r"[^\w\- ]", "", plain.lower()).replace(" ", "-")
         n = counts.get(slug, 0)
