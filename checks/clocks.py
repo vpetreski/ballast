@@ -27,6 +27,7 @@ ALLOWED = {
     "services/control-room/src/stage/player.ts": "the clock of the picture itself",
     "services/edge/crates/edge/src/concentrator.rs": "Tokio's timer clock, for retries only; tests can stop it",
     "services/ledger/src/main/java/io/vanja/ballast/ledger/LedgerApplication.java": "creates the one Clock that is passed around",
+    "services/market/src/Program.cs": "creates the one TimeProvider that is passed around",
 }
 
 

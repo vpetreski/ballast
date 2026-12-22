@@ -1,0 +1,4 @@
+P:System.DateTime.Now;Ask the TimeProvider; business rules ask the ScenarioClock
+P:System.DateTime.UtcNow;Ask the TimeProvider; business rules ask the ScenarioClock
+P:System.DateTimeOffset.Now;Ask the TimeProvider; business rules ask the ScenarioClock
+P:System.DateTimeOffset.UtcNow;Ask the TimeProvider; business rules ask the ScenarioClock

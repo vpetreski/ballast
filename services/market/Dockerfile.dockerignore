@@ -1,0 +1,10 @@
+*
+!contracts/gen/csharp
+!scenario/island.toml
+!services/market/src
+!services/market/*.props
+!services/market/*.txt
+!services/market/.editorconfig
+!services/market/global.json
+**/bin
+**/obj

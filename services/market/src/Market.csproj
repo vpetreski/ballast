@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <AssemblyName>market</AssemblyName>
+    <RootNamespace>Ballast.Market</RootNamespace>
+    <RuntimeIdentifiers>linux-arm64;linux-x64</RuntimeIdentifiers>
+    <SelfContained>false</SelfContained>
+    <!-- A small service in a small container: one heap, no background collector. -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Confluent.Kafka" Version="2.16.0" />
+    <PackageReference Include="Dapper" Version="2.1.100" />
+    <PackageReference Include="Google.Protobuf" Version="3.37.1" />
+    <PackageReference Include="Npgsql" Version="11.0.0" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
+    <PackageReference Include="Tomlyn" Version="2.11.6" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../contracts/gen/csharp/Common/**/*.cs;../../../contracts/gen/csharp/Market/**/*.cs;../../../contracts/gen/csharp/Sim/**/*.cs"
+             LinkBase="Contracts" />
+    <EmbeddedResource Include="Migrations/*.sql" LogicalName="%(Filename)" />
+    <InternalsVisibleTo Include="Market.Tests" />
+  </ItemGroup>
+</Project>
