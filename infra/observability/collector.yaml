@@ -34,7 +34,8 @@ processors:
       - set(log.severity_text, log.cache["line"]["level"]) where log.cache["line"]["level"] != nil
       - delete_matching_keys(log.cache["line"], "^(ts|level|service|msg)$") where log.cache["line"] != nil
       - merge_maps(log.attributes, log.cache["line"], "insert") where log.cache["line"] != nil
-      - set(log.time, log.observed_time) where log.time_unix_nano == 0 # Elixir's lines say only when they were seen
+      # Nothing is seen before it is written. Elixir's exporter stamps the lines when it sends them, seconds later.
+      - set(log.time, log.observed_time) where log.observed_time_unix_nano > 0 and log.time_unix_nano > log.observed_time_unix_nano
       - delete_matching_keys(log.attributes, "^(application|domain|file|line|mfa|pid|otel_.+)$") # what Elixir adds about itself
       # Every library spells the level in its own way.
       - set(log.severity_text, "info") where IsMatch(log.severity_text, "(?i)info")
