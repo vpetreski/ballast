@@ -77,7 +77,8 @@
     "writer": "market",
     "readers": [
       "dispatch",
-      "ledger"
+      "ledger",
+      "members"
     ]
   },
   "grid.events.v1": {
@@ -107,7 +108,8 @@
     "writer": "dispatch",
     "readers": [
       "copilot",
-      "ledger"
+      "ledger",
+      "members"
     ]
   },
   "ledger.postings.v1": {

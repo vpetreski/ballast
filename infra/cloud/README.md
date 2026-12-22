@@ -64,7 +64,8 @@ The clouds refuse what the services do today. That is the most useful thing this
 |---|---|---|
 | all but `control-room` | plain Kafka without a login | TLS and OAUTHBEARER (Azure, Google Cloud) or MSK's IAM login (AWS) with the pod's identity |
 | `pulse` | plain PostgreSQL connection | TLS: all three slices refuse anything else |
-| `dispatch`, `ledger`, `market`, `copilot` | can use TLS, do not check who answers | `verify-full` with the cloud's certificate authority |
+| `members` | looks for PostgreSQL under the fixed name `postgres` | the host from the environment, like the others |
+| `dispatch`, `ledger`, `market`, `copilot`, `members` | can use TLS, do not check who answers | `verify-full` with the cloud's certificate authority |
 | all | read a password from a Kubernetes Secret | something that copies it there: External Secrets or the Secrets Store driver. AKS and GKE have theirs switched on here, EKS needs one installed |
 | `gateway` | one client certificate for all concentrators | one for each, compared with the homes it names |
 | `gateway`, `dispatch` | read all public keys from one file | with 10,000 homes the file passes the 1 MiB that a ConfigMap may hold |

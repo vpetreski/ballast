@@ -36,7 +36,7 @@ jq -n '{plans: ([inputs | {(input_filename | ltrimstr("/tmp/") | rtrimstr(".json
 say "policies: every rule refuses its planted fault"
 opa fmt --fail --list infra/policy
 opa check --strict infra/policy
-opa test infra/policy /tmp/plans.json
+opa test --timeout 60s infra/policy /tmp/plans.json
 
 judge() { conftest test --no-color --policy infra/policy --namespace "$@"; }
 

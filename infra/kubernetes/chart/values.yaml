@@ -130,3 +130,4 @@ services:
     memory: 256Mi
     uses: [kafka, postgres]
     secrets: {MEMBERS_DB_PASSWORD: members-db}
+    env: {PGSSLMODE: "{{ if .Values.postgres.tls }}require{{ else }}prefer{{ end }}"}
