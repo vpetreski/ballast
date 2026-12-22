@@ -1,0 +1,7 @@
+apiVersion: v2
+name: ballast
+description: All services of Ballast from one list. Expects Kafka and PostgreSQL to exist, or brings small ones for a test on kind.
+type: application
+version: 0.1.0
+appVersion: "0"
+kubeVersion: ">=1.34.0-0" # stopping with "preStop: sleep"
