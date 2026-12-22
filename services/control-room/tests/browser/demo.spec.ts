@@ -172,6 +172,61 @@ test("without WebGL the lights are drawn on a plain canvas", async ({ page, demo
   await expect(island(page, "A").locator(".out dd")).toHaveText(/^2,000 /);
 });
 
+test("every drawn pixel is a colour that any screen can show", async ({ page, demo }) => {
+  // A test machine without a graphics card would draw on the plain canvas, and a drawn frame is gone before it can be read.
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      kind: string,
+      wishes?: object,
+    ) {
+      const asked = { ...wishes, failIfMajorPerformanceCaveat: false, preserveDrawingBuffer: true };
+      return Reflect.apply(original, this, [kind, kind === "webgl2" ? asked : wishes]);
+    } as typeof original;
+  });
+  await page.goto(demo.url);
+  await expect(page.locator("canvas.lights")).toHaveAttribute("data-painter", "webgl");
+  await moveTo(page, MOMENT, 3);
+  const { lit, impossible } = await page.locator("canvas.lights").evaluate(async (canvas) => {
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const gl = (canvas as HTMLCanvasElement).getContext("webgl2");
+    if (!gl) throw new Error("no WebGL");
+    const pixels = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4);
+    gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    const found = { lit: 0, impossible: 0 };
+    for (let n = 0; n < pixels.length; n += 4) {
+      const [red = 0, green = 0, blue = 0, alpha = 0] = pixels.subarray(n, n + 4);
+      const brightest = Math.max(red, green, blue);
+      if (brightest > 60) found.lit++;
+      if (brightest > alpha) found.impossible++;
+    }
+    return found;
+  });
+  expect(lit).toBeGreaterThan(10_000);
+  expect(impossible).toBe(0);
+});
+
+test("the name of the power station stands clear of the text above it", async ({ page, demo, isMobile }) => {
+  test.skip(isMobile, "the name is not shown on a small screen");
+  await page.goto(demo.url);
+  for (const [width, height] of [
+    [1024, 768],
+    [1440, 810],
+    [1572, 810],
+    [2560, 1300],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const name of ["A", "B", "C"] as const) {
+      const text = await island(page, name).locator("header").boundingBox();
+      const label = await island(page, name).locator(".station text").boundingBox();
+      expect(label?.y, `${name} at ${width} by ${height}`).toBeGreaterThanOrEqual(
+        (text?.y ?? 0) + (text?.height ?? 0),
+      );
+    }
+  }
+});
+
 test("without the physics it says so, and stays a page", async ({ page, demo }) => {
   await page.route("**/*.wasm", (route) => route.abort());
   await page.goto(demo.url);

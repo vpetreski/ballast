@@ -57,6 +57,8 @@ export function useService<S extends z.ZodType>(
   });
 }
 
+export const SIGN_IN_FIRST = "Only a signed-in operator can do this.";
+
 /** Sends an order of the visitor. Returns null when it was accepted, else a sentence that says what happened. */
 export async function send(service: Module, path: string, body: object): Promise<string | null> {
   try {
@@ -67,8 +69,7 @@ export async function send(service: Module, path: string, body: object): Promise
       signal: AbortSignal.timeout(PATIENCE_MS),
     });
     if (response.ok) return null;
-    if (response.status === 401 || response.status === 403)
-      return `Only a signed-in operator can do this. The ${service} service refused.`;
+    if (response.status === 401) return SIGN_IN_FIRST;
     if (response.status >= 500) return `The ${service} service is not available right now.`;
     const answer: unknown = await response.json().catch(() => null);
     const reason =

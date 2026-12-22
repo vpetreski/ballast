@@ -1,9 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useId, useState } from "react";
-import { send } from "./api.ts";
+import { type FormEvent, useId, useState } from "react";
+import { SIGN_IN_FIRST, send } from "./api.ts";
 import type { Proposal } from "./shapes.ts";
 
 const hz = (uhz: number) => `${(uhz / 1e6).toLocaleString("en-US", { maximumFractionDigits: 3 })} Hz`;
+
+/** A citation is a question that anybody can ask again: pulse knows the telemetry, the copilot the rest. */
+const whereToAsk = (query: string) =>
+  `/api/${query.startsWith("/v1/telemetry/") ? "pulse" : "copilot"}${query}`;
 
 /** What the copilot says about an event, and the place where a person decides. */
 export function Explanation({ proposal }: { proposal: Proposal }) {
@@ -15,7 +19,7 @@ export function Explanation({ proposal }: { proposal: Proposal }) {
           {finding.text}
           {finding.citations.map(({ query_id, result_sha256 }) => (
             <cite key={query_id} title={result_sha256}>
-              Source: {query_id}, result {result_sha256.slice(0, 12)}
+              Source: <a href={whereToAsk(query_id)}>{query_id}</a>, result {result_sha256.slice(0, 12)}
             </cite>
           ))}
         </blockquote>
@@ -44,10 +48,12 @@ function Decide({ proposalId }: { proposalId: string }) {
   const [reason, setReason] = useState("");
   const [said, setSaid] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [stranger, setStranger] = useState(false);
   const decide = async (outcome: "APPROVED" | "REJECTED") => {
     setSending(true);
     const path = `proposals/${encodeURIComponent(proposalId)}/decision`;
     const problem = await send("copilot", path, { outcome, reason });
+    setStranger(problem === SIGN_IN_FIRST);
     setSaid(problem ?? (outcome === "APPROVED" ? "Approved." : "Rejected."));
     setSending(false);
     await client.invalidateQueries({ queryKey: ["copilot"] });
@@ -69,6 +75,45 @@ function Decide({ proposalId }: { proposalId: string }) {
         Reject
       </button>
       <p role="status">{said}</p>
+      {stranger && (
+        <SignIn
+          onSignedIn={() => {
+            setStranger(false);
+            setSaid("You are signed in. Now decide.");
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+/** The copilot answers with a cookie that this page cannot read, so nothing is kept here. */
+function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
+  const id = useId();
+  const [password, setPassword] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const enter = async (event: FormEvent) => {
+    event.preventDefault();
+    const refused = await send("copilot", "session", { password });
+    if (refused === null) onSignedIn();
+    else setProblem(refused === SIGN_IN_FIRST ? "That is not the password." : refused);
+  };
+  return (
+    <form className="decide" onSubmit={(event) => void enter(event)}>
+      <label htmlFor={id}>
+        Operator's password (<code>COPILOT_OPERATOR_PASSWORD</code> in <code>.env</code>)
+      </label>
+      <input
+        id={id}
+        type="password"
+        autoComplete="current-password"
+        required
+        maxLength={200}
+        value={password}
+        onChange={(event) => setPassword(event.currentTarget.value)}
+      />
+      <button type="submit">Sign in</button>
+      <p role="alert">{problem}</p>
+    </form>
   );
 }
