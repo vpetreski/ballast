@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import {
   expect,
   island,
@@ -172,9 +173,9 @@ test("without WebGL the lights are drawn on a plain canvas", async ({ page, demo
   await expect(island(page, "A").locator(".out dd")).toHaveText(/^2,000 /);
 });
 
-test("every drawn pixel is a colour that any screen can show", async ({ page, demo }) => {
-  // A test machine without a graphics card would draw on the plain canvas, and a drawn frame is gone before it can be read.
-  await page.addInitScript(() => {
+/** A test machine without a graphics card would draw on the plain canvas, and a drawn frame is gone before it can be read. */
+const keepWebglReadable = (page: Page) =>
+  page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (
       this: HTMLCanvasElement,
@@ -185,6 +186,9 @@ test("every drawn pixel is a colour that any screen can show", async ({ page, de
       return Reflect.apply(original, this, [kind, kind === "webgl2" ? asked : wishes]);
     } as typeof original;
   });
+
+test("every drawn pixel is a colour that any screen can show", async ({ page, demo }) => {
+  await keepWebglReadable(page);
   await page.goto(demo.url);
   await expect(page.locator("canvas.lights")).toHaveAttribute("data-painter", "webgl");
   await moveTo(page, MOMENT, 3);
@@ -205,6 +209,32 @@ test("every drawn pixel is a colour that any screen can show", async ({ page, de
   });
   expect(lit).toBeGreaterThan(10_000);
   expect(impossible).toBe(0);
+});
+
+test("the lights do not blink when the window changes its size", async ({ page, demo }) => {
+  await keepWebglReadable(page);
+  await page.goto(demo.url);
+  await expect(page.locator("canvas.lights")).toHaveAttribute("data-painter", "webgl");
+  // This observer is newer than the page's own, so it sees what the browser is about to show.
+  await page.evaluate(() => {
+    const seen: number[] = [];
+    Object.assign(window, { seen });
+    new ResizeObserver(() => {
+      const gl = document.querySelector<HTMLCanvasElement>("canvas.lights")?.getContext("webgl2");
+      if (!gl) return;
+      const pixels = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4);
+      gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      seen.push(pixels.filter((value) => value > 60).length);
+    }).observe(document.querySelector(".islands") as Element);
+  });
+  const { width, height } = page.viewportSize() ?? { width: 800, height: 600 };
+  const seen = () => page.evaluate(() => (window as unknown as { seen: number[] }).seen);
+  for (const less of [20, 40, 60]) {
+    const before = (await seen()).length;
+    await page.setViewportSize({ width: width - less, height: height - less });
+    await expect.poll(async () => (await seen()).length).toBeGreaterThan(before);
+  }
+  expect(Math.min(...(await seen()))).toBeGreaterThan(10_000);
 });
 
 test("the name of the power station stands clear of the text above it", async ({ page, demo, isMobile }) => {
