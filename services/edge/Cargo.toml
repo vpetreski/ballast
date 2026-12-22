@@ -1,0 +1,44 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+island-core = { path = "crates/island-core" }
+serde = { version = "1", features = ["derive"] }
+toml = "1"
+serde_json = "1"
+proptest = { version = "=1.12.0", default-features = false, features = ["std"] }
+criterion = { version = "=0.8.2", default-features = false }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+dbg_macro = "deny"
+todo = "deny"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+# A bug in any thread stops the process: everything that matters is on disk, and a restart resumes from there.
+panic = "abort"
+
+[profile.dev]
+panic = "abort"
+
+# The browser downloads this one: size before speed.
+[profile.wasm]
+inherits = "release"
+opt-level = "s"
+lto = "fat"
