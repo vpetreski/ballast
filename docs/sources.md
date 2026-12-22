@@ -56,7 +56,8 @@ What Ballast adds is a system around the idea that anyone can run, break and che
 On 9 August 2019 lightning struck a line in Great Britain. There was "a cumulative power loss of more than 1,130MW of generation
 within around 1 second of the fault" ([Ofgem], p. 17), more than the reserve held for the loss of 1,000 MW. The fall was stopped at
 49.1 Hz, then another turbine tripped, frequency crossed 48.8 Hz, and about 1.15 million customers were cut off
-([Ofgem], p. 18 and 19). Batteries were part of the reserve that evening: "this included 472MW of battery storage" ([ESO], p. 3). None of the reports scores them
+([Ofgem], p. 18 and 19; [ESO], p. 13). Batteries were part of the reserve that evening: "this included 472MW of battery
+storage" ([ESO], p. 3). None of the reports scores them
 separately, so nobody should say that batteries saved the grid that day, or that they failed.
 
 ## What not to conclude
