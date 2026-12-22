@@ -5,7 +5,7 @@ services:
     environment:
       BALLAST_HOMES: ${BALLAST_HOMES:-50}
       KAFKA_BROKERS: kafka:9092
-      GATEWAY_ADDR: ${GATEWAY_ADDR:-gateway:7421}
+      GATEWAY_ADDR: gateway:7421
       OTEL_EXPORTER_OTLP_ENDPOINT:
     depends_on:
       topics: {condition: service_completed_successfully}

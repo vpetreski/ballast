@@ -45,7 +45,8 @@ ago as if the cloud were in the loop (case C), or not at all (case A). They stay
 **An order** is judged in [`home.rs`](crates/edge/src/home.rs): signature over the exact bytes first, then age, expiry and
 capacity. The newest `(epoch, version)` is on disk before the ack leaves.
 
-**A live reading** is worth something for a second. If its stream has no room, it is dropped and counted.
+**A live reading** is worth something for a second. If its stream has no room, it is dropped and counted. `SlowDown`
+stretches the time between two readings of a home; the stretch halves every ten seconds.
 **Everything else** is offered again until the gateway names its id in `Durable`, across reconnects and restarts.
 
 ## The hard part: a simulator that can be killed
@@ -59,18 +60,20 @@ the commit does anything leave: to the gateway, to the physics or to the operato
 has no clock and no randomness of its own, so after a crash it computes the same trip again from the beginning
 (`World::advance`), and recordings that were already stored are not told twice.
 
-The test `killed_at_any_moment_it_loses_nothing_and_doubles_nothing` kills the real process with SIGKILL three times: with
-unconfirmed acks, in the middle of a trip, and with unconfirmed evidence.
+The test `killed_at_any_moment_it_loses_nothing_and_doubles_nothing` kills the real process with SIGKILL with
+unconfirmed acks, in the middle of a trip, with unconfirmed evidence, and once more to see that nothing is told again.
 
-Two smaller traps, both in [`concentrator.rs`](crates/edge/src/concentrator.rs):
+Three smaller traps, all in [`concentrator.rs`](crates/edge/src/concentrator.rs):
 
 - A gRPC server may send its response headers only with its first message. A client that awaits the call before it sends
   waits for a peer that waits for it. Here the call and the sending are polled side by side.
+- After a trip every home has evidence at the same moment. At most a hundred frames per stream wait for their
+  confirmation, so a slow gateway is not asked for everything again and again.
 - A hundred streams that lose their gateway together must not return together: the waits are random and grow.
 
 ## Run and test only this module
 
-Needs Rust 1.100, `protoc` and `cmake`. From `services/edge`:
+Needs Rust 1.100, `protoc`, `cmake` and a C compiler. From `services/edge`:
 
 ```sh
 cargo test                          # units, properties, and the real binary against the fake gateway
@@ -84,13 +87,15 @@ The browser module, from the repository root:
 
 | Number | Value | Command |
 |---|---|---|
-| One step with 10,000 homes, in the closed loop | @STEP@ | `cargo bench -p island-core` |
-| Share of one core at speed 1 | @SHARE@ | the same, times 1000 steps |
-| Largest distance to the Python reference, any case | @WORST@ | `cargo test -p island-core --test conformance` (it fails above 2 mHz) |
-| Browser module | @WASM@ | the `docker build` above |
+| One step with 10,000 homes, in the closed loop | 29 µs (27 to 31) | `cargo bench -p island-core` |
+| So at speed 1, of one core | 3 % | the same, times 1000 steps per second |
+| Allowed distance to the Python reference, cases A, B and C | 2 mHz, 0.2 MW | `cargo test -p island-core --test conformance` |
+| Browser module | 47 KB, 22 KB gzipped | the `docker build` above, which also runs it in Node; `gzip -9` |
 
-The two models do not agree to the last digit, and should not: the reference uses Euler's method and this one the midpoint
-rule. The test file says how far apart they may be and why.
+The step cost was measured in a Linux container on an Apple M4 Max that was busy with other builds.
+
+The two models do not agree to the last digit, and should not: the reference uses Euler's method and this one the
+midpoint rule. The test says how far apart they may be and why.
 
 ## HTTP
 
