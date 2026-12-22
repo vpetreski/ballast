@@ -1,0 +1,38 @@
+[package]
+name = "edge"
+description = "Simulates the island and its homes, and speaks for them to the gateway."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+axum = { version = "=0.8.9", default-features = false, features = ["http1", "json", "tokio"] }
+contracts = { path = "../contracts" }
+ed25519-dalek = "=3.0.0"
+fastrand = "=2.5.0"
+futures-util = { version = "=0.3.34", default-features = false }
+hex = "=0.4.3"
+island-core = { workspace = true, features = ["serde"] }
+opentelemetry = "=0.33.1"
+opentelemetry-otlp = { version = "=0.33.1", default-features = false, features = ["grpc-tonic", "metrics", "trace"] }
+opentelemetry_sdk = "=0.33.1"
+prost = "=0.14.6"
+prost-types = "=0.14.6"
+rdkafka = { version = "=0.40.0", default-features = false, features = ["cmake-build", "tokio"] }
+rusqlite = { version = "=0.44.0", features = ["bundled"] }
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "=0.11.3"
+tokio = { version = "=1.55.0", features = ["macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-stream = "=0.1.19"
+toml.workspace = true
+tonic = { version = "=0.14.11", default-features = false, features = ["channel", "tls-ring"] }
+
+[dev-dependencies]
+fake-gateway = { path = "../fake-gateway" }
+proptest.workspace = true
+
+[lints]
+workspace = true

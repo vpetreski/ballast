@@ -1,0 +1,22 @@
+[package]
+name = "fake-gateway"
+description = "The least a gateway can be, for testing the edge: speaks gateway.v1 over mutual TLS and remembers what it heard."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+contracts = { path = "../contracts" }
+ed25519-dalek = "=3.0.0"
+hex = "=0.4.3"
+prost = "=0.14.6"
+rcgen = { version = "=0.14.12", default-features = false, features = ["crypto", "pem", "ring"] }
+sha2 = "=0.11.3"
+tokio = { version = "=1.55.0", features = ["macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-stream = "=0.1.19"
+tonic = { version = "=0.14.11", default-features = false, features = ["router", "server", "tls-ring"] }
+
+[lints]
+workspace = true

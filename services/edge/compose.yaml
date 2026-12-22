@@ -1,0 +1,24 @@
+services:
+  edge:
+    build: {context: ., dockerfile: services/edge/Dockerfile}
+    restart: on-failure:5
+    environment:
+      BALLAST_HOMES: ${BALLAST_HOMES:-50}
+      KAFKA_BROKERS: kafka:9092
+      GATEWAY_ADDR: ${GATEWAY_ADDR:-gateway:7421}
+      OTEL_EXPORTER_OTLP_ENDPOINT:
+    depends_on:
+      topics: {condition: service_completed_successfully}
+      identity: {condition: service_completed_successfully}
+    volumes:
+      - keys-public:/keys/public:ro
+      - keys-edge:/keys/edge:ro
+      - ./scenario:/scenario:ro
+      - edge-data:/data
+    ports: ["127.0.0.1:${BALLAST_PORTS:-74}10:7410"]
+    read_only: true
+    cap_drop: [ALL]
+    mem_limit: 256m
+
+volumes:
+  edge-data:

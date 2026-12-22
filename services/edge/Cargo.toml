@@ -34,7 +34,9 @@ codegen-units = 1
 # A bug in any thread stops the process: everything that matters is on disk, and a restart resumes from there.
 panic = "abort"
 
+# Unoptimised, the physics and the signatures are too slow to test in real time.
 [profile.dev]
+opt-level = 1
 panic = "abort"
 
 # The browser downloads this one: size before speed.

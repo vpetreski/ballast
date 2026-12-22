@@ -1,0 +1,552 @@
+//! The island in motion: one thread, one thousand steps per scenario second, no network and no disk.
+//!
+//! Everything that happened to the island follows from the trip, the orders and the faults, all of which are on disk
+//! before they get here. After a crash the same trip is recomputed from its beginning, which takes seconds.
+
+use std::{
+    collections::VecDeque,
+    sync::{Arc, Mutex, mpsc},
+    time::Duration,
+};
+
+use contracts::dispatch::{Command, CommandKind};
+use island_core::{Case, Fleet, Run, STEP_US, Scenario};
+use serde::{Deserialize, Serialize};
+use tokio::sync::watch;
+
+use crate::{
+    clock, home,
+    keeper::Island,
+    recorder::{Acting, Recorder, Recording},
+};
+
+/// A run lasts as long as the reference model's: recovery is over by then.
+pub const RUN_US: i64 = 150_000_000;
+/// How far a device with a wrong clock runs ahead.
+const SKEW_US: i64 = 30_000_000;
+/// Readings older than this are of no use to anybody.
+const STALE_US: i64 = 1_000_000;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Trip {
+    #[serde(with = "CaseName")]
+    pub case: Case,
+    /// When the run starts from rest; the unit is lost `trip.at_s` later.
+    pub began_us: i64,
+    /// Recordings that ended up to here are on disk already.
+    pub recorded_until_us: i64,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(remote = "Case")]
+enum CaseName {
+    A,
+    B,
+    C,
+}
+
+/// Switches for the chaos tests.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Faults {
+    /// Signs evidence for half as much again as it delivered. Its meter does not.
+    pub lying_device: Option<String>,
+    /// Stamps everything it says 30 s ahead.
+    pub clock_skew_device: Option<String>,
+    /// The share of homes, 0 to 1, that hold the right order and follow a curve half as steep.
+    pub wrong_curve_share: f64,
+}
+
+impl Faults {
+    pub fn skew_us(&self, device_id: &str) -> i64 {
+        if self.clock_skew_device.as_deref() == Some(device_id) {
+            SKEW_US
+        } else {
+            0
+        }
+    }
+
+    /// Spreads the affected homes evenly over the island, the same ones every time.
+    fn has_wrong_curve(&self, home: usize) -> bool {
+        const GOLDEN: f64 = 0.618_033_988_749_895;
+        #[allow(clippy::cast_precision_loss)]
+        let place = ((home + 1) as f64 * GOLDEN).fract();
+        place < self.wrong_curve_share
+    }
+}
+
+/// What the keeper tells the world, always after writing it down.
+pub enum Decided {
+    Order {
+        home: usize,
+        from_us: i64,
+        order: Arc<Command>,
+    },
+    Trip(Trip),
+    Faults(Faults),
+}
+
+/// One live reading, before it becomes a message.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Reading {
+    pub home: usize,
+    pub at_us: i64,
+    /// True scenario milliseconds: grows whatever the device's own clock says, and across restarts.
+    pub sequence: i64,
+    pub frequency_uhz: i64,
+    pub power_w: i32,
+    pub stored_j: i64,
+}
+
+/// Where the world's news goes. Nothing here may block.
+pub trait News {
+    fn reading(&mut self, reading: Reading);
+    fn recorded(&mut self, recording: Recording);
+    fn finished(&mut self, stored_j: Vec<f64>);
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Status {
+    pub now_us: i64,
+    pub frequency_uhz: i64,
+    pub armed: usize,
+    pub homes_w: i64,
+    pub customers_cut_w: i64,
+    /// How far the physics is behind the scenario clock.
+    pub behind_us: i64,
+    /// Mean cost of the latest batch of steps.
+    pub step_ns: i64,
+}
+
+struct Running {
+    trip: Trip,
+    run: Run,
+}
+
+impl Running {
+    fn now_us(&self) -> i64 {
+        self.trip.began_us + self.run.grid().elapsed_us()
+    }
+}
+
+pub struct World {
+    scenario: Scenario,
+    nominal_uhz: i64,
+    now_us: i64,
+    fleet: Fleet,
+    running: Option<Running>,
+    recorder: Recorder,
+    faults: Faults,
+    skewed: Option<usize>,
+    /// Orders not yet in force, oldest first.
+    coming: VecDeque<(i64, usize, Arc<Command>)>,
+    held: Vec<Option<Arc<Command>>>,
+    acting: Acting,
+    armed: usize,
+    /// The next moment an order starts or ends by itself.
+    next_change_us: i64,
+}
+
+impl World {
+    #[allow(clippy::cast_possible_truncation)] // hertz
+    pub fn new(scenario: Scenario, now_us: i64, stored_j: &[f64], faults: Faults, trip: Option<Trip>) -> Self {
+        let floor_j = scenario.homes.capacity_kwh * 3.6e6 * scenario.homes.household_floor;
+        let mut fleet = Fleet::new(scenario.droop.inverter_lag_s);
+        for stored in stored_j {
+            fleet.add(*stored, floor_j);
+        }
+        let mut world = Self {
+            nominal_uhz: (scenario.grid.nominal_hz * 1e6).round() as i64,
+            recorder: Recorder::new(&scenario),
+            scenario,
+            now_us: now_us - now_us.rem_euclid(STEP_US),
+            fleet,
+            running: None,
+            faults: Faults::default(),
+            skewed: None,
+            coming: VecDeque::new(),
+            held: vec![None; stored_j.len()],
+            acting: vec![None; stored_j.len()],
+            armed: 0,
+            next_change_us: i64::MAX,
+        };
+        world.hear(Decided::Faults(faults));
+        if let Some(trip) = trip {
+            world.hear(Decided::Trip(trip));
+        }
+        world
+    }
+
+    pub fn hear(&mut self, decided: Decided) {
+        match decided {
+            Decided::Order { home, from_us, order } => self.coming.push_back((from_us, home, order)),
+            Decided::Trip(trip) => {
+                let run = Run::new(&self.scenario, trip.case, self.fleet.len());
+                self.running = Some(Running { trip, run });
+            }
+            Decided::Faults(faults) => {
+                self.skewed = faults.clock_skew_device.as_deref().and_then(home::index_of);
+                self.faults = faults;
+                self.next_change_us = i64::MIN; // look at every home again
+            }
+        }
+    }
+
+    /// Brings the world to `until_us`. After a gap only the last second is told live; a run is always computed in full.
+    pub fn advance(&mut self, until_us: i64, news: &mut impl News) {
+        let recent = until_us - STALE_US;
+        if self.now_us < recent {
+            self.now_us = recent - recent.rem_euclid(STEP_US);
+        }
+        while self.now_us + STEP_US <= until_us {
+            self.now_us += STEP_US;
+            if self.running.is_some() {
+                self.catch_up(news);
+            } else {
+                self.obey(self.now_us);
+            }
+            self.read_out(news);
+        }
+    }
+
+    fn catch_up(&mut self, news: &mut impl News) {
+        while let Some(at_us) = self.running.as_ref().map(Running::now_us) {
+            if at_us >= self.now_us {
+                self.obey(self.now_us);
+                return;
+            }
+            self.obey(at_us);
+            let Some(Running { trip, run }) = self.running.as_mut() else {
+                return;
+            };
+            run.step(&mut self.fleet);
+            let (at_us, measured) = (at_us + STEP_US, run.measured_uhz());
+            let mut recording = self.recorder.observe(at_us, measured, &self.fleet, &self.acting);
+            let over = at_us - trip.began_us >= RUN_US;
+            if over {
+                recording = recording.or_else(|| self.recorder.close(at_us, measured, &self.fleet));
+            }
+            if let Some(recording) = recording.filter(|r| r.to_us > trip.recorded_until_us) {
+                news.recorded(recording);
+            }
+            if over {
+                self.running = None;
+                news.finished((0..self.fleet.len()).map(|home| self.fleet.stored_j(home)).collect());
+            }
+        }
+    }
+
+    /// Puts the orders in force that are due by `at_us`.
+    fn obey(&mut self, at_us: i64) {
+        while self.coming.front().is_some_and(|(from_us, ..)| *from_us <= at_us) {
+            let Some((_, home, order)) = self.coming.pop_front() else {
+                return;
+            };
+            let newer = |held: &Arc<Command>| (order.epoch, order.version) > (held.epoch, held.version);
+            if self.held[home].as_ref().is_none_or(newer) {
+                self.held[home] = Some(order);
+                self.follow(home, at_us);
+            }
+        }
+        if self.next_change_us <= at_us {
+            self.next_change_us = i64::MAX;
+            for home in 0..self.held.len() {
+                self.follow(home, at_us);
+            }
+        }
+    }
+
+    /// Makes one home follow the order it holds, if that order is in force at this moment.
+    fn follow(&mut self, home: usize, at_us: i64) {
+        let held = self.held[home]
+            .as_ref()
+            .filter(|order| order.kind() == CommandKind::Arm);
+        if let Some(order) = held {
+            for change in [order.valid_from_us, order.until_us] {
+                if change > at_us {
+                    self.next_change_us = self.next_change_us.min(change);
+                }
+            }
+        }
+        let acting = held
+            .filter(|order| (order.valid_from_us..order.until_us).contains(&at_us))
+            .cloned();
+        let mut curve = acting.as_deref().and_then(home::curve);
+        if let Some(curve) = &mut curve
+            && self.faults.has_wrong_curve(home)
+        {
+            curve.full_at_uhz = curve.deadband_uhz + 2 * (curve.full_at_uhz - curve.deadband_uhz);
+        }
+        self.fleet.set_curve(home, curve);
+        self.armed = self.armed + usize::from(acting.is_some()) - usize::from(self.acting[home].is_some());
+        self.acting[home] = acting;
+    }
+
+    /// Every home reports once per second, each at its own moment, so that together they show the grid without gaps.
+    #[allow(clippy::cast_possible_truncation)] // watts and joules of one battery
+    fn read_out(&self, news: &mut impl News) {
+        let homes = self.fleet.len();
+        let slot = usize::try_from(self.now_us.rem_euclid(1_000_000) / STEP_US).unwrap_or(0);
+        let frequency_uhz = self.measured_uhz();
+        for home in (slot * homes).div_ceil(1000)..((slot + 1) * homes).div_ceil(1000) {
+            news.reading(Reading {
+                home,
+                at_us: self.now_us + if self.skewed == Some(home) { SKEW_US } else { 0 },
+                sequence: self.now_us / STEP_US,
+                frequency_uhz,
+                power_w: self.fleet.power_w(home) as i32,
+                stored_j: self.fleet.stored_j(home) as i64,
+            });
+        }
+    }
+
+    fn measured_uhz(&self) -> i64 {
+        self.running.as_ref().map_or(self.nominal_uhz, |r| r.run.measured_uhz())
+    }
+
+    #[allow(clippy::cast_possible_truncation)] // watts of an island
+    pub fn status(&self) -> Status {
+        let run = self.running.as_ref().map(|r| &r.run);
+        Status {
+            now_us: self.now_us,
+            frequency_uhz: run.map_or(self.nominal_uhz, Run::frequency_uhz),
+            armed: self.armed,
+            homes_w: run.map_or(0, |r| (r.homes_mw() * 1e6) as i64),
+            customers_cut_w: run.map_or(0, |r| (r.grid().cut_mw() * 1e6) as i64),
+            ..Status::default()
+        }
+    }
+}
+
+/// Keeps the world in step with the scenario clock until the keeper is gone.
+pub fn turn(
+    mut world: World,
+    island: &watch::Receiver<Island>,
+    decided: &mpsc::Receiver<Decided>,
+    news: &mut impl News,
+    status: &Mutex<Status>,
+) {
+    let mut step_ns = 0;
+    loop {
+        match decided.recv_timeout(Duration::from_millis(1)) {
+            Ok(first) => {
+                world.hear(first);
+                for next in decided.try_iter() {
+                    world.hear(next);
+                }
+            }
+            Err(mpsc::RecvTimeoutError::Timeout) => {}
+            Err(mpsc::RecvTimeoutError::Disconnected) => return,
+        }
+        let anchor = island.borrow().anchor;
+        let (from_us, until_us) = (world.now_us, anchor.at(clock::wall_us()));
+        let watch = clock::stopwatch();
+        world.advance(until_us, news);
+        let steps = (world.now_us - from_us) / STEP_US;
+        if steps > 0 {
+            step_ns = i64::try_from(watch.elapsed().as_nanos()).unwrap_or(i64::MAX) / steps;
+        }
+        let behind_us = anchor.at(clock::wall_us()) - world.now_us;
+        if let Ok(mut shown) = status.lock() {
+            *shown = Status {
+                behind_us,
+                step_ns,
+                ..world.status()
+            };
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::home::tests::arm;
+
+    #[derive(Default)]
+    struct Heard {
+        readings: Vec<Reading>,
+        recordings: Vec<Recording>,
+        stored_j: Vec<Vec<f64>>,
+    }
+
+    impl News for Heard {
+        fn reading(&mut self, reading: Reading) {
+            self.readings.push(reading);
+        }
+        fn recorded(&mut self, recording: Recording) {
+            self.recordings.push(recording);
+        }
+        fn finished(&mut self, stored_j: Vec<f64>) {
+            self.stored_j.push(stored_j);
+        }
+    }
+
+    fn scenario() -> Scenario {
+        toml::from_str(include_str!("../../../../../scenario/island.toml")).unwrap()
+    }
+
+    const FULL_J: f64 = 28_800_000.0;
+
+    fn armed_world(homes: usize, faults: Faults, trip: Option<Trip>) -> World {
+        let mut world = World::new(scenario(), 0, &vec![FULL_J; homes], faults, trip);
+        for home in 0..homes {
+            world.hear(Decided::Order {
+                home,
+                from_us: 0,
+                order: Arc::new(arm(home, 1, 1)),
+            });
+        }
+        world
+    }
+
+    fn trip(case: Case) -> Trip {
+        Trip {
+            case,
+            began_us: 10_000,
+            recorded_until_us: 0,
+        }
+    }
+
+    /// Runs one trip in uneven bites, as a real clock would.
+    fn tell(world: &mut World) -> Heard {
+        let mut heard = Heard::default();
+        let mut now = 0;
+        for bite in [700, 1_000, 5_300, 40_000].into_iter().cycle() {
+            now += bite;
+            world.advance(now, &mut heard);
+            if now > RUN_US + 1_000_000 {
+                return heard;
+            }
+        }
+        heard
+    }
+
+    #[test]
+    fn evidence_and_meter_agree_and_match_the_reference_energy() {
+        let heard = tell(&mut armed_world(50, Faults::default(), Some(trip(Case::B))));
+        let [r] = heard.recordings.as_slice() else {
+            panic!("{} recordings", heard.recordings.len())
+        };
+        // Case B of the vectors: 1147.39 MJ from ten thousand homes.
+        for home in 0..50 {
+            assert!((r.metered_j[home] - 114_739).abs() < 200, "{} J", r.metered_j[home]);
+            assert!(
+                (0..=150).contains(&(r.metered_j[home] - r.logged_j[home])),
+                "{} J",
+                r.logged_j[home]
+            );
+        }
+        assert!(r.acting.iter().all(Option::is_some));
+        // The samples alone are enough to find the energy again.
+        let from_samples: i64 = (1..r.samples.len())
+            .map(|k| i64::from(r.power_w[k * 50] + r.power_w[(k - 1) * 50]) * (r.samples[k].0 - r.samples[k - 1].0) / 2)
+            .sum::<i64>()
+            / 1_000_000;
+        assert!(
+            (from_samples - r.metered_j[0]).abs() * 200 < r.metered_j[0],
+            "{from_samples} J from the samples"
+        );
+        assert!(r.samples.len() < 300, "{} samples", r.samples.len());
+    }
+
+    #[test]
+    fn live_readings_show_the_nadir_and_never_repeat_a_sequence() {
+        let heard = tell(&mut armed_world(50, Faults::default(), Some(trip(Case::B))));
+        let lowest = heard.readings.iter().map(|r| r.frequency_uhz).min().unwrap();
+        assert!((lowest - 49_195_178).abs() < 2_000, "{lowest}");
+        for home in 0..50 {
+            let mine: Vec<_> = heard
+                .readings
+                .iter()
+                .filter(|r| r.home == home)
+                .map(|r| r.sequence)
+                .collect();
+            assert!(mine.len() >= 150 && mine.is_sorted_by(|a, b| a < b));
+        }
+    }
+
+    #[test]
+    fn homes_stay_armed_and_deliver_nothing_in_case_a() {
+        let mut world = armed_world(3, Faults::default(), Some(trip(Case::A)));
+        let heard = tell(&mut world);
+        assert_eq!(world.status().armed, 3);
+        assert_eq!(heard.recordings[0].metered_j, [0, 0, 0]);
+        assert_eq!(heard.stored_j, [vec![FULL_J; 3]]);
+    }
+
+    #[test]
+    fn a_trip_recomputed_after_a_crash_is_the_same_trip() {
+        let whole = tell(&mut armed_world(7, Faults::default(), Some(trip(Case::C))));
+        // Back after everything is over: one step of the clock, and the whole run at once.
+        let mut late = Heard::default();
+        armed_world(7, Faults::default(), Some(trip(Case::C))).advance(RUN_US * 3, &mut late);
+        assert_eq!(whole.recordings, late.recordings);
+        assert_eq!(whole.stored_j, late.stored_j);
+        // Back after the first recording was stored: it is not told again.
+        let stored = Trip {
+            recorded_until_us: whole.recordings[0].to_us,
+            ..trip(Case::C)
+        };
+        let mut rest = Heard::default();
+        armed_world(7, Faults::default(), Some(stored)).advance(RUN_US * 3, &mut rest);
+        assert_eq!(rest.recordings, whole.recordings[1..]);
+    }
+
+    #[test]
+    fn an_order_acts_only_between_its_start_and_its_end() {
+        let mut world = World::new(scenario(), 0, &[FULL_J], Faults::default(), None);
+        let mut order = arm(0, 1, 1);
+        (order.valid_from_us, order.until_us) = (2_000, 5_000);
+        world.hear(Decided::Order {
+            home: 0,
+            from_us: 0,
+            order: Arc::new(order),
+        });
+        let armed = [1_000, 2_000, 4_000, 5_000].map(|until| {
+            world.advance(until, &mut Heard::default());
+            world.status().armed
+        });
+        assert_eq!(armed, [0, 1, 1, 0]);
+        let mut release = arm(0, 1, 2);
+        release.kind = CommandKind::Release.into();
+        world.hear(Decided::Order {
+            home: 0,
+            from_us: 0,
+            order: Arc::new(arm(0, 1, 1)),
+        });
+        world.hear(Decided::Order {
+            home: 0,
+            from_us: 0,
+            order: Arc::new(release),
+        });
+        world.advance(7_000, &mut Heard::default());
+        assert_eq!(world.status().armed, 0);
+    }
+
+    #[test]
+    fn wrong_curves_deliver_less_and_hold_the_right_order() {
+        let faults = Faults {
+            wrong_curve_share: 0.2,
+            ..Faults::default()
+        };
+        let heard = tell(&mut armed_world(100, faults, Some(trip(Case::B))));
+        let metered = &heard.recordings[0].metered_j;
+        let most = *metered.iter().max().unwrap();
+        let weak = metered.iter().filter(|j| **j * 10 < most * 7).count();
+        assert_eq!(weak, 20, "{metered:?}");
+        assert!(heard.recordings[0].acting.iter().all(Option::is_some));
+    }
+
+    #[test]
+    fn a_skewed_device_is_ahead_and_the_others_are_not() {
+        let faults = Faults {
+            clock_skew_device: Some("home-00002".into()),
+            ..Faults::default()
+        };
+        let mut heard = Heard::default();
+        armed_world(2, faults, None).advance(STALE_US, &mut heard);
+        for r in heard.readings {
+            assert_eq!(r.at_us - r.sequence * 1000, if r.home == 1 { SKEW_US } else { 0 });
+        }
+    }
+}
