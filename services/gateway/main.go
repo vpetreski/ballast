@@ -105,8 +105,9 @@ func run(ctx context.Context, cfg config, log *slog.Logger) error {
 		grpc.MaxConcurrentStreams(1000),
 		// Fixed windows: what a paused stream can leave in our memory. The library would grow them to 16 MiB each.
 		grpc.StaticStreamWindowSize(256<<10), grpc.StaticConnWindowSize(1<<20),
-		// A dead concentrator is noticed in 15 s; one that pings us is welcome.
-		grpc.KeepaliveParams(keepalive.ServerParameters{Time: 10 * time.Second, Timeout: 5 * time.Second}),
+		// A dead concentrator is noticed in 30 s. No hurry: it harms nobody, and cutting one that only stalled makes it send
+		// everything unconfirmed again. One that pings us is welcome.
+		grpc.KeepaliveParams(keepalive.ServerParameters{Time: 10 * time.Second, Timeout: 20 * time.Second}),
 		grpc.KeepaliveEnforcementPolicy(keepalive.EnforcementPolicy{MinTime: time.Second, PermitWithoutStream: true}),
 	)
 	gatewayv1.RegisterDeviceGatewayServiceServer(server, g)

@@ -68,8 +68,8 @@ func quantile(p metricdata.ExponentialHistogramDataPoint[float64], q float64) fl
 	return 0
 }
 
-// 10,000 homes behind 100 concentrators, each home one reading a second. First with one state per home every ten
-// seconds, then every home sends its evidence and its meter reading at once.
+// 10,000 homes behind 100 concentrators, each home one reading a second. First with 1,000 device
+// states a second in all beside them, then every home sends its evidence and its meter reading at once.
 func TestLoadTenThousandHomes(t *testing.T) {
 	f, reader := realFleet(t), meter()
 	ctx, cancel := context.WithCancel(context.Background())
@@ -98,7 +98,7 @@ func TestLoadTenThousandHomes(t *testing.T) {
 	time.Sleep(time.Second)
 	report(t, reader, "warm-up")
 
-	stop := make(chan struct{})
+	stop, first := make(chan struct{}), time.Now()
 	var readings sync.WaitGroup
 	var late atomic.Int64 // how long this machine kept a loop that only sleeps from running
 	readings.Go(func() {
@@ -114,18 +114,19 @@ func TestLoadTenThousandHomes(t *testing.T) {
 	})
 	for _, u := range uplinks {
 		readings.Go(func() {
-			tick := time.NewTicker(10 * time.Millisecond)
-			defer tick.Stop()
-			for n := int64(0); ; n++ {
+			for n := int64(0); ; {
 				select {
 				case <-stop:
 					return
-				case <-tick.C:
+				case <-time.After(5 * time.Millisecond):
 				}
-				home := u.homes[n%100]
-				u.send <- reading(home, started*1000+n)
-				if n%10 == 0 {
-					u.keep(state(home, fmt.Sprintf("load-s-%d-%s-%d", started, home, n)))
+				// As many as are due, so that a machine that stalls does not quietly lower the rate.
+				for due := time.Since(first).Milliseconds() / 10; n < due; n++ {
+					home := u.homes[n%100]
+					u.send <- reading(home, started*1000+n)
+					if n%10 == 0 {
+						u.keep(state(home, fmt.Sprintf("load-s-%d-%s-%d", started, home, n)))
+					}
 				}
 			}
 		})

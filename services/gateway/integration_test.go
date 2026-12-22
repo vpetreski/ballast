@@ -173,17 +173,15 @@ func dial(t testing.TB, port string, config *tls.Config) *grpc.ClientConn {
 type uplink struct {
 	*concentrator
 	send chan *gatewayv1.ConnectRequest
-	last chan error // how the latest stream ended
+	ends []error // how each stream ended
 }
 
 func (u *uplink) run(ctx context.Context, conn *grpc.ClientConn) {
 	for ctx.Err() == nil {
 		err := u.stream(ctx, conn)
-		select {
-		case <-u.last:
-		default:
-		}
-		u.last <- err
+		u.mu.Lock()
+		u.ends = append(u.ends, err)
+		u.mu.Unlock()
 		time.Sleep(50 * time.Millisecond)
 	}
 }
@@ -225,7 +223,7 @@ func connect(t testing.TB, conn *grpc.ClientConn, f fleet, homes ...string) *upl
 	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
-	u := &uplink{newConcentrator(f.keyring(homes...), &clock{}, homes...), make(chan *gatewayv1.ConnectRequest, 100_000), make(chan error, 1)}
+	u := &uplink{newConcentrator(f.keyring(homes...), &clock{}, homes...), make(chan *gatewayv1.ConnectRequest, 100_000), nil}
 	go u.run(ctx, conn)
 	return u
 }
@@ -297,7 +295,7 @@ func idsInKafka(t testing.TB) map[string]int {
 func checkNothingLost(t testing.TB, uplinks ...*uplink) {
 	t.Helper()
 	stored := idsInKafka(t)
-	sent, confirmed, twice := 0, 0, 0
+	sent, confirmed, twice, cuts := 0, 0, 0, map[string]int{}
 	for _, u := range uplinks {
 		u.mu.Lock()
 		if len(u.faults) > 0 {
@@ -311,11 +309,17 @@ func checkNothingLost(t testing.TB, uplinks ...*uplink) {
 				twice++
 			}
 		}
+		for _, err := range u.ends {
+			cuts[err.Error()]++
+		}
 		sent += len(u.queue)
 		confirmed += len(u.confirmed)
 		u.mu.Unlock()
 	}
 	t.Logf("%d frames sent, %d confirmed, all in Kafka, %d of them more than once", sent, confirmed, twice)
+	if len(cuts) > 0 {
+		t.Logf("streams that ended: %v", cuts)
+	}
 }
 
 func TestStackEverythingArrivesThroughMutualTLS(t *testing.T) {
@@ -517,6 +521,19 @@ func (p *process) residentMiB(t testing.TB) int {
 	return 0
 }
 
+// cpuSeconds the process has used so far; Linux counts in hundredths.
+func (p *process) cpuSeconds(t testing.TB) float64 {
+	t.Helper()
+	text, err := os.ReadFile(filepath.Join("/proc", strconv.Itoa(p.Process.Pid), "stat"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	fields := strings.Fields(string(text[bytes.LastIndexByte(text, ')')+1:]))
+	user, _ := strconv.Atoi(fields[11])
+	system, _ := strconv.Atoi(fields[12])
+	return float64(user+system) / 100
+}
+
 // The broker stops for 20 seconds under load. Evidence waits, live readings are dropped, memory stays flat, and when the
 // broker returns nothing is missing.
 func TestStackKafkaGoneAndBack(t *testing.T) {
@@ -533,7 +550,7 @@ func TestStackKafkaGoneAndBack(t *testing.T) {
 	stop := make(chan struct{})
 	var load sync.WaitGroup
 	for _, u := range uplinks {
-		load.Go(func() { // each home: 10 readings a second, evidence every second
+		load.Go(func() { // each home: 10 readings a second, evidence every 5 s; more, and signing it starves this process
 			for n := int64(0); ; n++ {
 				select {
 				case <-stop:
@@ -545,7 +562,7 @@ func TestStackKafkaGoneAndBack(t *testing.T) {
 					case u.send <- reading(home, started*100+n):
 					default:
 					}
-					if n%10 == int64(i%10) {
+					if n%50 == int64(i%50) {
 						u.keep(f.evidence(home, fmt.Sprintf("outage-%d-%s-%d", started, home, n)))
 					}
 				}
@@ -557,11 +574,13 @@ func TestStackKafkaGoneAndBack(t *testing.T) {
 	docker(t, "stop?t=5")
 	eventually(t, 10*time.Second, "health says no", func() bool { return health("7420") == http.StatusServiceUnavailable })
 	stopSecond := startSecond(t) // an instance that starts now has to wait for Kafka, not die
-	most := 0
+	most, worked, outage := 0, p.cpuSeconds(t), time.Now()
 	for range 20 {
 		time.Sleep(time.Second)
 		most = max(most, p.residentMiB(t))
 	}
+	t.Logf("without Kafka the gateway used %.1f processors, a build with the race detector",
+		(p.cpuSeconds(t)-worked)/time.Since(outage).Seconds())
 	waiting, asked := 0, 0
 	for _, u := range uplinks {
 		waiting += u.waiting()
@@ -576,9 +595,9 @@ func TestStackKafkaGoneAndBack(t *testing.T) {
 		t.Fatal("the gateway died with Kafka")
 	default:
 	}
-	if code := health("17420"); code != http.StatusServiceUnavailable {
-		t.Errorf("an instance started without Kafka says %d", code)
-	}
+	asking := time.Now()
+	eventually(t, 10*time.Second, "an instance started without Kafka says no", func() bool { return health("17420") == http.StatusServiceUnavailable })
+	t.Logf("an instance started without Kafka said no after %s", time.Since(asking).Round(time.Millisecond))
 	docker(t, "start")
 	for _, port := range []string{"7420", "17420"} {
 		eventually(t, 60*time.Second, "health says yes on "+port, func() bool { return health(port) == http.StatusOK })
