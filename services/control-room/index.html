@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ballast: who keeps the lights on when a power station fails?</title>
+    <meta
+      name="description"
+      content="A simulation of a fictional island. Its largest power unit fails, and ten thousand home batteries hold the grid, if they do not have to ask the cloud first."
+    />
+    <meta name="theme-color" content="#0a131b" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      <p>
+        This page is a simulation of a fictional island and needs JavaScript. What it shows: when the largest power unit fails,
+        conventional reserve is too slow and a fifth of the demand is cut off. Home batteries that react by themselves keep every light
+        on. The same batteries, commanded through the cloud with a round trip of 1.5 seconds, come too late.
+      </p>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
