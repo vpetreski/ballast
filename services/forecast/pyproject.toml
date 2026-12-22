@@ -1,0 +1,70 @@
+[project]
+name = "ballast-forecast"
+version = "0.1.0"
+description = "How much power the fleet can promise, so that the promise is kept nine times in ten"
+requires-python = "==3.14.*"
+dependencies = [
+  "confluent-kafka==2.16.2",
+  "fastapi==0.168.4",
+  "numpy==2.5.5",
+  "opentelemetry-exporter-otlp-proto-http==1.46.2",
+  "opentelemetry-sdk==1.46.2",
+  "protobuf==7.37.1", # the version that generated contracts/gen/python
+  "pydantic==2.14.4",
+  "uvicorn==0.58.0",
+]
+
+[dependency-groups]
+training = ["scikit-learn==1.10.0"]
+dev = [
+  { include-group = "training" },
+  "httpx==0.29.0",
+  "hypothesis==6.177.3",
+  "mypy==2.5.0",
+  "pytest==9.2.0",
+  "ruff==0.17.8",
+  "types-protobuf==7.37.0.20261218",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest]
+testpaths = ["tests"]
+pythonpath = ["src", ".", "../../contracts/gen/python"]
+addopts = ["-ra", "--strict-markers"]
+markers = ["stack: needs the Kafka of ./check integration"]
+
+[tool.mypy]
+strict = true
+mypy_path = "src:.:../../contracts/gen/python"
+packages = ["forecast", "training", "tests"]
+namespace_packages = true
+explicit_package_bases = true
+warn_unreachable = true
+
+[[tool.mypy.overrides]]
+module = "sklearn.*"
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+src = ["src", "."]
+
+[tool.ruff.lint]
+select = ["A", "ARG", "B", "BLE", "C4", "DTZ", "E", "F", "I", "N", "PERF", "PL", "PT", "RET", "RUF", "S", "SIM", "TID", "UP", "W"]
+ignore = [
+  "PLR2004", # the numbers are explained where they stand
+]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"time.time".msg = "clocks are read in forecast.clock only"
+"time.time_ns".msg = "clocks are read in forecast.clock only"
+"time.monotonic".msg = "clocks are read in forecast.clock only"
+"datetime.datetime.now".msg = "clocks are read in forecast.clock only"
+
+[tool.ruff.lint.per-file-ignores]
+"src/forecast/clock.py" = ["TID251"]
+"tests/*" = ["S101", "S603", "S607"]
+"training/card.py" = ["E501"] # it is mostly prose
