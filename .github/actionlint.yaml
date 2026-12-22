@@ -1,0 +1,2 @@
+self-hosted-runner:
+  labels: [ubuntu-26.04, ubuntu-26.04-arm] # GitHub's own, but newer than actionlint 1.7.12

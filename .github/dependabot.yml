@@ -1,0 +1,82 @@
+# For each ecosystem one pull request a week with all small updates in it. A major version comes alone, and at most three are open.
+#
+# By hand, because a machine would only change half of it: the .NET SDK (services/market/global.json names the same version as
+# the image), Rust in check.yml, protoc and its plugins (RUN lines in contracts/Dockerfile), and the programs in checks/ci.sh.
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 3
+    groups: { small: { update-types: [minor, patch] } }
+
+  - package-ecosystem: docker
+    directories: ["/services/*", /contracts, /skeleton]
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 3
+    groups: { small: { update-types: [minor, patch] } }
+    ignore: [{ dependency-name: dotnet/sdk }]
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 3
+    groups: { small: { update-types: [minor, patch] } }
+    ignore: [{ dependency-name: postgres, versions: [">=19"] }] # the migration tools here know 18 as the newest
+
+  - package-ecosystem: cargo
+    directory: /services/edge
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 3
+    groups: { small: { update-types: [minor, patch] } }
+
+  - package-ecosystem: gomod
+    directories: [/services/gateway, /contracts]
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 3
+    groups: { small: { update-types: [minor, patch] } }
+
+  - package-ecosystem: mix
+    directory: /services/pulse
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 3
+    groups: { small: { update-types: [minor, patch] } }
+
+  - package-ecosystem: gradle
+    directories: [/services/dispatch, /services/ledger]
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 3
+    groups: { small: { update-types: [minor, patch] } }
+
+  - package-ecosystem: uv
+    directories: [/services/forecast, /services/copilot]
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 3
+    groups: { small: { update-types: [minor, patch] } }
+
+  - package-ecosystem: nuget
+    directory: /services/market
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 3
+    groups: { small: { update-types: [minor, patch] } }
+
+  - package-ecosystem: npm
+    directory: /services/control-room
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 3
+    groups: { small: { update-types: [minor, patch] } }
+
+  # PLUG members: bundler in /services/members, npm in /services/members/browser
+  # PLUG infra: terraform in the directories of infra/cloud, docker in /infra/policy
+  # PLUG observability: /infra/observability joins the directories of docker-compose
