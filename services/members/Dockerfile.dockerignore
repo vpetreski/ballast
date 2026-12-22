@@ -1,0 +1,9 @@
+*
+!contracts/gen/ruby
+!services/members/Gemfile
+!services/members/Gemfile.lock
+!services/members/bin
+!services/members/db
+!services/members/lib
+!services/members/public
+!services/members/views
