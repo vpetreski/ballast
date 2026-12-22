@@ -6,6 +6,7 @@ x-otlp: &otlp
   OTEL_EXPORTER_OTLP_ENDPOINT: http://collector:4318
   OTEL_METRIC_EXPORT_INTERVAL: 5000 # ms; the default minute is as long as the whole story
   OTEL_BSP_SCHEDULE_DELAY: 1000
+  OTEL_BSP_MAX_QUEUE_SIZE: 16384 # spans; ten thousand homes answer within a second, and the default of 2048 drops most of it
 
 # Started after the collector and stopped before it, so nothing waits for a listener that is not there.
 x-observed: &observed
@@ -27,7 +28,8 @@ x-standard-output: &standard-output
 services:
   edge:
     <<: *standard-output
-    environment: {<<: *otlp, OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4317"}
+    # At speed 10 a trip is over in seven seconds, so the frequency is told every second.
+    environment: {<<: *otlp, OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4317", OTEL_METRIC_EXPORT_INTERVAL: 1000}
   gateway: *observed
   pulse: *observed
   dispatch: *observed
@@ -83,6 +85,7 @@ services:
       - --storage.tsdb.path=/prometheus
       - --storage.tsdb.retention.time=1d
       - --web.enable-otlp-receiver
+      - --enable-feature=created-timestamp-zero-ingestion # a counter that first shows up at 50 has risen by 50
     environment: {GOMEMLIMIT: 160MiB}
     volumes:
       - ./infra/observability/prometheus.yaml:/etc/prometheus/prometheus.yaml:ro

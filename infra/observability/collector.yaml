@@ -12,26 +12,34 @@ receivers:
 
 processors:
   memory_limiter: {check_interval: 1s, limit_mib: 150, spike_limit_mib: 30}
+  # Elixir's counters say how much was added, Prometheus wants to know how much it is now.
+  delta_to_cumulative: {}
   # Asking an empty outbox or a health page five times a second is no step of any story.
   filter/idle:
     error_mode: ignore
     trace_conditions:
       - span.name == "task outbox.publish"
       - IsMatch(span.name, "healthz|^fastapi")
-  # A line of ours is one JSON object: ts, level, service, msg and fields. Any other line is kept as it is.
   transform/lines:
-    error_mode: ignore
     log_statements:
       - set(log.attributes["service.name"], log.attributes["com.docker.compose.service"])
       - keep_keys(log.attributes, ["service.name"])
-      - set(log.cache["line"], ParseJSON(log.body)) where IsMatch(log.body, "^\\{")
+  # A line of ours is one JSON object: ts, level, service, msg and fields. Any other line is kept as it is.
+  transform/json:
+    error_mode: ignore
+    log_statements:
+      - set(log.cache["line"], ParseJSON(log.body)) where IsString(log.body) and IsMatch(log.body, "^\\{")
+      - set(log.cache["line"], log.body) where IsMap(log.body)
       - set(log.body, log.cache["line"]["msg"]) where log.cache["line"]["msg"] != nil
-      - set(log.severity_text, log.cache["line"]["level"]) where log.cache["line"] != nil
-      - set(log.severity_number, SEVERITY_NUMBER_INFO) where log.severity_text == "info"
-      - set(log.severity_number, SEVERITY_NUMBER_WARN) where log.severity_text == "warn"
-      - set(log.severity_number, SEVERITY_NUMBER_ERROR) where log.severity_text == "error"
+      - set(log.severity_text, log.cache["line"]["level"]) where log.cache["line"]["level"] != nil
       - delete_matching_keys(log.cache["line"], "^(ts|level|service|msg)$") where log.cache["line"] != nil
       - merge_maps(log.attributes, log.cache["line"], "insert") where log.cache["line"] != nil
+      - set(log.time, log.observed_time) where log.time_unix_nano == 0 # Elixir's lines say only when they were seen
+      - delete_matching_keys(log.attributes, "^(application|domain|file|line|mfa|pid|otel_.+)$") # what Elixir adds about itself
+      # Every library spells the level in its own way.
+      - set(log.severity_text, "info") where IsMatch(log.severity_text, "(?i)info")
+      - set(log.severity_text, "warn") where IsMatch(log.severity_text, "(?i)warn")
+      - set(log.severity_text, "error") where IsMatch(log.severity_text, "(?i)err|fatal|crit")
   groupbyattrs/service: {keys: [service.name]}
 
 connectors:
@@ -53,9 +61,9 @@ service:
   telemetry: {metrics: {level: none}, logs: {level: warn}}
   pipelines:
     traces: {receivers: [otlp], processors: [memory_limiter, filter/idle], exporters: [otlp_http/traces, span_metrics]}
-    metrics: {receivers: [otlp, kafka_metrics, span_metrics], processors: [memory_limiter], exporters: [otlp_http/metrics]}
-    logs: {receivers: [otlp], processors: [memory_limiter], exporters: [otlp_http/logs]}
+    metrics: {receivers: [otlp, kafka_metrics, span_metrics], processors: [memory_limiter, delta_to_cumulative], exporters: [otlp_http/metrics]}
+    logs: {receivers: [otlp], processors: [memory_limiter, transform/json], exporters: [otlp_http/logs]}
     logs/lines:
       receivers: [fluent_forward]
-      processors: [memory_limiter, transform/lines, groupbyattrs/service]
+      processors: [memory_limiter, transform/lines, transform/json, groupbyattrs/service]
       exporters: [otlp_http/logs]

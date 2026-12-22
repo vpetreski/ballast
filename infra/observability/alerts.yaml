@@ -1,1 +1,75 @@
-groups: []
+# Three promises, each to hold 99 % of the time or of the cases, and one that has no budget at all. Tested by alerts.test.yaml.
+groups:
+  - name: ballast # one group, because its rules run in this order: an alert sees the numbers of the same moment
+    rules:
+      # First, how much of each promise was broken, over four windows. 0 is perfect, 0.01 is what the promise allows.
+
+      # Broken while some order is out there unanswered for ten seconds: a home may or may not obey it, and nobody knows.
+      - record: ballast:objective_broken:bool
+        labels: {objective: orders-answered}
+        expr: min_over_time((max(dispatch_committed_watts) - max(dispatch_confirmed_watts))[15s:5s]) > bool 0
+      # Broken while the ledger has had a verdict in front of it for ten seconds and has not dealt with it.
+      - record: ballast:objective_broken:bool
+        labels: {objective: verdicts-paid}
+        expr: min_over_time(sum(kafka_consumer_group_lag_ratio{group="ledger", topic=~"delivery[.].+"})[15s:5s]) > bool 0
+
+      - record: ballast:objective_broken:ratio_5m
+        expr: avg_over_time(ballast:objective_broken:bool[5m])
+      # Evidence, meter readings, acknowledgements and states that took longer than a second from the home's stream into Kafka.
+      - record: ballast:objective_broken:ratio_5m
+        labels: {objective: evidence-kept}
+        expr: |
+          1 - sum(increase(ballast_gateway_evidence_duration_seconds_bucket{le="1"}[5m]))
+            / (sum(increase(ballast_gateway_evidence_duration_seconds_count[5m])) > 0)
+
+      - record: ballast:objective_broken:ratio_30m
+        expr: avg_over_time(ballast:objective_broken:bool[30m])
+      - record: ballast:objective_broken:ratio_30m
+        labels: {objective: evidence-kept}
+        expr: |
+          1 - sum(increase(ballast_gateway_evidence_duration_seconds_bucket{le="1"}[30m]))
+            / (sum(increase(ballast_gateway_evidence_duration_seconds_count[30m])) > 0)
+
+      - record: ballast:objective_broken:ratio_1h
+        expr: avg_over_time(ballast:objective_broken:bool[1h])
+      - record: ballast:objective_broken:ratio_1h
+        labels: {objective: evidence-kept}
+        expr: |
+          1 - sum(increase(ballast_gateway_evidence_duration_seconds_bucket{le="1"}[1h]))
+            / (sum(increase(ballast_gateway_evidence_duration_seconds_count[1h])) > 0)
+
+      - record: ballast:objective_broken:ratio_6h
+        expr: avg_over_time(ballast:objective_broken:bool[6h])
+      - record: ballast:objective_broken:ratio_6h
+        labels: {objective: evidence-kept}
+        expr: |
+          1 - sum(increase(ballast_gateway_evidence_duration_seconds_bucket{le="1"}[6h]))
+            / (sum(increase(ballast_gateway_evidence_duration_seconds_count[6h])) > 0)
+
+      # Messages that a service refused for good, by service. Zero is said out loud, so that a first refusal is a rise.
+      - record: ballast:messages_refused:total
+        expr: |
+          sum by (job) (
+              {__name__=~"ballast_gateway_rejected_total|(dispatch|market)_inputs_set_aside_total|ledger_messages_rejected_total"}
+            or {__name__=~"(forecast|copilot)_messages_rejected|(pulse_readings|members_messages)_total", outcome=~"rejected|"}
+            or 0 * target_info
+          )
+
+      # Two windows each: the long one says that it matters, the short one that it is still going on. 14.4 and 6 are the
+      # usual factors: at that pace a month's allowance is gone after two days, or after five.
+      - alert: PromiseBreakingFast
+        expr: ballast:objective_broken:ratio_1h > 14.4 * 0.01 and ballast:objective_broken:ratio_5m > 14.4 * 0.01
+        labels: {severity: page}
+        annotations: &promise
+          summary: "{{ $labels.objective }}: broken in {{ $value | humanizePercentage }} of the cases, 1 % is allowed"
+          runbook: infra/observability/runbooks/{{ $labels.objective }}.md
+      - alert: PromiseBreakingSlowly
+        expr: ballast:objective_broken:ratio_6h > 6 * 0.01 and ballast:objective_broken:ratio_30m > 6 * 0.01
+        labels: {severity: ticket}
+        annotations: *promise
+      - alert: MessageRefused
+        expr: increase(ballast:messages_refused:total[5m]) > 0
+        labels: {severity: ticket}
+        annotations:
+          summary: "{{ $labels.job }} refused {{ $value | humanize }} messages in five minutes; none is expected"
+          runbook: infra/observability/runbooks/message-refused.md

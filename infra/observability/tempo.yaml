@@ -5,6 +5,8 @@ distributor:
 # A story is over in a minute and somebody asks about it right away: show spans after a second or two, not after thirty.
 query_frontend: {query_end_cutoff: 0s}
 live_store: {max_trace_idle: 1s, max_trace_live: 5s, flush_check_period: 1s}
+# Every order to a home is a trace of its own, and ten thousand homes get theirs within a second.
+overrides: {defaults: {ingestion: {max_traces_per_user: 100000}}}
 storage:
   trace:
     backend: local
