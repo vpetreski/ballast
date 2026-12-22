@@ -62,7 +62,7 @@ message = "ballast.market.v1.Award"
 key = "award_id"
 retention_hours = 2160
 from = "market"
-to = ["dispatch", "ledger"]
+to = ["dispatch", "ledger", "members"]
 [topics."grid.events.v1"]
 message = "ballast.grid.v1.GridEvent"
 key = "grid"
