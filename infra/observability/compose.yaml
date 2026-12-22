@@ -1,0 +1,123 @@
+# What `./ballast up --observe` adds: a collector, one store each for traces, metrics and logs, and Grafana in front of them.
+# Without the flag this file is not read and no service sends anything.
+
+# A service speaks OTLP as soon as it is told where to. Everyone speaks it over HTTP; edge speaks gRPC, which is another port.
+x-otlp: &otlp
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://collector:4318
+  OTEL_METRIC_EXPORT_INTERVAL: 5000 # ms; the default minute is as long as the whole story
+  OTEL_BSP_SCHEDULE_DELAY: 1000
+
+# Started after the collector and stopped before it, so nothing waits for a listener that is not there.
+x-observed: &observed
+  environment: *otlp
+  depends_on: {collector: {condition: service_started}}
+
+# These write their log lines to standard output and nowhere else. Docker hands the lines over, and `./ballast logs` still works.
+x-standard-output: &standard-output
+  <<: *observed
+  logging:
+    driver: fluentd
+    options:
+      fluentd-address: 127.0.0.1:${BALLAST_PORTS:-74}24
+      fluentd-async: "true"
+      fluentd-max-retries: "5"
+      fluentd-sub-second-precision: "true"
+      labels: com.docker.compose.service
+
+services:
+  edge:
+    <<: *standard-output
+    environment: {<<: *otlp, OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4317"}
+  gateway: *observed
+  pulse: *observed
+  dispatch: *observed
+  forecast: *standard-output
+  copilot: *standard-output
+  market: *observed
+  ledger:
+    <<: *observed
+    environment: {<<: *otlp, MANAGEMENT_OTLP_METRICS_EXPORT_STEP: 5s} # Micrometer has a name of its own for the interval
+  members: *standard-output
+
+  collector:
+    image: otel/opentelemetry-collector-contrib:0.167.0
+    command: ["--config=/etc/collector.yaml"]
+    environment: {GOMEMLIMIT: 160MiB}
+    volumes: ["./infra/observability/collector.yaml:/etc/collector.yaml:ro"]
+    depends_on:
+      topics: {condition: service_completed_successfully}
+      tempo: {condition: service_started}
+      loki: {condition: service_started}
+      prometheus: {condition: service_started}
+    ports: ["127.0.0.1:${BALLAST_PORTS:-74}24:8006"] # the Docker daemon delivers log lines from outside the network
+    restart: on-failure:5
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 200m
+
+  tempo:
+    image: grafana/tempo:3.1.2
+    command: ["-config.file=/etc/tempo.yaml"]
+    environment: {GOMEMLIMIT: 200MiB}
+    volumes: ["./infra/observability/tempo.yaml:/etc/tempo.yaml:ro"]
+    restart: on-failure:5
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+
+  loki:
+    image: grafana/loki:3.7.11
+    command: ["-config.file=/etc/loki.yaml"]
+    environment: {GOMEMLIMIT: 160MiB}
+    volumes: ["./infra/observability/loki.yaml:/etc/loki.yaml:ro"]
+    restart: on-failure:5
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 200m
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yaml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=1d
+      - --web.enable-otlp-receiver
+    environment: {GOMEMLIMIT: 160MiB}
+    volumes:
+      - ./infra/observability/prometheus.yaml:/etc/prometheus/prometheus.yaml:ro
+      - ./infra/observability/alerts.yaml:/etc/prometheus/alerts.yaml:ro
+    restart: on-failure:5
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 200m
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/ballast/dashboards/one-event.json
+      GF_LOG_LEVEL: warn
+      GOMEMLIMIT: 260MiB
+    volumes:
+      - ./infra/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/observability/grafana/dashboards:/etc/ballast/dashboards:ro
+    ports: ["127.0.0.1:${BALLAST_PORTS:-74}01:3000"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/api/health"]
+      interval: 2s
+      timeout: 4s
+      retries: 60
+    restart: on-failure:5
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 320m

@@ -1,0 +1,61 @@
+# Everything the services say passes through here once and goes to the store that answers questions about it.
+receivers:
+  otlp:
+    protocols:
+      grpc: {endpoint: "0.0.0.0:4317"} # edge
+      http: {endpoint: "0.0.0.0:4318"} # everyone else
+  fluent_forward: {endpoint: "0.0.0.0:8006"} # standard output of the services that have no OTLP logs
+  kafka_metrics:
+    brokers: ["kafka:9092"]
+    scrapers: [topics, consumers]
+    collection_interval: 5s
+
+processors:
+  memory_limiter: {check_interval: 1s, limit_mib: 150, spike_limit_mib: 30}
+  # Asking an empty outbox or a health page five times a second is no step of any story.
+  filter/idle:
+    error_mode: ignore
+    trace_conditions:
+      - span.name == "task outbox.publish"
+      - IsMatch(span.name, "healthz|^fastapi")
+  # A line of ours is one JSON object: ts, level, service, msg and fields. Any other line is kept as it is.
+  transform/lines:
+    error_mode: ignore
+    log_statements:
+      - set(log.attributes["service.name"], log.attributes["com.docker.compose.service"])
+      - keep_keys(log.attributes, ["service.name"])
+      - set(log.cache["line"], ParseJSON(log.body)) where IsMatch(log.body, "^\\{")
+      - set(log.body, log.cache["line"]["msg"]) where log.cache["line"]["msg"] != nil
+      - set(log.severity_text, log.cache["line"]["level"]) where log.cache["line"] != nil
+      - set(log.severity_number, SEVERITY_NUMBER_INFO) where log.severity_text == "info"
+      - set(log.severity_number, SEVERITY_NUMBER_WARN) where log.severity_text == "warn"
+      - set(log.severity_number, SEVERITY_NUMBER_ERROR) where log.severity_text == "error"
+      - delete_matching_keys(log.cache["line"], "^(ts|level|service|msg)$") where log.cache["line"] != nil
+      - merge_maps(log.attributes, log.cache["line"], "insert") where log.cache["line"] != nil
+  groupbyattrs/service: {keys: [service.name]}
+
+connectors:
+  # Rate, errors and duration of every step, counted from its spans: the same three numbers for nine languages.
+  span_metrics:
+    histogram:
+      unit: s
+      explicit: {buckets: [1ms, 5ms, 10ms, 25ms, 50ms, 100ms, 250ms, 500ms, 1s, 2500ms, 5s, 10s]}
+    exemplars: {enabled: true}
+    metrics_flush_interval: 5s
+    exclude_dimensions: [collector.instance.id]
+
+exporters:
+  otlp_http/traces: {endpoint: "http://tempo:4318", sending_queue: {batch: {flush_timeout: 200ms}}}
+  otlp_http/metrics: {endpoint: "http://prometheus:9090/api/v1/otlp", sending_queue: {batch: {flush_timeout: 200ms}}}
+  otlp_http/logs: {endpoint: "http://loki:3100/otlp", sending_queue: {batch: {flush_timeout: 200ms}}}
+
+service:
+  telemetry: {metrics: {level: none}, logs: {level: warn}}
+  pipelines:
+    traces: {receivers: [otlp], processors: [memory_limiter, filter/idle], exporters: [otlp_http/traces, span_metrics]}
+    metrics: {receivers: [otlp, kafka_metrics, span_metrics], processors: [memory_limiter], exporters: [otlp_http/metrics]}
+    logs: {receivers: [otlp], processors: [memory_limiter], exporters: [otlp_http/logs]}
+    logs/lines:
+      receivers: [fluent_forward]
+      processors: [memory_limiter, transform/lines, groupbyattrs/service]
+      exporters: [otlp_http/logs]
