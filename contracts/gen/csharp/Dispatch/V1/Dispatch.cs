@@ -40,27 +40,28 @@ namespace Ballast.Contracts.Dispatch.V1 {
             "ZnJvbV91cxgGIAEoAxINCgV0b191cxgHIAEoAxIOCgZvd2VkX2oYCCABKAMS",
             "EgoKZXZpZGVuY2VfahgJIAEoAxIRCgltZXRlcmVkX2oYCiABKAMSEgoKYWNj",
             "ZXB0ZWRfahgLIAEoAxI1Cgd2ZXJkaWN0GAwgASgOMiQuYmFsbGFzdC5kaXNw",
-            "YXRjaC52MS5EZWxpdmVyeVZlcmRpY3QioAEKEERlbGl2ZXJ5TWFuaWZlc3QS",
+            "YXRjaC52MS5EZWxpdmVyeVZlcmRpY3QisQEKEERlbGl2ZXJ5TWFuaWZlc3QS",
             "JQoEbWV0YRgBIAEoCzIXLmJhbGxhc3QuY29tbW9uLnYxLk1ldGESEAoIZXZl",
             "bnRfaWQYAiABKAkSEAoIYXdhcmRfaWQYAyABKAkSEgoKZGVsaXZlcmllcxgE",
             "IAEoBRISCgphY2NlcHRlZF9qGAUgASgDEhkKEWRlbGl2ZXJpZXNfc2hhMjU2",
-            "GAYgASgJKlsKC0NvbW1hbmRLaW5kEhwKGENPTU1BTkRfS0lORF9VTlNQRUNJ",
-            "RklFRBAAEhQKEENPTU1BTkRfS0lORF9BUk0QARIYChRDT01NQU5EX0tJTkRf",
-            "UkVMRUFTRRACKqsBCg9EZWxpdmVyeVZlcmRpY3QSIAocREVMSVZFUllfVkVS",
-            "RElDVF9VTlNQRUNJRklFRBAAEh4KGkRFTElWRVJZX1ZFUkRJQ1RfREVMSVZF",
-            "UkVEEAESGgoWREVMSVZFUllfVkVSRElDVF9TSE9SVBACEhsKF0RFTElWRVJZ",
-            "X1ZFUkRJQ1RfQUJTRU5UEAMSHQoZREVMSVZFUllfVkVSRElDVF9ESVNQVVRF",
-            "RBAEQpgBCiZpby52YW5qYS5iYWxsYXN0LmNvbnRyYWN0cy5kaXNwYXRjaC52",
-            "MVABWkxnaXRodWIuY29tL3ZwZXRyZXNraS9iYWxsYXN0L2NvbnRyYWN0cy9n",
-            "ZW4vZ28vYmFsbGFzdC9kaXNwYXRjaC92MTtkaXNwYXRjaHYxqgIdQmFsbGFz",
-            "dC5Db250cmFjdHMuRGlzcGF0Y2guVjFiBnByb3RvMw=="));
+            "GAYgASgJEg8KB2FybWVkX3cYByABKAMqWwoLQ29tbWFuZEtpbmQSHAoYQ09N",
+            "TUFORF9LSU5EX1VOU1BFQ0lGSUVEEAASFAoQQ09NTUFORF9LSU5EX0FSTRAB",
+            "EhgKFENPTU1BTkRfS0lORF9SRUxFQVNFEAIqqwEKD0RlbGl2ZXJ5VmVyZGlj",
+            "dBIgChxERUxJVkVSWV9WRVJESUNUX1VOU1BFQ0lGSUVEEAASHgoaREVMSVZF",
+            "UllfVkVSRElDVF9ERUxJVkVSRUQQARIaChZERUxJVkVSWV9WRVJESUNUX1NI",
+            "T1JUEAISGwoXREVMSVZFUllfVkVSRElDVF9BQlNFTlQQAxIdChlERUxJVkVS",
+            "WV9WRVJESUNUX0RJU1BVVEVEEARCmAEKJmlvLnZhbmphLmJhbGxhc3QuY29u",
+            "dHJhY3RzLmRpc3BhdGNoLnYxUAFaTGdpdGh1Yi5jb20vdnBldHJlc2tpL2Jh",
+            "bGxhc3QvY29udHJhY3RzL2dlbi9nby9iYWxsYXN0L2Rpc3BhdGNoL3YxO2Rp",
+            "c3BhdGNodjGqAh1CYWxsYXN0LkNvbnRyYWN0cy5EaXNwYXRjaC5WMWIGcHJv",
+            "dG8z"));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { global::Ballast.Contracts.Common.V1.MetaReflection.Descriptor, },
           new pbr::GeneratedClrTypeInfo(new[] {typeof(global::Ballast.Contracts.Dispatch.V1.CommandKind), typeof(global::Ballast.Contracts.Dispatch.V1.DeliveryVerdict), }, null, new pbr::GeneratedClrTypeInfo[] {
             new pbr::GeneratedClrTypeInfo(typeof(global::Ballast.Contracts.Dispatch.V1.DroopCurve), global::Ballast.Contracts.Dispatch.V1.DroopCurve.Parser, new[]{ "NominalUhz", "DeadbandUhz", "FullAtUhz", "PowerLimitW" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Ballast.Contracts.Dispatch.V1.Command), global::Ballast.Contracts.Dispatch.V1.Command.Parser, new[]{ "Meta", "DeviceId", "AwardId", "Kind", "Epoch", "Version", "ValidFromUs", "UntilUs", "Curve" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Ballast.Contracts.Dispatch.V1.DeliveryVerified), global::Ballast.Contracts.Dispatch.V1.DeliveryVerified.Parser, new[]{ "Meta", "EventId", "AwardId", "DeviceId", "DistrictId", "FromUs", "ToUs", "OwedJ", "EvidenceJ", "MeteredJ", "AcceptedJ", "Verdict" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::Ballast.Contracts.Dispatch.V1.DeliveryManifest), global::Ballast.Contracts.Dispatch.V1.DeliveryManifest.Parser, new[]{ "Meta", "EventId", "AwardId", "Deliveries", "AcceptedJ", "DeliveriesSha256" }, null, null, null, null)
+            new pbr::GeneratedClrTypeInfo(typeof(global::Ballast.Contracts.Dispatch.V1.DeliveryManifest), global::Ballast.Contracts.Dispatch.V1.DeliveryManifest.Parser, new[]{ "Meta", "EventId", "AwardId", "Deliveries", "AcceptedJ", "DeliveriesSha256", "ArmedW" }, null, null, null, null)
           }));
     }
     #endregion
@@ -1615,6 +1616,7 @@ namespace Ballast.Contracts.Dispatch.V1 {
       deliveries_ = other.deliveries_;
       acceptedJ_ = other.acceptedJ_;
       deliveriesSha256_ = other.deliveriesSha256_;
+      armedW_ = other.armedW_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -1701,6 +1703,24 @@ namespace Ballast.Contracts.Dispatch.V1 {
       }
     }
 
+    /// <summary>Field number for the "armed_w" field.</summary>
+    public const int ArmedWFieldNumber = 7;
+    private long armedW_;
+    /**
+     * <summary>
+     *  What the homes had confirmed when the event opened. Less than was sold if there were too few homes; standing ready is
+     *  paid for the smaller of the two.
+     * </summary>
+     */
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public long ArmedW {
+      get { return armedW_; }
+      set {
+        armedW_ = value;
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -1722,6 +1742,7 @@ namespace Ballast.Contracts.Dispatch.V1 {
       if (Deliveries != other.Deliveries) return false;
       if (AcceptedJ != other.AcceptedJ) return false;
       if (DeliveriesSha256 != other.DeliveriesSha256) return false;
+      if (ArmedW != other.ArmedW) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -1735,6 +1756,7 @@ namespace Ballast.Contracts.Dispatch.V1 {
       if (Deliveries != 0) hash ^= Deliveries.GetHashCode();
       if (AcceptedJ != 0L) hash ^= AcceptedJ.GetHashCode();
       if (DeliveriesSha256.Length != 0) hash ^= DeliveriesSha256.GetHashCode();
+      if (ArmedW != 0L) hash ^= ArmedW.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -1777,6 +1799,10 @@ namespace Ballast.Contracts.Dispatch.V1 {
         output.WriteRawTag(50);
         output.WriteString(DeliveriesSha256);
       }
+      if (ArmedW != 0L) {
+        output.WriteRawTag(56);
+        output.WriteInt64(ArmedW);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -1811,6 +1837,10 @@ namespace Ballast.Contracts.Dispatch.V1 {
         output.WriteRawTag(50);
         output.WriteString(DeliveriesSha256);
       }
+      if (ArmedW != 0L) {
+        output.WriteRawTag(56);
+        output.WriteInt64(ArmedW);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -1838,6 +1868,9 @@ namespace Ballast.Contracts.Dispatch.V1 {
       }
       if (DeliveriesSha256.Length != 0) {
         size += 1 + pb::CodedOutputStream.ComputeStringSize(DeliveriesSha256);
+      }
+      if (ArmedW != 0L) {
+        size += 1 + pb::CodedOutputStream.ComputeInt64Size(ArmedW);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -1871,6 +1904,9 @@ namespace Ballast.Contracts.Dispatch.V1 {
       }
       if (other.DeliveriesSha256.Length != 0) {
         DeliveriesSha256 = other.DeliveriesSha256;
+      }
+      if (other.ArmedW != 0L) {
+        ArmedW = other.ArmedW;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -1918,6 +1954,10 @@ namespace Ballast.Contracts.Dispatch.V1 {
             DeliveriesSha256 = input.ReadString();
             break;
           }
+          case 56: {
+            ArmedW = input.ReadInt64();
+            break;
+          }
         }
       }
     #endif
@@ -1962,6 +2002,10 @@ namespace Ballast.Contracts.Dispatch.V1 {
           }
           case 50: {
             DeliveriesSha256 = input.ReadString();
+            break;
+          }
+          case 56: {
+            ArmedW = input.ReadInt64();
             break;
           }
         }

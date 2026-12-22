@@ -76,4 +76,7 @@ message DeliveryManifest {
   int64 accepted_j = 5;
   // SHA-256, lowercase hex, over the sorted lines "device_id:accepted_j", each ended by a newline.
   string deliveries_sha256 = 6;
+  // What the homes had confirmed when the event opened. Less than was sold if there were too few homes; standing ready is
+  // paid for the smaller of the two.
+  int64 armed_w = 7;
 }

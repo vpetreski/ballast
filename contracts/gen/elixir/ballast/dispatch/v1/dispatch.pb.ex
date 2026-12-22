@@ -97,4 +97,5 @@ defmodule Ballast.Dispatch.V1.DeliveryManifest do
   field :deliveries, 4, type: :int32
   field :accepted_j, 5, type: :int64, json_name: "acceptedJ"
   field :deliveries_sha256, 6, type: :string, json_name: "deliveriesSha256"
+  field :armed_w, 7, type: :int64, json_name: "armedW"
 end

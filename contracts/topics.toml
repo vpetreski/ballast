@@ -82,7 +82,7 @@ key = "event_id"
 partitions = 1
 retention_hours = 2160
 from = "dispatch"
-to = ["ledger", "copilot"]
+to = ["ledger", "copilot", "members"]
 [topics."ledger.postings.v1"]
 message = "ballast.ledger.v1.Posting"
 key = "account_id/posting_id"
