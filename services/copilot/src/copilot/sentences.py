@@ -6,12 +6,11 @@ published: a model may choose among them, but one that this module would not wri
 
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
+from fractions import Fraction
 from itertools import product
 
 from copilot.evidence import US, Result, Telemetry
 from copilot.units import spell
-
-PEAK_IS_LATE_US = 2 * US  # homes report once a second, so the picture may be a second or so behind the homes
 
 type Said = Iterator[tuple[str, str]]  # what kind of sentence, and the sentence
 
@@ -24,8 +23,9 @@ class Sentence:
 
 
 def kind_of(result: Result) -> str:
-    """`event`, `curve`, ... or `telemetry`."""
-    return "telemetry" if Telemetry.read(result.query_id) else result.query_id.split("/")[4]
+    """`event`, `curve`, ... or what was asked of pulse: `reporting`, ..."""
+    question = Telemetry.read(result.query_id)
+    return question.metric if question else result.query_id.split("/")[4]
 
 
 def sentences(results: Iterable[Result]) -> list[Sentence]:
@@ -93,30 +93,44 @@ def of_verdicts(v: Result) -> Said:
 
 
 def of_manifest(m: Result) -> Said:
-    yield "accepted", f"{spell('_j', m['accepted_j'])} were accepted from {m['homes']:,} homes."
+    yield "accepted", f"{spell('_j', m['accepted_j'])} were accepted in the settlement of {m['homes']:,} homes."
 
 
-def of_event_and_telemetry(e: Result, t: Result) -> Said:
-    """Only from an answer without gaps: the highest value of half an answer is not the highest."""
-    question = Telemetry.read(t.query_id)
-    if question is None or question.step != 1 or len(t.rows) != (question.to_us - question.from_us) // US:
+def of_live_homes(e: Result, power: Result, heard: Result) -> Said:
+    """Whether the homes were quick enough: were they at work by the last full second before the lowest frequency?
+
+    Not every home is heard in every second, so a total alone says little. Compared is the average of the homes heard.
+    """
+    about, also = Telemetry.read(power.query_id), Telemetry.read(heard.query_id)
+    if about is None or also is None or about.scope != also.scope or not (complete(power) and complete(heard)):
         return
-    if question.metric == "homes_power_w":
-        peak = max(value for _, value in t.rows)
-        if peak <= 0:
-            return
-        who = "The homes" if question.scope == "grid" else f"The homes of {question.scope}"
-        most = f"{who} gave most power, {spell('_w', peak)}, in the second from"
-        at = next(int(moment) for moment, value in t.rows if value == peak)
-        when, lowest = spell("_us", at), f"the frequency was lowest at {spell('_us', e['nadir_at_us'])}"
-        if at - e["nadir_at_us"] > PEAK_IS_LATE_US:
-            yield "late", f"{most} {when} of scenario time, late: {lowest}."
-        else:
-            yield "in_time", f"{most} {when} of scenario time; {lowest}."
-    elif question.metric == "reporting":
-        during = [value for moment, value in t.rows if e["opened_at_us"] - US < int(moment) <= e["closed_at_us"]]
-        where = "" if question.scope == "grid" else f" of {question.scope}"
-        yield "reporting", f"During the event at least {min(during):,} homes{where} were reporting live."
+    watts, homes = dict(power.rows), dict(heard.rows)
+    seconds = [at for at in homes if homes[at] > 0]
+    before = max((int(at) for at in seconds if int(at) + US <= e["nadir_at_us"]), default=None)
+    best = max(seconds, key=lambda at: Fraction(watts[at], homes[at]), default=None)
+    if before is None or best is None or watts[best] <= 0:
+        return
+    who = "homes" if about.scope == "grid" else f"homes of {about.scope}"
+    then, most = spell("_w", watts[before]), spell("_w", watts[best])
+    start = f"In the last full second before the lowest frequency the {homes[before]:,} {who} heard gave {then}"
+    if 2 * Fraction(watts[before], homes[before]) >= Fraction(watts[best], homes[best]):
+        yield "in_time", f"{start}: they answered in time."
+    else:
+        yield "late", f"{start}; at their strongest, {homes[best]:,} gave {most}: they answered late."
+
+
+def of_event_and_heard(e: Result, heard: Result) -> Said:
+    about = Telemetry.read(heard.query_id)
+    if about is not None and complete(heard):
+        during = [homes for at, homes in heard.rows if e["opened_at_us"] - US < int(at) <= e["closed_at_us"]]
+        who = "homes were" if about.scope == "grid" else f"homes of {about.scope} were"
+        yield "heard", f"In every second of the event at least {min(during):,} {who} heard."
+
+
+def complete(t: Result) -> bool:
+    """Without gaps, second by second: the highest value of half an answer is not the highest."""
+    question = Telemetry.read(t.query_id)
+    return question is not None and question.step == 1 and len(t.rows) == (question.to_us - question.from_us) // US
 
 
 def of_curve(c: Result) -> Said:
@@ -133,6 +147,7 @@ FORMS: tuple[tuple[tuple[str, ...], Callable[..., Said]], ...] = (
     (("event", "reference"), of_event_and_reference),
     (("verdicts",), of_verdicts),
     (("manifest",), of_manifest),
-    (("event", "telemetry"), of_event_and_telemetry),
+    (("event", "homes_power_w", "reporting"), of_live_homes),
+    (("event", "reporting"), of_event_and_heard),
     (("curve",), of_curve),
 )

@@ -34,7 +34,7 @@ type Explain = Callable[..., tuple[Any, str, str | None]]
 
 @pytest.fixture
 def book() -> Notebook:
-    return notebook([good(n) for n in range(1, 4)], pulse(lambda at: 40_000_000 if at == 7_000_000 else 1))
+    return notebook([good(n) for n in range(1, 4)], pulse(lambda _: 1))
 
 
 @pytest.fixture
@@ -185,7 +185,7 @@ def test_a_model_that_obeys_an_attacker_achieves_nothing(explain: Explain) -> No
 
 def test_a_true_selection_cannot_hide_the_trouble() -> None:
     lying = Verdict("home-00002", "DISPUTED", 100_000, 200_000, 100_000, 0)
-    accepted = "100 kJ were accepted from 2 homes."
+    accepted = "100 kJ were accepted in the settlement of 2 homes."
     book = notebook([good(1), lying])
     about = next(s for s in sentences(book.basics()) if s.text == accepted)
     body = {"findings": [cited(about).model_dump()]}

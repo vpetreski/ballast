@@ -22,12 +22,12 @@ def silent(_: Telemetry) -> Result | None:
     return None
 
 
-def pulse(value: Callable[[int], int]) -> Callable[[Telemetry], Result]:
-    """A pulse in which every metric has this value at each moment."""
+def pulse(value: Callable[[int], int], heard: int = 40) -> Callable[[Telemetry], Result]:
+    """A pulse that heard so many homes in every second, and in which all else has this value."""
 
     def ask(q: Telemetry) -> Result:
         moments = range(q.from_us, q.to_us, q.step * US)
-        return Result.of(q.query_id, tuple((at, value(at)) for at in moments))
+        return Result.of(q.query_id, tuple((at, heard if q.metric == "reporting" else value(at)) for at in moments))
 
     return ask
 

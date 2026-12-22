@@ -175,13 +175,14 @@ def basics(about: About) -> Evidence:
 
 @routes.get("/v1/events/{event_id}/evidence/telemetry")
 def asked_pulse(about: About, scope: str, metric: str) -> Evidence:
+    metrics = [metric, "reporting"] if metric == "homes_power_w" else [metric]  # a sum needs to know of how many
     try:
-        result = about.telemetry(scope, metric)
+        results = [r for r in (about.telemetry(scope, m) for m in metrics) if r is not None]
     except ValueError as e:
         raise HTTPException(422, str(e)) from None
-    if result is None:
+    if len(results) < len(metrics):
         raise HTTPException(503, "pulse has no answer to this; do without it")
-    return evidence(about, [result])
+    return evidence(about, results)
 
 
 @routes.get("/v1/events/{event_id}/evidence/curve")

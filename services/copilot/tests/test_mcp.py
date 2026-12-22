@@ -35,13 +35,13 @@ def test_a_client_can_ask_and_nothing_else() -> None:
                 "missing": await client.call_tool("read_event", {"event_id": "../proposals"}),
             }
 
-    with served(replay.app({EVENT_ID: notebook(ask=pulse(lambda _: 50))})) as url:
+    with served(replay.app({EVENT_ID: notebook(ask=pulse(lambda _: 50, heard=50))})) as url:
         said = anyio.run(talk, url)
     assert [t.name for t in said["tools"]] == ["list_events", "read_event", "read_telemetry", "try_curve"]
     assert all(t.annotations.read_only_hint for t in said["tools"])
     event = json.loads(said["event"].content[0].text)
     assert "The frequency fell to 49.195 Hz, 1.9 s after the event began." in [s["text"] for s in event["sentences"]]
-    assert "at least 50 homes were reporting live" in said["power"].content[0].text
+    assert "at least 50 homes were heard" in said["power"].content[0].text
     assert EVENT_ID in said["events"].content[0].text
     assert said["wrong"].is_error
     assert "scope is grid or district-NN" in said["wrong"].content[0].text

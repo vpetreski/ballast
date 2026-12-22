@@ -108,7 +108,7 @@ def test_an_answer_with_gaps_or_without_rows_says_nothing() -> None:
         found = [book.telemetry("grid", metric) for metric in ("homes_power_w", "reporting")]
         assert [r is not None for r in found] == [True, True]
         assert not [
-            s for s in sentences([*book.basics(), *(r for r in found if r)]) if s.kind in {"in_time", "reporting"}
+            s for s in sentences([*book.basics(), *(r for r in found if r)]) if s.kind in {"in_time", "late", "heard"}
         ]
 
 
@@ -174,7 +174,10 @@ def test_the_rules_say_only_what_passes(book: Notebook) -> None:
 
 
 def test_the_rules_propose_a_change_only_when_the_curve_is_the_question() -> None:
-    in_time, late = pulse(lambda at: 40_000_000 if at == 7_000_000 else 1), pulse(lambda at: at // 100)
+    in_time, late = (
+        pulse(lambda at: 50 if at >= 6_000_000 else 0, heard=40),
+        pulse(lambda at: at // 1_000_000, heard=40),
+    )
     absent = [Verdict(f"home-{n:05d}", "ABSENT", 100_000, 0, 0, 0) for n in range(10, 12)]
     assert rules.write(notebook(ask=in_time)).change == Change(deadband_uhz=15_000, full_at_uhz=400_000)
     assert rules.write(notebook()).change is None  # without telemetry nobody knows whether they were in time

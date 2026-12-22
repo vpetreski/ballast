@@ -20,8 +20,8 @@ def essentials(notebook: Notebook) -> list[Claim]:
 
 
 def known(notebook: Notebook) -> list[Sentence]:
-    basics, power = notebook.basics(), notebook.telemetry("grid", "homes_power_w")
-    return sentences([*basics, power] if power else basics)
+    live = [notebook.telemetry("grid", metric) for metric in ("homes_power_w", "reporting")]
+    return sentences([*notebook.basics(), *(r for r in live if r is not None)])
 
 
 def write(notebook: Notebook) -> Draft:

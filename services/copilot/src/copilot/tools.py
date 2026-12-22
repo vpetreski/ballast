@@ -20,7 +20,10 @@ READ_TELEMETRY = (
     " `sentences` lists what may be said about the answer; it is empty when seconds are missing."
 )
 SCOPE = '"grid", or a district: "district-00" to "district-19"'
-METRIC = '"homes_power_w" (power given by the homes), "reporting" (homes heard) or "frequency_median_uhz"'
+METRIC = (
+    '"homes_power_w" (what the homes heard in that second gave together; comes with `reporting`), "reporting" (how many'
+    ' homes were heard in that second) or "frequency_median_uhz"'
+)
 TRY_CURVE = (
     "Compares a response curve with the standard one at the frequency where an event begins. Use it before proposing a"
     " change. Within deadband_uhz of the nominal frequency a home gives nothing (10000 to 30000 microhertz); from"
