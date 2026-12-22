@@ -103,8 +103,7 @@ and 8 GB). The test also prints how late a loop that sleeps 10 ms woke up, here 
 the p99: in a run where it was 1,548 ms, the p99 of the evidence was 1,611 ms and 17,887 readings were dropped.
 
 Memory while Kafka was stopped for 20 s and 3,860 frames waited in the homes: 136 MiB before, at most 144 MiB during it
-(`services/gateway/check integration TestStackKafkaGoneAndBack`, a build with the race detector, which needs several times
-the memory of the real one).
+(`services/gateway/check integration TestStackKafkaGoneAndBack`, a build with the race detector).
 
 ## Run and test only this module
 
