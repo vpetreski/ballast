@@ -399,7 +399,7 @@ def copilot() -> None:
                 meta=meta(f"proposal-{event}", e.closed_at_us), proposal_id=f"proposal-{event}", event_id=event,
                 findings=[copilot_v1.Claim(text=text, citations=[cite])], change=copilot_v1.ParameterChange(deadband_uhz=15_000, full_at_uhz=500_000)))
             bus.flush()
-            proposals.append({"proposal_id": f"proposal-{event}", "event_id": event, "finding": text})
+            proposals.append({"proposal_id": f"proposal-{event}", "event_id": event, "findings": [{"text": text}]})
 
 
 def wait() -> None:
