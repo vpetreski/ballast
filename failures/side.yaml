@@ -1,0 +1,10 @@
+# A second, smaller Ballast beside the one under test, for the moment that happens only once in the life of a stack: the
+# arming of its first award. It uses the images of the stack beside it and opens one door, on a port that Docker chooses.
+services:
+  kafka: {ports: !reset []}
+  postgres: {ports: !reset []}
+  edge: {image: "${BALLAST_BESIDE:?}-edge", ports: !override ["127.0.0.1::7410"]}
+  gateway: {image: "${BALLAST_BESIDE}-gateway", ports: !reset []}
+  forecast: {image: "${BALLAST_BESIDE}-forecast", ports: !reset []}
+  market: {image: "${BALLAST_BESIDE}-market", ports: !reset []}
+  dispatch: {image: "${BALLAST_BESIDE}-dispatch", ports: !reset []}
