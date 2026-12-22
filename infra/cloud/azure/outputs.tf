@@ -12,6 +12,11 @@ output "postgres_host" {
   value = azurerm_postgresql_flexible_server.main.fqdn
 }
 
+output "postgres_admin_secret" {
+  description = "Read once, by whoever makes the databases and their owners."
+  value       = "${azurerm_key_vault.main.vault_uri}secrets/admin-db"
+}
+
 output "secrets" {
   description = "Kubernetes Secret the chart expects → where its value lives."
   value       = { for name in keys(local.secrets) : name => "${azurerm_key_vault.main.vault_uri}secrets/${name}" }

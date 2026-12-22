@@ -12,7 +12,7 @@ output "postgres_host" {
   value = aws_db_instance.main.address
 }
 
-output "postgres_admin_secret_arn" {
+output "postgres_admin_secret" {
   description = "Read once, by whoever makes the databases and their owners."
   value       = aws_db_instance.main.master_user_secret[0].secret_arn
 }

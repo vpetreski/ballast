@@ -62,7 +62,7 @@ resource "google_managed_kafka_acl" "main" {
 }
 
 resource "google_secret_manager_secret" "main" {
-  for_each            = local.secrets
+  for_each            = setunion(keys(local.secrets), ["admin-db"]) # no service reads that one
   secret_id           = "${var.name}-${each.key}"
   deletion_protection = true
   replication {
@@ -79,13 +79,13 @@ resource "google_secret_manager_secret" "main" {
 # Made during the run and written straight to where they are used: neither the plan nor the state ever holds a password.
 # The keys-* secrets stay empty here. Whoever makes the signing key and the certificates puts them in.
 ephemeral "random_password" "main" {
-  for_each = local.passwords
+  for_each = setunion(local.passwords, ["admin-db"])
   length   = 40
   special  = false
 }
 
 resource "google_secret_manager_secret_version" "password" {
-  for_each               = local.passwords
+  for_each               = setunion(local.passwords, ["admin-db"])
   secret                 = google_secret_manager_secret.main[each.key].id
   secret_data_wo         = ephemeral.random_password.main[each.key].result
   secret_data_wo_version = "1" # raise it here and in data.tf to change the passwords

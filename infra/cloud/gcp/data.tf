@@ -63,19 +63,11 @@ resource "google_sql_database_instance" "main" {
   depends_on = [google_service_networking_connection.google_services, google_kms_crypto_key_iam_member.google]
 }
 
-# Only here can Terraform finish the job: a database per service and its user.
-resource "google_sql_database" "service" {
-  for_each        = local.databases
-  name            = each.key
-  instance        = google_sql_database_instance.main.name
-  deletion_policy = "ABANDON" # removing a line here must never drop a ledger
-}
-
-resource "google_sql_user" "service" {
-  for_each            = local.databases
-  name                = each.key
+# One user, for whoever makes the databases and their owners. Not one per service: Cloud SQL puts every user made this way into its
+# role cloudsqlsuperuser, and six services in one role are not kept apart. See "A database per service" in ../README.md.
+resource "google_sql_user" "admin" {
+  name                = "ballast_admin"
   instance            = google_sql_database_instance.main.name
-  password_wo         = ephemeral.random_password.main["${each.key}-db"].result
+  password_wo         = ephemeral.random_password.main["admin-db"].result
   password_wo_version = 1
-  deletion_policy     = "ABANDON"
 }

@@ -150,7 +150,7 @@ run "identities" {
   # Who can give orders to batteries.
   assert {
     condition = [for r in azurerm_role_assignment.topic : r.principal_id
-      if r.role_definition_name == "Azure Event Hubs Data Sender" && endswith(r.scope, "/dispatch.commands.v1")] == ["00000000-0000-0000-0000-0000000000d1"]
+    if r.role_definition_name == "Azure Event Hubs Data Sender" && endswith(r.scope, "/dispatch.commands.v1")] == ["00000000-0000-0000-0000-0000000000d1"]
     error_message = "Only dispatch may write orders."
   }
   assert {

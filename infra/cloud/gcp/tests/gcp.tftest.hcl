@@ -70,7 +70,7 @@ run "identities" {
     error_message = "A topic without a rule is open to everyone who can connect."
   }
   assert {
-    condition     = alltrue([for u in google_sql_user.service : u.password == null]) && alltrue([for v in google_secret_manager_secret_version.password : v.secret_data == null])
+    condition     = google_sql_user.admin.password == null && alltrue([for v in google_secret_manager_secret_version.password : v.secret_data == null])
     error_message = "A password must never be in the plan or the state."
   }
 }

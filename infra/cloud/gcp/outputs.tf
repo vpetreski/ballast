@@ -12,9 +12,14 @@ output "postgres_host" {
   value = google_sql_database_instance.main.private_ip_address
 }
 
+output "postgres_admin_secret" {
+  description = "Read once, by whoever makes the databases and their owners."
+  value       = google_secret_manager_secret.main["admin-db"].id
+}
+
 output "secrets" {
   description = "Kubernetes Secret the chart expects → where its value lives."
-  value       = { for name, s in google_secret_manager_secret.main : name => s.id }
+  value       = { for name in keys(local.secrets) : name => google_secret_manager_secret.main[name].id }
 }
 
 output "service_accounts" {

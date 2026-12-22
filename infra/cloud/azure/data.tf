@@ -54,6 +54,7 @@ resource "azurerm_eventhub" "topic" {
   }
 }
 
+# The databases and their owners inside it are not Terraform's to make: see "A database per service" in ../README.md.
 resource "azurerm_postgresql_flexible_server" "main" {
   name                          = "${var.name}-${var.suffix}"
   resource_group_name           = azurerm_resource_group.main.name
@@ -95,12 +96,4 @@ resource "azurerm_postgresql_flexible_server" "main" {
     ignore_changes  = [zone, high_availability[0].standby_availability_zone] # they swap when it fails over
   }
   depends_on = [azurerm_role_assignment.data_key, azurerm_private_dns_zone_virtual_network_link.main]
-}
-
-# The databases. Their owners are roles inside PostgreSQL, which no Azure resource makes: see "A database per service" in ../README.md.
-resource "azurerm_postgresql_flexible_server_database" "service" {
-  for_each  = local.databases
-  name      = each.key
-  server_id = azurerm_postgresql_flexible_server.main.id
-  lifecycle { prevent_destroy = true }
 }

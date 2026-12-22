@@ -86,8 +86,8 @@ resource "aws_db_parameter_group" "main" {
   lifecycle { create_before_destroy = true }
 }
 
-# One instance with a standby in another zone. The six databases and their owners inside it are not Terraform's to make:
-# the AWS provider has no such resource. See "A database per service" in ../README.md.
+# One instance with a standby in another zone. The databases and their owners inside it are not Terraform's to make: see
+# "A database per service" in ../README.md.
 resource "aws_db_instance" "main" {
   identifier            = var.name
   engine                = "postgres"
