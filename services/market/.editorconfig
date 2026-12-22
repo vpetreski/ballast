@@ -1,0 +1,25 @@
+root = true
+
+[*.cs]
+indent_style = space
+indent_size = 4
+max_line_length = 130
+insert_final_newline = true
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_style_var_for_built_in_types = true:warning
+csharp_style_var_when_type_is_apparent = true:warning
+csharp_style_var_elsewhere = true:warning
+dotnet_diagnostic.IDE0005.severity = warning # unused using
+dotnet_diagnostic.IDE0055.severity = warning # formatting
+
+# There is no synchronization context in a console program, so ConfigureAwait(false) would only be noise.
+dotnet_diagnostic.CA2007.severity = none
+
+[tests/**.cs]
+dotnet_diagnostic.CA1707.severity = none # a test's name is a sentence, with underscores for spaces
+dotnet_diagnostic.CA1515.severity = none # xunit runs public classes
+dotnet_diagnostic.CA1062.severity = none # and it is xunit that calls them, never with null
+dotnet_diagnostic.CA5394.severity = none # chance decides when a test kills, not a secret
+
+[**/contracts/gen/**.cs]
+generated_code = true
