@@ -8,7 +8,7 @@ RUN --mount=type=cache,id=ballast-ledger-gradle,target=/home/gradle/.gradle \
     GRADLE_USER_HOME=/home/gradle/.gradle gradle --no-daemon --console=plain bootJar
 RUN java -Djarmode=tools -jar build/libs/ledger.jar extract --destination /app
 
-FROM eclipse-temurin:25.0.5.1_2-jre-ubi10-minimal
+FROM eclipse-temurin:27.0.1.0-jre-ubi10-minimal
 COPY --from=build /app /app
 # glibc keeps a pool of memory per thread and core; two are enough and keep the process small.
 ENV MALLOC_ARENA_MAX=2
