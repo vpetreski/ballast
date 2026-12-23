@@ -35,7 +35,7 @@ pub struct Trip {
     pub case: Case,
     /// When the run starts from rest; the unit is lost `trip.at_s` later.
     pub began_us: i64,
-    /// Recordings that ended up to here are on disk already.
+    /// Recordings that began before this moment are on disk already.
     pub recorded_until_us: i64,
 }
 
@@ -104,6 +104,8 @@ pub struct Reading {
 pub trait News {
     /// Live readings of one moment, in the order of the homes.
     fn readings(&mut self, readings: Vec<Reading>);
+    /// An order reached the running physics only after its time and acts from this moment on.
+    fn in_force(&mut self, home: usize, order: &Command, from_us: i64);
     fn recorded(&mut self, recording: Recording);
     fn finished(&mut self, stored_j: Vec<f64>);
 }
@@ -214,7 +216,7 @@ impl World {
             }
             // While the run is catching up, what the homes measure is not yet what they measure now.
             if self.run_us() >= self.now_us {
-                self.obey(self.now_us);
+                self.obey(self.now_us, news);
                 self.read_out(news);
             }
         }
@@ -227,18 +229,19 @@ impl World {
     }
 
     fn step_run(&mut self, news: &mut impl News) {
-        self.obey(self.run_us());
+        self.obey(self.run_us(), news);
         let Some(Running { trip, run }) = self.running.as_mut() else {
             return;
         };
         run.step(&mut self.fleet);
         let (at_us, measured) = (trip.began_us + run.grid().elapsed_us(), run.measured_uhz());
-        let mut recording = self.recorder.observe(at_us, measured, &self.fleet, &self.acting);
         let over = at_us - trip.began_us >= RUN_US;
-        if over {
-            recording = recording.or_else(|| self.recorder.close(at_us, measured, &self.fleet));
-        }
-        if let Some(recording) = recording.filter(|r| r.to_us > trip.recorded_until_us) {
+        let recording = if over {
+            self.recorder.close(at_us, measured, &self.fleet)
+        } else {
+            self.recorder.observe(at_us, measured, &self.fleet, &self.acting)
+        };
+        if let Some(recording) = recording.filter(|r| r.from_us >= trip.recorded_until_us) {
             news.recorded(recording);
         }
         if over {
@@ -248,13 +251,17 @@ impl World {
     }
 
     /// Puts the orders in force that are due by `at_us`.
-    fn obey(&mut self, at_us: i64) {
+    fn obey(&mut self, at_us: i64, news: &mut impl News) {
+        let mid_run = self.running.as_ref().is_some_and(|r| r.trip.began_us < at_us);
         while self.coming.front().is_some_and(|(from_us, ..)| *from_us <= at_us) {
-            let Some((_, home, order)) = self.coming.pop_front() else {
+            let Some((from_us, home, order)) = self.coming.pop_front() else {
                 return;
             };
             let newer = |held: &Arc<Command>| (order.epoch, order.version) > (held.epoch, held.version);
             if self.held[home].as_ref().is_none_or(newer) {
+                if mid_run && from_us <= at_us - STEP_US {
+                    news.in_force(home, &order, at_us);
+                }
                 self.held[home] = Some(order);
                 self.follow(home, at_us);
             }
@@ -289,6 +296,13 @@ impl World {
             curve.full_at_uhz = curve.deadband_uhz + 2 * (curve.full_at_uhz - curve.deadband_uhz);
         }
         self.fleet.set_curve(home, curve);
+        if let Some(order) = &acting
+            && !self.acting[home]
+                .as_ref()
+                .is_some_and(|before| Arc::ptr_eq(before, order))
+        {
+            self.recorder.joins(home, order);
+        }
         self.armed = self.armed + usize::from(acting.is_some()) - usize::from(self.acting[home].is_some());
         self.acting[home] = acting;
     }
@@ -381,12 +395,15 @@ pub fn turn(
 
 #[cfg(test)]
 mod tests {
+    use proptest::prelude::*;
+
     use super::*;
     use crate::home::tests::arm;
 
     #[derive(Default)]
     struct Heard {
         readings: Vec<Reading>,
+        in_force: Vec<(i64, usize, Arc<Command>)>,
         recordings: Vec<Recording>,
         stored_j: Vec<Vec<f64>>,
     }
@@ -394,6 +411,9 @@ mod tests {
     impl News for Heard {
         fn readings(&mut self, readings: Vec<Reading>) {
             self.readings.extend(readings);
+        }
+        fn in_force(&mut self, home: usize, order: &Command, from_us: i64) {
+            self.in_force.push((from_us, home, Arc::new(order.clone())));
         }
         fn recorded(&mut self, recording: Recording) {
             self.recordings.push(recording);
@@ -431,10 +451,20 @@ mod tests {
 
     /// Runs one trip in uneven bites, as a real clock would.
     fn tell(world: &mut World) -> Heard {
+        tell_with(world, Vec::new())
+    }
+
+    /// The same with orders that reach the world at some moment after they were accepted.
+    fn tell_with(world: &mut World, orders: Vec<(i64, i64, usize, Command)>) -> Heard {
         let mut heard = Heard::default();
+        let mut orders = orders.into_iter().peekable();
         let mut now = 0;
         for bite in [700, 1_000, 5_300, 40_000].into_iter().cycle() {
             now += bite;
+            while let Some((_, from_us, home, order)) = orders.next_if(|(reach_us, ..)| *reach_us <= now) {
+                let order = Arc::new(order);
+                world.hear(Decided::Order { home, from_us, order });
+            }
             while !world.advance(now, &mut heard) {}
             if now > RUN_US + 1_000_000 {
                 return heard;
@@ -518,6 +548,130 @@ mod tests {
         let mut world = armed_world(7, Faults::default(), Some(stored));
         while !world.advance(RUN_US * 3, &mut rest) {}
         assert_eq!(rest.recordings, whole.recordings[1..]);
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(8))]
+        /// However late the orders reached the running physics: what is on disk is enough to compute the same run.
+        #[test]
+        fn a_run_with_orders_in_the_middle_is_recomputed_exactly(
+            times in prop::collection::vec((5_100_000_i64..40_000_000, 10_000_i64..60_000), 1..12),
+        ) {
+            let mut from_us: Vec<_> = times.iter().map(|(from, _)| *from).collect();
+            from_us.sort_unstable();
+            let mut reach_us = 0;
+            let mut orders = Vec::new();
+            for (n, (from, (_, late))) in from_us.into_iter().zip(&times).enumerate() {
+                reach_us = reach_us.max(from + late); // the keeper tells them in their order
+                let mut order = arm(n % 5, 1, 2 + i64::try_from(n).unwrap());
+                order.curve.as_mut().unwrap().power_limit_w += 100 * i32::try_from(n + 1).unwrap();
+                orders.push((reach_us, from, n % 5, order));
+            }
+            let live = tell_with(&mut armed_world(7, Faults::default(), Some(trip(Case::C))), orders.clone());
+
+            let mut disk: Vec<_> = orders.into_iter().map(|(_, from, home, order)| (from, home, order)).collect();
+            for (from, home, order) in &live.in_force {
+                for on_disk in disk.iter_mut().filter(|(_, h, o)| h == home && o.version == order.version) {
+                    on_disk.0 = *from;
+                }
+            }
+            disk.sort_by_key(|(from, home, order)| (*from, *home, order.version));
+            let again = |trip| {
+                let mut world = armed_world(7, Faults::default(), Some(trip));
+                for (from_us, home, order) in disk.clone() {
+                    world.hear(Decided::Order { home, from_us, order: Arc::new(order) });
+                }
+                let mut heard = Heard::default();
+                while !world.advance(RUN_US * 3, &mut heard) {}
+                heard
+            };
+            let late = again(trip(Case::C));
+            prop_assert_eq!(&live.recordings, &late.recordings);
+            prop_assert_eq!(&live.stored_j, &late.stored_j);
+            // Even a run that came out a step longer would not be told twice.
+            let stored = Trip { recorded_until_us: live.recordings[0].to_us - STEP_US, ..trip(Case::C) };
+            prop_assert_eq!(&again(stored).recordings, &live.recordings[1..]);
+        }
+    }
+
+    /// Homes 0 to 5: armed before the trip; armed, asked for more, taken over by the next award, or released in the
+    /// middle; and asked for more when the grid was calm again.
+    #[test]
+    fn a_home_tells_only_what_it_did_under_the_order_it_names() {
+        const MIDDLE: i64 = 20_000_000;
+        const CALM: i64 = 125_000_000;
+        let more = |home| {
+            let mut order = arm(home, 1, 2);
+            order.curve.as_mut().unwrap().power_limit_w = 5000;
+            order
+        };
+        let mut next_award = arm(3, 1, 2);
+        next_award.award_id = "award-2".into();
+        let mut release = arm(4, 1, 2);
+        release.kind = CommandKind::Release.into();
+        let mut world = World::new(scenario(), 0, &[FULL_J; 6], Faults::default(), Some(trip(Case::B)));
+        for home in [0, 2, 3, 4, 5] {
+            let order = Arc::new(arm(home, 1, 1));
+            world.hear(Decided::Order {
+                home,
+                from_us: 0,
+                order,
+            });
+        }
+        let orders = [
+            (MIDDLE, 1, arm(1, 1, 1)),
+            (MIDDLE, 2, more(2)),
+            (MIDDLE, 3, next_award),
+            (MIDDLE, 4, release),
+            (CALM, 5, more(5)),
+        ];
+        let heard = tell_with(&mut world, orders.map(|(at, home, order)| (at, at, home, order)).into());
+        let r = &heard.recordings[0];
+        assert!(r.from_us < MIDDLE && r.to_us > CALM);
+
+        let began = |home: usize| r.samples[r.since[home]].0;
+        for home in [0, 3, 4, 5] {
+            assert_eq!(began(home), r.from_us, "home {home}");
+        }
+        for home in [1, 2] {
+            assert!(
+                (MIDDLE..=MIDDLE + 150_000).contains(&began(home)),
+                "home {home}: {}",
+                began(home)
+            );
+        }
+        let told: Vec<_> = r
+            .acting
+            .iter()
+            .flatten()
+            .map(|o| (o.award_id.as_str(), o.version))
+            .collect();
+        assert_eq!(
+            told,
+            [
+                ("award-1", 1),
+                ("award-1", 1),
+                ("award-1", 2),
+                ("award-1", 1),
+                ("award-1", 1),
+                ("award-1", 1)
+            ]
+        );
+        // What dispatch will ask: did it do what the named order owed at these frequencies?
+        for home in [0, 1, 2, 5] {
+            let curve = home::curve(r.acting[home].as_ref().unwrap()).unwrap();
+            let owed_j: i64 = r.samples[r.since[home]..]
+                .windows(2)
+                .map(|s| i64::from(curve.power_w(s[0].1) + curve.power_w(s[1].1)) * (s[1].0 - s[0].0) / 2)
+                .sum::<i64>()
+                / 1_000_000;
+            for done_j in [r.logged_j[home], r.metered_j[home]] {
+                assert!(
+                    (done_j - owed_j).abs() * 20 < owed_j,
+                    "home {home} did {done_j} J of {owed_j} J"
+                );
+            }
+        }
     }
 
     #[test]

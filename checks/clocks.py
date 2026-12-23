@@ -19,12 +19,19 @@ READS = {
     ".rb": r"\bTime\.(?:now|current)\b|\bDateTime\.now\b|\bProcess\.clock_gettime\b",
     ".ts": r"\bDate\.now\(|\bnew Date\(\)|\bperformance\.now\(",
     ".tsx": r"\bDate\.now\(|\bnew Date\(\)|\bperformance\.now\(",
+    ".sql": r"(?!)",  # nothing but the SQL below
 }
+# The database has a clock too, and SQL is written inside every other language. A bare now() is SQL in all of them.
+SQL = re.compile(r"(?<![\w.:])now\(\)|\b(?:clock|statement|transaction)_timestamp\(|\bcurrent_(?:timestamp|date|time)\b", re.IGNORECASE)
 ADAPTER = re.compile(r"clock\.\w+$", re.IGNORECASE)
 NOT_THE_SERVICE = {"test", "tests", "integrationTest", "bench", "benches", "vendor", "spec", "e2e", "scripts"}
 ALLOWED = {
     "services/control-room/src/physics/sweep.worker.ts": "gives the browser a pause every 30 ms",
     "services/control-room/src/stage/player.ts": "the clock of the picture itself",
+    "services/dispatch/src/main/kotlin/Arming.kt": "how long a sent order stays in the outbox",
+    "services/dispatch/src/main/kotlin/Database.kt": "the lease, by the one clock that all instances share",
+    "services/dispatch/src/main/kotlin/Kafka.kt": "when a message left the outbox",
+    "services/dispatch/src/main/resources/db/migration/V1__dispatch.sql": "the first lease has run out already",
     "services/edge/crates/edge/src/concentrator.rs": "Tokio's timer clock, for retries only; tests can stop it",
     "services/ledger/src/main/java/io/vanja/ballast/ledger/LedgerApplication.java": "creates the one Clock that is passed around",
     "services/market/src/Program.cs": "creates the one TimeProvider that is passed around",
@@ -40,7 +47,7 @@ def main() -> int:
         if pattern is None or NOT_THE_SERVICE & set(path.parts) or path.stem.endswith("_test") or not (ROOT / path).is_file():
             continue
         seen += 1
-        lines = [n for n, line in enumerate((ROOT / path).read_text().splitlines(), 1) if re.search(pattern, line)]
+        lines = [n for n, line in enumerate((ROOT / path).read_text().splitlines(), 1) if re.search(pattern, line) or SQL.search(line)]
         if lines and name in ALLOWED:
             used.add(name)
         elif lines and not ADAPTER.search(path.name):
