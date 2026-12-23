@@ -29,6 +29,7 @@ The copilot was stopped during an event:
 | the copilot does not answer | `docker start ballast-copilot-1`. It explains everything it missed. |
 | 503 | It cannot reach Kafka or PostgreSQL: `./ballast logs --tail 3 copilot`, then [Kafka is down](kafka.md) or `docker start ballast-postgres-1` |
 | 200, and the event is not settled | That is the reason: [An event is not settled](event-not-settled.md) |
+| 200, the event is settled, and the database `copilot` was lost | Nothing. It goes on with the next event, and explains and asks nothing twice. What it had said is kept in the topic `copilot.proposals.v1` for 90 days. |
 | there is one, but it says little | `./ballast logs copilot` says `pulse did not answer`. The sentences are true, the ones that need telemetry are missing. An explanation is never written again. |
 
 ## How you know it is over

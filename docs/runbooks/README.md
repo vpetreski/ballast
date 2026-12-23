@@ -26,8 +26,8 @@ Three questions, in this order. All pages use the same words for the answers.
 3. **Which service is it?** `./ballast status` lists the containers. A service that runs and cannot work says 503 at `/healthz`; `./ballast logs SERVICE` says why.
 
 Restarting a service loses no data: each goes on where its last transaction ended. **Two commands do lose it:** `./ballast down` deletes every database and all of
-Kafka, and removing the Kafka container deletes what is in Kafka. Do not leave `gateway` stopped: two deadlines run while the homes are cut off,
-35 seconds while an [award is being armed](award-not-armed.md) and 15 minutes after an [event](event-not-settled.md).
+Kafka, and `docker volume rm` deletes one of them. Do not leave `gateway` stopped: no home can be armed without it, and evidence that is not in
+Kafka 15 minutes after an [event](event-not-settled.md) comes too late.
 
 ## How these pages were made
 

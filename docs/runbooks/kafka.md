@@ -31,22 +31,32 @@ ballast-kafka-1: Exited (143) 40 seconds ago
 
 ## Act
 
-**It is stopped, and the container still exists.** Its data is in the container. Start that container and nothing else:
+**It is stopped.** Start it. If the container is gone, `./ballast up` makes a new one. Both find the old data, because it is in a volume:
 
 ```sh
-docker start ballast-kafka-1
+docker start ballast-kafka-1 || ./ballast up
 ```
 
-**The container is gone.** Everything Kafka held is gone with it, also after `docker compose up --force-recreate` or a new version of the image.
-`./ballast up` makes an empty one with empty topics. Two services do not get over that by themselves: `gateway` holds on to topics that no
-longer exist, at a health of 200, and `edge` told the time to the old Kafka and says it again only when its clock changes.
+We removed the container during a period: the award and the manifest in Kafka were still there, and the next event was paid.
+
+**The volume is gone too.** Everything Kafka held is gone with it. `./ballast up` makes an empty Kafka with empty topics. `gateway` notices by itself.
+Its health is 503 with the reason, then the process ends, and Docker starts it again. Here that took eleven seconds from the moment we removed the volume:
+
+```
+{"service":"gateway","status":"kafka topic device.acks.v1: UNKNOWN_TOPIC_OR_PARTITION: This server does not host this topic-partition."}
+{...,"level":"ERROR","msg":"gateway failed","service":"gateway","error":"kafka topic device.acks.v1 was replaced"}
+{...,"level":"INFO","msg":"ready","service":"gateway",...}
+```
+
+`edge` does not notice. It told the time to the old Kafka, and says it again only when its clock changes or it starts. Until then a service that is
+restarted does not know what time it is on the island. So:
 
 ```sh
 ./ballast up
-docker restart ballast-gateway-1 ballast-edge-1
+docker restart ballast-edge-1
 ```
 
-From now on the database of the ledger is the only copy of what was paid. [Do not rebuild it](rebuild-the-ledger.md) from this Kafka.
+From now on the database of the ledger is the only copy of what was paid before. [Do not rebuild it](rebuild-the-ledger.md) from this Kafka.
 
 ## How you know it is over
 

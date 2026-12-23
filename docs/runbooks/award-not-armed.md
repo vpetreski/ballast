@@ -6,7 +6,7 @@
 or `dispatch` has not planned it, or the orders do not reach the homes.
 
 **Is anybody without power or money?** Not yet. **But this is the page to hurry with:** the homes only help if they were armed before. If the largest unit fails now,
-customers are cut off. We tried it with no home armed: relays cut off 80 MW, a fifth of the island, two seconds after the unit failed.
+customers are cut off. We tried it with no home armed: relays cut off 80 MW, a fifth of the island, about two seconds after the unit failed.
 
 ## Look
 
@@ -18,10 +18,10 @@ curl -s -m 5 localhost:7470/v1/awards; echo
 curl -s -m 5 localhost:7430/v1/awards/$AWARD; echo
 ```
 
-Here the way to the homes is cut, and there is still time:
+Here the way to the homes had been cut for a minute and a half:
 
 ```
-{"armed":0,...,"gateway":{...,"streams":0,...},"homes":50,...,"scenario_us":105889000,...}
+{"armed":0,...,"gateway":{...,"streams":0,...},"homes":50,...,"scenario_us":110697000,...}
 [{"award_id":"award-1","period":1,"period_start_us":0,"period_end_us":14400000000,"awarded_w":190000,...}]
 {"award_id":"award-1","status":"ARMING",...,"asked_w":190000,"confirmed_w":0,"committed_w":190000,"failed_homes":0}
 ```
@@ -32,27 +32,16 @@ Here the way to the homes is cut, and there is still time:
 |---|---|
 | no award for this period | See who does not answer: `forecast` (7450) and `market` (7470) at `/healthz`. `forecast` waits until it has heard from the homes, so 0 streams is a reason too: `docker start ballast-gateway-1`. |
 | an award, and `dispatch` says `not found` or nothing | [Dispatch has no leader](dispatch-no-leader.md) |
-| `ARMING`, 0 streams, no failed homes yet | `docker start ballast-gateway-1`, **at once**. After 35 seconds without an answer a home counts as failed. |
-| `ARMING`, a few failed homes | Nothing: `dispatch` moves their share to others by itself ([how](../../services/dispatch/README.md#how-it-works)). |
-| `ARMING`, all homes failed | Repair the way to the homes, so that the next period is safe. **This period stays without them**, see below. |
-
-A home that failed once is not taken into this award again, even when it is back and healthy. The next award takes it in. No command changes that, and no
-restart does. Tell the operator of the grid that the power that was sold is not there until `period_end_us`.
-This is what it looks like, with everything healthy again:
-
-```
-{"armed":0,...,"gateway":{...,"streams":1,...},"homes":50,...}
-{"award_id":"award-1","status":"ARMING",...,"asked_w":0,"confirmed_w":0,"committed_w":0,"failed_homes":50}
-```
-
-We ran the island on to the next period: all 50 homes were armed for `award-2` within a second after `award-1` had ended.
+| `ARMING`, 0 streams | `docker start ballast-gateway-1`. Nothing else: `dispatch` gives up nobody while more than half of the homes are silent, and asks all of them again every 20 seconds. |
+| `ARMING`, 1 stream or more, some homes silent | Nothing. `dispatch` moves their share to others, and asks them again once they answer ([how](../../services/dispatch/README.md#how-it-works)). |
+| `failed_homes` is not 0 | Those homes refused the order or reported a fault, and stay out until the next award. Look at them. If `asked_w` stays below `awarded_w`, tell the operator of the grid how much is missing. |
 
 ## How you know it is over
 
-`dispatch` says `ARMED`, and all homes are armed:
+`dispatch` says `ARMED`, and all homes are armed. After those one and a half minutes it was the same award, one second after `gateway` had started:
 
 ```
-{"armed":50,...,"gateway":{...,"streams":1,...},"homes":50,...,"scenario_us":122252000,...}
+{"armed":50,...,"gateway":{...,"streams":1,...},"homes":50,...,"scenario_us":122285000,...}
 {"award_id":"award-1","status":"ARMED",...,"asked_w":190000,"confirmed_w":190000,"committed_w":190000,"failed_homes":0}
 ```
 
