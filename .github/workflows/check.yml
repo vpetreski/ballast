@@ -6,7 +6,7 @@
 #   contracts   linted, and the generated code is what the messages give today
 #   model       the TLA+ design holds, and each version that was broken on purpose is refuted
 #   island      the browser module in services/control-room/vendor is what services/edge builds
-#   stack       ./ballast up && ./ballast test && ./ballast down, on both processor types
+#   stack       ./ballast up && ./ballast test && ./ballast down, on both processor types; on one also with traces and alerts
 #   verdict     the only check that a branch rule should require
 #
 # A change of contracts/, scenario/, conformance/, the platform or the workflows runs everything; so does any path that
@@ -329,8 +329,6 @@ jobs:
 
   # The clouds, the chart and the policies have platform.yml. PLUG platform: once that file can be called, a job here with
   # `uses: ./.github/workflows/platform.yml`, so that verdict covers it and the plan decides when it runs.
-  # PLUG observability: whatever its README gives to test the alerts, in a job of its own.
-
   stack:
     needs: plan
     if: fromJSON(needs.plan.outputs.run).stack
@@ -345,7 +343,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
       - run: ./ballast up && ./ballast test && ./ballast down
-      # PLUG runtime: checks/stack.py and checks/traces.py, with ./ballast up --observe, between `test` and `down`
+      - name: Once more, watched, and every service has said what it did
+        if: matrix.runner == 'ubuntu-26.04'
+        run: ./ballast up --observe && ./ballast test && python3 checks/traces.py && ./ballast down
+      - name: The alerts fire when they should
+        if: matrix.runner == 'ubuntu-26.04'
+        run: docker run --rm -v "$PWD/infra/observability:/o:ro" -w /o --entrypoint promtool prom/prometheus:v3.17.0 test rules alerts.test.yaml
       - if: failure()
         run: ./ballast status; ./ballast logs --tail 200
 

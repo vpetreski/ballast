@@ -20,7 +20,9 @@ needed_for() { # one changed path
     services/*/*) echo "$(cut -d/ -f2 <<<"$1") stack code-scanning" ;;
     spec/*) echo model dispatch ;; # the saga walks the traces of the model
     infra/cloud/* | infra/kubernetes/* | infra/policy/* | .github/workflows/platform.yml) echo code-scanning ;; # platform.yml checks them
+    infra/observability/*) echo stack code-scanning ;;
     checks/ci.sh) echo "${JOBS[@]}" ;;
+    checks/stack.py | checks/traces.py) echo stack code-scanning ;;
     checks/*) echo code-scanning ;;
     *) echo "${JOBS[@]}" ;; # contracts, scenario, conformance, the platform, the workflows, and whatever nobody thought of
   esac

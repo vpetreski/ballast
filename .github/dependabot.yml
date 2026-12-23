@@ -21,7 +21,7 @@ updates:
     ignore: [{dependency-name: dotnet/sdk}]
 
   - package-ecosystem: docker-compose
-    directory: /
+    directories: [/, /infra/observability]
     schedule: {interval: weekly}
     cooldown: {default-days: 7}
     open-pull-requests-limit: 3
@@ -90,5 +90,3 @@ updates:
     cooldown: {default-days: 7}
     open-pull-requests-limit: 3
     groups: {small: {update-types: [minor, patch]}}
-
-  # PLUG observability: /infra/observability joins the directories of docker-compose
