@@ -4,11 +4,14 @@ defmodule Pulse.Live do
 
   Whoever wants to follow looks here again when ready for more. So there is no queue between the grid and a slow browser that
   could grow: what the browser missed is gone, and what it gets next is the newest.
+
+  The picture belongs to the grid process and goes with it. Whoever looks while no grid is at work finds nothing, not
+  something old.
   """
 
   @table __MODULE__
 
-  @doc "Makes the table. It belongs to the calling process, which should outlive everything else."
+  @doc "Makes the table. It lives as long as the calling process."
   @spec init() :: :ok
   def init do
     @table = :ets.new(@table, [:named_table, :public, read_concurrency: true])
@@ -21,7 +24,11 @@ defmodule Pulse.Live do
     :ok
   end
 
-  @doc "The newest picture as JSON, or `nil` before the first."
+  @doc "The newest picture as JSON, or `nil` when there is none: before the first, and off duty."
   @spec newest() :: String.t() | nil
-  def newest, do: :ets.lookup_element(@table, :newest, 2, nil)
+  def newest do
+    :ets.lookup_element(@table, :newest, 2, nil)
+  rescue
+    ArgumentError -> nil
+  end
 end

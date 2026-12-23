@@ -1,7 +1,7 @@
 defmodule Pulse.QuestionTest do
   use ExUnit.Case, async: true
 
-  alias Pulse.Question
+  alias Pulse.{Island, Question}
 
   @good %{
     "scope" => "grid",
@@ -11,8 +11,10 @@ defmodule Pulse.QuestionTest do
     "step" => "10"
   }
 
+  defp parse(params), do: Question.parse(params, Island.scenario().districts)
+
   test "the id is the question, always written the same way" do
-    assert {:ok, question} = Question.parse(@good)
+    assert {:ok, question} = parse(@good)
 
     assert Question.id(question) ==
              "/v1/telemetry/query?scope=grid&metric=frequency_min_uhz&from_us=0&to_us=60000000&step=10"
@@ -28,6 +30,7 @@ defmodule Pulse.QuestionTest do
     for {name, bad} <- [
           {"scope", "grid; drop table seconds"},
           {"scope", "district-7"},
+          {"scope", "district-20"},
           {"scope", ["grid"]},
           {"metric", "password"},
           {"step", "7"},
@@ -39,10 +42,10 @@ defmodule Pulse.QuestionTest do
           {"to_us", "9000000000000000"},
           {"extra", "1"}
         ] do
-      assert {:error, reason} = @good |> Map.put(name, bad) |> Question.parse()
+      assert {:error, reason} = @good |> Map.put(name, bad) |> parse()
       assert is_binary(reason)
     end
 
-    assert {:error, _} = @good |> Map.delete("step") |> Question.parse()
+    assert {:error, _} = @good |> Map.delete("step") |> parse()
   end
 end

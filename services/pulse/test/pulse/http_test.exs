@@ -3,16 +3,17 @@ defmodule Pulse.HttpTest do
   import Plug.Test
   import Plug.Conn
 
-  alias Pulse.{Http, Live}
+  alias Pulse.{Http, Island, Live}
 
   setup do
     Application.put_env(:pulse, :control_room_origins, ["http://localhost:7400"])
-    :ets.delete_all_objects(Live)
-    :ok
+    Live.init()
   end
 
   defp get(path, headers \\ []) do
-    conn(:get, path) |> then(&Enum.reduce(headers, &1, fn {k, v}, c -> put_req_header(c, k, v) end)) |> Http.call([])
+    conn(:get, path)
+    |> then(&Enum.reduce(headers, &1, fn {k, v}, c -> put_req_header(c, k, v) end))
+    |> Http.call(Island.scenario().districts)
   end
 
   test "says so when there is nothing to show yet" do
@@ -20,6 +21,20 @@ defmodule Pulse.HttpTest do
     assert get("/v1/grid").status == 503
     Live.put(%{at_us: 1})
     assert %{status: 200, resp_body: ~s({"at_us":1})} = get("/v1/grid")
+  end
+
+  test "when the grid is gone, so is its picture, and whoever follows it learns that" do
+    Application.put_env(:pulse, :http_port, 17_440)
+    start_supervised!(Http)
+    grid = start_supervised!({Agent, fn -> :ets.delete(Live) && Live.init() && Live.put(%{n: 1}) end})
+    assert get("/v1/grid").status == 200
+    {:ok, socket} = :gen_tcp.connect(~c"localhost", 17_440, [:binary, active: false])
+    :ok = :gen_tcp.send(socket, "GET /v1/grid/stream HTTP/1.1\r\nhost: pulse\r\nconnection: close\r\n\r\n")
+    assert read_until(socket, "", 1) == [1]
+
+    Process.exit(grid, :kill)
+    assert {:ok, "0\r\n\r\n"} = :gen_tcp.recv(socket, 0, 5_000)
+    assert get("/v1/grid").status == 503
   end
 
   test "lets the control room in, and no other page" do
@@ -31,12 +46,17 @@ defmodule Pulse.HttpTest do
   test "explains a bad question" do
     assert %{status: 400, resp_body: body} = get("/v1/telemetry/query?scope=grid")
     assert body =~ "exactly these parameters"
+
+    # The scenario has twenty districts.
+    missing = "/v1/telemetry/query?scope=district-20&metric=reporting&from_us=0&to_us=1000000&step=1"
+    assert %{status: 400, resp_body: body} = get(missing)
+    assert body =~ "scope is grid, or district-00 to district-19"
   end
 
   test "answers even when the database does not" do
     # There is no Repo in this test, which is as far away as a database can be.
     conn = conn(:get, "/v1/events")
-    assert_raise Plug.Conn.WrapperError, fn -> Http.call(conn, []) end
+    assert_raise Plug.Conn.WrapperError, fn -> Http.call(conn, Island.scenario().districts) end
     assert {503, _headers, ~s({"error":"cannot answer at the moment"})} = sent_resp(conn)
   end
 
