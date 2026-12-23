@@ -12,7 +12,12 @@ dependencies {
     implementation("io.ktor:ktor-server-cio:3.6.3")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     implementation("org.jetbrains.kotlinx:kotlinx-collections-immutable:0.5.2")
-    implementation("org.apache.kafka:kafka-clients:4.4.0")
+    implementation("org.apache.kafka:kafka-clients:4.4.0") {
+        // Every topic is compressed with gzip, which Java has itself.
+        exclude("at.yawk.lz4")
+        exclude("org.xerial.snappy")
+        exclude("com.github.luben")
+    }
     implementation("org.postgresql:postgresql:42.7.15")
     implementation("org.flywaydb:flyway-database-postgresql:13.15.0")
     implementation("ch.qos.logback:logback-classic:1.6.10")
