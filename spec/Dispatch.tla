@@ -4,8 +4,8 @@
 (* believe they may lead. The order book lives in a database; orders reach  *)
 (* the homes through a network that loses, repeats and reorders them.       *)
 (*                                                                          *)
-(* The actions Plan, Answer, Fail, Fault, Grant and End are the functions   *)
-(* of the same names in services/dispatch, file Saga.kt.                    *)
+(* The actions Plan, Answer, Withdraw, Fail, Fault, Grant and End are the   *)
+(* functions of the same names in services/dispatch, file Saga.kt.          *)
 (***************************************************************************)
 EXTENDS Integers, FiniteSets, TLC
 
@@ -15,12 +15,16 @@ CONSTANTS
     Target,          \* watts sold: what the leader tries to have confirmed
     Ceiling,         \* watts that may ever be out there, confirmed or not
     MaxEpoch,        \* how many leadership terms a run has
+    Unlucky,         \* the homes that may refuse or break
+    LastSilence,     \* the leader loses patience only with orders up to this version. It keeps the number of states finite.
+    AnswersHeard,    \* TRUE: a leader learns what homes have accepted. FALSE: it never does.
     FencedDatabase,  \* TRUE: a write fails unless the writer holds the newest term
     EpochAtHome      \* TRUE: a home compares (epoch, version); FALSE: only the version
 
 ASSUME /\ Target % Cardinality(Homes) = 0
        /\ Target <= Ceiling
        /\ Ceiling <= Capacity * Cardinality(Homes)
+       /\ Unlucky \subseteq Homes
 
 VARIABLES
     lease,  \* the newest leadership term the database has granted
@@ -46,7 +50,8 @@ RECURSIVE Sum(_, _)
 Sum(f, S) == IF S = {} THEN 0 ELSE LET x == CHOOSE x \in S : TRUE IN f[x] + Sum(f, S \ {x})
 
 Covered(saga) == Sum([h \in Homes |-> saga.share[h].asked], Homes)
-Confirmed(saga) == Sum([h \in Homes |-> saga.share[h].held], Homes)
+Armed(saga) == \* confirmed, and still wanted: not from a home that has reported itself broken
+    Sum([h \in Homes |-> IF saga.share[h].held < saga.share[h].asked THEN saga.share[h].held ELSE saga.share[h].asked], Homes)
 Committed(saga) == Sum([h \in Homes |-> saga.share[h].may], Homes)
 Answered(s) == s.asked = s.held /\ s.may = s.held
 
@@ -110,23 +115,29 @@ Plan(i) ==
        IN Commit(i, [phase |-> "arming", share |-> share], {OrderOf(h, share[h]) : h \in Homes})
 
 Answer(i, h) ==  \* the home confirmed the newest order, so nothing older can still take effect there
-    /\ Leads(i, "arming")
+    /\ Leads(i, "arming") /\ AnswersHeard
     /\ LET s == Mine(i).share[h] IN
         /\ ~Answered(s)
         /\ OrderOf(h, s) \in acks
         /\ Commit(i, [Mine(i) EXCEPT !.share[h] = [s EXCEPT !.held = s.asked, !.may = s.asked]], {})
 
-Fail(i, h) ==  \* it refused, or stayed silent past the deadline: back to what it confirmed, and never ask for more
+Withdraw(i, h) ==  \* it stayed silent past the deadline: back to what it confirmed. Once it answers that, it may be asked again.
     /\ Leads(i, "arming")
+    /\ LET s == Mine(i).share[h] IN
+        /\ s.asked > s.held /\ s.version <= LastSilence
+        /\ Change(i, h, Ask(i, s, s.held, s.failed))
+
+Fail(i, h) ==  \* it refused: back to what it confirmed, and never ask for more
+    /\ Leads(i, "arming") /\ h \in Unlucky
     /\ LET s == Mine(i).share[h] IN
         /\ ~s.failed /\ ~Answered(s)
         /\ Change(i, h, Ask(i, s, s.held, TRUE))
 
 Fault(i, h) ==  \* the home reported itself broken: take everything back
-    /\ Leads(i, "arming")
+    /\ Leads(i, "arming") /\ h \in Unlucky
     /\ LET s == Mine(i).share[h] IN
-        /\ s.asked > 0
-        /\ Change(i, h, Ask(i, s, 0, TRUE))
+        \/ s.asked > 0 /\ Change(i, h, Ask(i, s, 0, TRUE))
+        \/ s.asked = 0 /\ ~s.failed /\ Commit(i, [Mine(i) EXCEPT !.share[h].failed = TRUE], {})
 
 Grant(i, h, extra) ==  \* watts that another home lost move here, if there is room under the ceiling
     /\ Leads(i, "arming")
@@ -165,21 +176,29 @@ PeriodEnds ==
 Saga(i) ==
     \/ Plan(i)
     \/ End(i)
-    \/ \E h \in Homes : Answer(i, h) \/ Fail(i, h) \/ Fault(i, h) \/ \E extra \in 1..Capacity : Grant(i, h, extra)
+    \/ \E h \in Homes : Answer(i, h) \/ Withdraw(i, h) \/ Fail(i, h) \/ Fault(i, h)
+                      \/ \E extra \in 1..Capacity : Grant(i, h, extra)
 
-Next ==
+DuringThePeriod ==
     \/ \E i \in Instances : TakeOver(i) \/ StepDown(i) \/ Saga(i)
     \/ \E h \in Homes : Accept(h)
-    \/ PeriodEnds
 
-(* What liveness assumes: somebody always takes a lease that is free, terms stop changing in the end, the leader of the
-   last term keeps running, and time passes. Nothing is assumed about the homes or the network: they may stay silent. *)
-Fairness ==
-    /\ WF_vars(PeriodEnds)
+Next == DuringThePeriod \/ PeriodEnds
+
+(* What liveness assumes: somebody always takes a lease that is free, terms stop changing in the end, and the leader of the
+   last term keeps running. *)
+SomebodyLeads ==
     /\ WF_vars(\E i \in Instances : TakeOver(i))
     /\ \A i \in Instances : WF_vars(Plan(i)) /\ WF_vars(End(i)) /\ \A h \in Homes : WF_vars(Answer(i, h))
 
-Spec == Init /\ [][Next]_vars /\ Fairness
+(* And that time passes. Nothing is assumed about the homes or the network: they may stay silent. *)
+Spec == Init /\ [][Next]_vars /\ SomebodyLeads /\ WF_vars(PeriodEnds)
+
+(* A period long enough for arming, in which every home answers in the end, perhaps after the leader has lost patience with
+   all of them. A home that is silent for ever is not covered: what it may hold counts against the ceiling to the end. *)
+LongPeriod ==
+    /\ Init /\ [][DuringThePeriod]_vars /\ SomebodyLeads
+    /\ \A h \in Homes : WF_vars(Accept(h)) /\ \A i \in Instances : WF_vars(\E extra \in 1..Capacity : Grant(i, h, extra))
 
 -----------------------------------------------------------------------------
 (* Safety *)
@@ -196,7 +215,7 @@ BooksAreHonest ==
 NeverOlder == [][\A h \in Homes : ~Older(holds'[h], holds[h])]_vars
 
 (* Liveness *)
-ArmedOrReleased == <>(db.phase = "released" \/ (db.phase = "arming" /\ Confirmed(db) = Target))
+ArmedForGood == <>[](Armed(db) = Target)
 ReleasedAtTheEnd == over ~> (db.phase = "released")
 
 Symmetric == Permutations(Homes) \cup Permutations(Instances)

@@ -1,5 +1,6 @@
 package io.vanja.ballast.dispatch
 
+import com.google.protobuf.kotlin.toByteString
 import com.google.protobuf.kotlin.toByteStringUtf8
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
@@ -32,6 +33,7 @@ class KeysTest :
             keys.signed(envelope, "dispatch") shouldBe true
             keys.signed(envelope.copy { payload = "something else".toByteStringUtf8() }, "dispatch") shouldBe false
             keys.signed(envelope.copy { signature = "short".toByteStringUtf8() }, "dispatch") shouldBe false
+            keys.signed(envelope.copy { signature = ByteArray(64) { -1 }.toByteString() }, "dispatch") shouldBe false
             keys.signed(envelope.copy { keyId = "device:home-1" }, "device:home-1") shouldBe false
             keys.signed(envelope, "device:home-1") shouldBe false
             keys.signed(envelope.copy { keyId = "nobody" }, "nobody") shouldBe false

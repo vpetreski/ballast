@@ -455,6 +455,7 @@ class StoryTest :
 
                 val manifest = island.manifests.values.single()
                 manifest.deliveries shouldBe atWork.size
+                manifest.armedW shouldBe SOLD_W
                 manifest.acceptedJ shouldBe verdicts.values.sumOf { it.acceptedJ }
                 manifest.deliveriesSha256 shouldBe manifestSha256(verdicts.mapValues { it.value.acceptedJ })
 

@@ -102,13 +102,15 @@ spec:
                 "KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR" "1"
                 "KAFKA_TRANSACTION_STATE_LOG_MIN_ISR" "1"
                 "KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS" "0"
-                "KAFKA_AUTO_CREATE_TOPICS_ENABLE" "false" }}
+                "KAFKA_AUTO_CREATE_TOPICS_ENABLE" "false"
+                "KAFKA_LOG_DIRS" "/home/appuser/data" }}
             - {name: {{ $variable }}, value: {{ $value | quote }}}
             {{- end }}
           resources: {requests: {cpu: 200m, memory: 768Mi}, limits: {memory: 768Mi}}
           securityContext: {{- include "ballast.containerSecurity" $ | nindent 12 }}
           readinessProbe: {tcpSocket: {port: 9092}, periodSeconds: 2}
           volumeMounts:
+            - {name: scratch, mountPath: /home/appuser, subPath: home}
             - {name: scratch, mountPath: /tmp, subPath: tmp}
             - {name: scratch, mountPath: /opt/kafka/config, subPath: config}
             - {name: scratch, mountPath: /opt/kafka/logs, subPath: logs}

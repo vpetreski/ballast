@@ -3,6 +3,7 @@
 #   docker build --target out --output type=local,dest=gen contracts
 # Rust is not here: the edge crate generates its own code at build time.
 
+# By hand, Dependabot reads only the FROM lines: protoc here, and below its plugins for Go, TypeScript and Elixir.
 FROM alpine:3.23 AS protoc
 ARG TARGETARCH
 ARG VERSION=37.1

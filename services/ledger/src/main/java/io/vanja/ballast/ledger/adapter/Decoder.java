@@ -80,6 +80,7 @@ final class Decoder {
         m.getMeta().getEventTimeUs(),
         m.getDeliveries(),
         m.getAcceptedJ(),
-        m.getDeliveriesSha256());
+        m.getDeliveriesSha256(),
+        m.getArmedW());
   }
 }

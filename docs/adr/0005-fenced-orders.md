@@ -21,7 +21,7 @@ Three things, each for a different failure:
 An order whose fate is unknown counts as accepted. Everything that may be out there may never add up to more than a ceiling, the award plus 5 %.
 
 The protocol is written in TLA+ ([`spec/Dispatch.tla`](../../spec/Dispatch.tla)). The model checker tries every order of events for three homes, two
-instances and one change of leader. It must also find the fault in two versions that were broken on purpose.
+instances and one change of leader. It must also find the fault in three versions that were broken on purpose.
 
 ## What else was possible
 

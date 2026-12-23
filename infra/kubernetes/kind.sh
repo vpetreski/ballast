@@ -6,6 +6,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
 readonly CLUSTER="${BALLAST_PROJECT:-ballast}-kind" PORTS="${BALLAST_PORTS:-74}" HOMES="${BALLAST_HOMES:-50}"
+# By hand, Dependabot does not read scripts.
 readonly NODE=kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
 readonly HELM=alpine/helm:4.3.3@sha256:7a67b35df96f2ebc295072d4748a82853224c8ea70eed5aaddc107482d0589ba
 readonly HERE=infra/kubernetes

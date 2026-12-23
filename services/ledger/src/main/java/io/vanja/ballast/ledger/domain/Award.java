@@ -33,9 +33,13 @@ public record Award(
     }
   }
 
-  /** What standing ready for the whole period is worth, rounded down. */
-  long availabilityMicros() {
-    return availabilityMicros(periodStartUs, periodEndUs, awardedW, availabilityMicrosPerMwH);
+  /**
+   * What standing ready for the whole period is worth, rounded down: never more than was sold, and
+   * nothing for power that no home had confirmed.
+   */
+  long availabilityMicros(long armedW) {
+    return availabilityMicros(
+        periodStartUs, periodEndUs, Math.min(awardedW, armedW), availabilityMicrosPerMwH);
   }
 
   private static long availabilityMicros(long startUs, long endUs, long watts, long price) {

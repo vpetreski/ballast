@@ -5,6 +5,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
+# By hand, Dependabot does not read scripts.
 readonly URL=https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar
 readonly SHA256=b6cd3c359d6b9f5ee8af6699fb8e0e87606cbbff644954fbe79fd8f4b68da6f7
 readonly IMAGE=eclipse-temurin:25.0.5.1_2-jre-noble
@@ -42,7 +43,9 @@ check() { # config, what must happen, the text that proves it
   fi
 }
 check Safety "the design holds" "No error has been found"
-check Liveness "every award is armed or released" "No error has been found"
+check Liveness "when the period is over, every award is released" "No error has been found"
+check Arming "one home may refuse or break, all may be late, one leader may crash, and the award is still armed in the end" "No error has been found"
+check NoAnswers "without the answers of the homes, nothing is ever armed" "Temporal property ArmedForGood was violated"
 check NoFence "without the fence in the database, the homes together hold more than the ceiling" "Invariant CommitmentBounded is violated"
 check NoEpochAnywhere "without any epoch, a home obeys the old leader over the new one" "property NeverOlder is violated"
 check NoEpochAtHome "behind the fence, the version alone already protects a home" "No error has been found"

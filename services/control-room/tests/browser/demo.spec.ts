@@ -3,6 +3,7 @@ import {
   expect,
   island,
   landOutsideItsMap,
+  mapIsExact,
   moveTo,
   namesCutOff,
   overflow,
@@ -101,7 +102,7 @@ test("the controls compute a new island at once, and the page admits when the cl
 test("the map becomes exact, agrees with the islands, and sets the controls", async ({ page, demo }) => {
   await page.goto(demo.url);
   const map = page.locator(".paper");
-  await expect(map).toHaveAttribute("data-exact", "true");
+  await mapIsExact(page);
   await expect(page.locator(".boundary")).toContainText(
     "With an inertia of 3.0 s, the cloud is good enough up to a round trip of 0.60 s",
   );
@@ -306,7 +307,7 @@ for (const width of [320, 390, 1024, 1440, 2560]) {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(demo.url);
-    await expect(page.locator(".paper")).toHaveAttribute("data-exact", "true");
+    await mapIsExact(page);
     expect(await seriousFindings(page)).toEqual([]);
     expect(await overflow(page)).toBe(0);
     expect(await landOutsideItsMap(page)).toEqual([]);

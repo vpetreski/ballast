@@ -27,5 +27,5 @@ late = Ledger.new(award.with(award_id: "browser-late", message_id: "browser-late
 late.settle("browser-late", [Story.home("unfinished", :delivered, 114_700, owed: 115_020)], at_us: trip.closed_at_us)
 arrived = late.postings.reject { it.kind == :fee && it.event_id }
 
-Stack.new.publish([award, trip, dip, *ledger.deliveries, *ledger.postings,
-                   award.with(award_id: "browser-late", message_id: "browser-late"), *late.deliveries, *arrived])
+Stack.new.publish([award, trip, dip, *ledger.deliveries, *ledger.manifests, *ledger.postings,
+                   award.with(award_id: "browser-late", message_id: "browser-late"), *late.deliveries, *late.manifests, *arrived])
