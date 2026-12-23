@@ -11,15 +11,18 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 # Every job of check.yml that may be left out. A service without a line here fails the plan.
 readonly SERVICES=(edge gateway pulse dispatch forecast copilot market ledger members control-room)
-readonly JOBS=("${SERVICES[@]}" contracts model island stack code-scanning)
+readonly JOBS=("${SERVICES[@]}" contracts model island platform stack code-scanning)
 
 needed_for() { # one changed path
+  case $1 in # the chart is compared with these files of the services
+    services/*/compose.yaml | services/*/Dockerfile | services/control-room/nginx.conf) echo platform ;;
+  esac
   case $1 in
     docs/* | reports/* | LICENSE | .gitattributes | .github/dependabot.yml | README.md | */README.md) ;; # read by people and by checks/
     services/edge/* | services/control-room/*) echo "$(cut -d/ -f2 <<<"$1") island stack code-scanning" ;;
     services/*/*) echo "$(cut -d/ -f2 <<<"$1") stack code-scanning" ;;
     spec/*) echo model dispatch ;; # the saga walks the traces of the model
-    infra/cloud/* | infra/kubernetes/* | infra/policy/* | .github/workflows/platform.yml) echo code-scanning ;; # platform.yml checks them
+    infra/cloud/* | infra/kubernetes/* | infra/policy/* | .github/workflows/platform.yml) echo platform code-scanning ;;
     infra/observability/*) echo stack code-scanning ;;
     checks/ci.sh) echo "${JOBS[@]}" ;;
     checks/stack.py | checks/traces.py) echo stack code-scanning ;;
@@ -42,7 +45,7 @@ plan() {
   elif [[ $EVENT != workflow_dispatch && $PRIVATE != false ]]; then
     echo "The repository is private, and minutes cost money: only the cheap job runs, unless somebody starts this by hand." >&2
   elif [[ -n ${BASE:-} ]] && paths=$(git diff --name-only --no-renames "$BASE...HEAD"); then
-    while IFS= read -r path; do [[ -z $path ]] || wanted+="$(needed_for "$path") "; done <<<"$paths"
+    while IFS= read -r path; do [[ -z $path ]] || wanted+="$(needed_for "$path" | tr '\n' ' ')"; done <<<"$paths"
   else # started by hand or by the clock, or the branch was rewritten
     wanted+="${JOBS[*]} "
   fi
@@ -84,6 +87,8 @@ self_test() {
   changed=(services/market/src/Auction.cs); expect "a service needs itself and the stack" "market stack code-scanning" "$(planned)"
   changed=(services/edge/Cargo.lock); expect "the simulator also needs the browser module" "edge island stack code-scanning" "$(planned)"
   changed=(services/copilot/src/copilot/prompt.md); expect "a prompt is code" "copilot stack code-scanning" "$(planned)"
+  changed=(infra/cloud/aws/main.tf); expect "the clouds need no module" "platform code-scanning" "$(planned)"
+  changed=(services/market/Dockerfile); expect "the chart follows the services" "market platform stack code-scanning" "$(planned)"
   changed=(spec/traces.txt); expect "the traces are tests of dispatch" "dispatch model" "$(planned)"
   for changed in contracts/topics.toml scenario/island.toml conformance/vectors/trip.json compose.yaml something/new; do
     expect "$changed needs everything" "$all" "$(planned)"
@@ -106,7 +111,7 @@ self_test() {
   return "$failed"
 }
 
-tool() { # the hashes are the ones GitHub shows for the files of each release
+tool() { # by hand: the version is in the address, and the hash is the one GitHub shows for that file of the release
   local bin=${RUNNER_TEMP:?}/bin url sum
   case $1 in
     gitleaks) url=gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz sum=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb ;;

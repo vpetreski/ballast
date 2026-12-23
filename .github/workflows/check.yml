@@ -6,6 +6,7 @@
 #   contracts   linted, and the generated code is what the messages give today
 #   model       the TLA+ design holds, and each version that was broken on purpose is refuted
 #   island      the browser module in services/control-room/vendor is what services/edge builds
+#   platform    the clouds, the chart and the policies, without a cloud: platform.yml
 #   stack       ./ballast up && ./ballast test && ./ballast down, on both processor types; on one also with traces and alerts
 #   verdict     the only check that a branch rule should require
 #
@@ -18,6 +19,9 @@
 #
 # Nothing here needs a secret. Every job gets the right to read the code and no other, every action is pinned to a commit,
 # and text from outside reaches a script through the environment only.
+#
+# Dependabot moves the actions here and nothing else. The versions of Rust, Node, Java and the images in `docker run` are by hand,
+# the same as in the Dockerfile and the README of their module.
 #
 # A new service needs three things: a job, its name in `needs` of verdict, and its name in checks/ci.sh. Without them the
 # plan is red. Places for work that is not merged yet are marked PLUG.
@@ -86,7 +90,7 @@ jobs:
     timeout-minutes: 25
     permissions: {contents: read}
     defaults: {run: {working-directory: services/edge}}
-    env: {RUST: 1.100.1}
+    env: {RUST: 1.100.1} # by hand, together with services/edge/Dockerfile
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
@@ -327,8 +331,12 @@ jobs:
         with: {node-version: 26.15.1, package-manager-cache: false}
       - run: cd services/control-room && npm run island:check
 
-  # The clouds, the chart and the policies have platform.yml. PLUG platform: once that file can be called, a job here with
-  # `uses: ./.github/workflows/platform.yml`, so that verdict covers it and the plan decides when it runs.
+  platform:
+    needs: plan
+    if: fromJSON(needs.plan.outputs.run).platform
+    permissions: {contents: read}
+    uses: ./.github/workflows/platform.yml # zizmor: ignore[self-repository] actionlint does not know the new "$/" yet
+
   stack:
     needs: plan
     if: fromJSON(needs.plan.outputs.run).stack
@@ -362,7 +370,7 @@ jobs:
     # Started by hand it has another name, so that a run of two jobs cannot satisfy the branch rule.
     name: ${{ github.event_name == 'workflow_dispatch' && 'verdict (by hand)' || 'verdict' }}
     needs:
-      [plan, repository, edge, gateway, pulse, dispatch, forecast, copilot, market, ledger, members, control-room, contracts, model, island, stack, code-scanning]
+      [plan, repository, edge, gateway, pulse, dispatch, forecast, copilot, market, ledger, members, control-room, contracts, model, island, platform, stack, code-scanning]
     if: always()
     runs-on: ubuntu-slim
     timeout-minutes: 5

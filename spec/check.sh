@@ -5,6 +5,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
+# By hand, Dependabot does not read scripts.
 readonly URL=https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar
 readonly SHA256=b6cd3c359d6b9f5ee8af6699fb8e0e87606cbbff644954fbe79fd8f4b68da6f7
 readonly IMAGE=eclipse-temurin:25.0.5.1_2-jre-noble

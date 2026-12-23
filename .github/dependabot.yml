@@ -1,7 +1,8 @@
 # For each ecosystem one pull request a week with all small updates in it. A major version comes alone, and at most three are open.
 #
-# By hand, because a machine would only change half of it: the .NET SDK (services/market/global.json names the same version as
-# the image), Rust in check.yml, protoc and its plugins (RUN lines in contracts/Dockerfile), and the programs in checks/ci.sh.
+# By hand, and each place says so: the .NET SDK (services/market/global.json names the same version as the image), the tools and
+# images in check.yml, kind in platform.yml, protoc and its plugins in contracts/Dockerfile, and the programs in checks/ci.sh,
+# spec/check.sh and infra/kubernetes/kind.sh.
 version: 2
 
 updates:

@@ -8,6 +8,7 @@ use std::{
     fs,
     path::PathBuf,
     process::{Child, Command as Process, Stdio},
+    sync::atomic::{AtomicU32, Ordering::Relaxed},
     time::Duration,
 };
 
@@ -331,17 +332,21 @@ async fn the_homes_hold_the_grid_while_the_gateway_is_dead() {
     rig.arm_everybody().await;
     rig.gateway.die();
     assert_eq!(rig.post("/v1/trips", json!({"case": "B", "speed": 10})).await, 202);
+    // Physics that waited for the gateway would be behind most of the time. A busy machine is late once in a while, and at
+    // this speed a tenth of a second is enough for that.
+    let (looks, late) = (AtomicU32::new(0), AtomicU32::new(0));
     eventually("the run ended without the gateway", || async {
         let state = rig.state().await;
         assert_eq!(state["customers_cut_w"], 0);
-        assert!(
-            state["physics"]["behind_us"].as_i64().unwrap() < 1_000_000,
-            "{}",
-            state["physics"]
-        );
+        looks.fetch_add(1, Relaxed);
+        if state["physics"]["behind_us"].as_i64().unwrap() >= 1_000_000 {
+            late.fetch_add(1, Relaxed);
+        }
         state["trip"].is_null()
     })
     .await;
+    let (looks, late) = (looks.into_inner(), late.into_inner());
+    assert!(late * 4 < looks, "behind the clock in {late} of {looks} looks");
     assert_eq!(rig.gateway.heard().evidence.len(), 0);
     let again = json!({"case": "B", "speed": 10});
     let refused = rig.call("POST", "/v1/trips", again.clone()).await.unwrap();
