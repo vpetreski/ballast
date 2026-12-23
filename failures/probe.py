@@ -20,7 +20,7 @@ from confluent_kafka.admin import AdminClient  # noqa: E402
 KAFKA = {"bootstrap.servers": "kafka:9092"}
 TOPICS = tomllib.loads(Path("/ballast/contracts/topics.toml").read_text())["topics"]
 LIVE = "telemetry.readings.v1"
-PATIENCE_S = 30
+PATIENCE_S = 60
 
 
 def message_type(name: str):
@@ -142,10 +142,20 @@ def take(from_us: int) -> int:
     return len(taken)
 
 
-def replay(delay_us: int, copy_delay_us: int, seed: int) -> dict:
-    """Empties the live topic and writes the remembered readings again, each up to so much too late.
+def forget_readings() -> None:
+    """Empties the live topic."""
+    admin = AdminClient(KAFKA)
+    partitions = admin.list_topics(LIVE, timeout=PATIENCE_S).topics[LIVE].partitions
+    for done in admin.delete_records([TopicPartition(LIVE, p, OFFSET_END) for p in partitions]).values():
+        done.result(PATIENCE_S)
 
-    With a `copy_delay_us` every reading comes a second time, up to that much later. Each stays in its partition.
+
+def replay(delay_us: int, copy_delay_us: int, seed: int, speed: float) -> dict:
+    """Writes the remembered readings again, each up to so much too late.
+
+    They are told at the pace of a run, `speed` times faster than life. In one burst pulse would read them as one batch, and the
+    order within a batch says nothing. With a `copy_delay_us` every reading comes a second time, up to that much later. Each
+    stays in its partition.
     """
     luck = random.Random(seed)
     arrivals = [(at + luck.randint(0, delay_us), n) for n, (at, *_) in enumerate(taken)]
@@ -158,13 +168,11 @@ def replay(delay_us: int, copy_delay_us: int, seed: int) -> dict:
         overtaken += n < newest.get(taken[n][2], -1)
         newest[taken[n][2]] = max(n, newest.get(taken[n][2], -1))
 
-    admin = AdminClient(KAFKA)
-    partitions = admin.list_topics(LIVE, timeout=PATIENCE_S).topics[LIVE].partitions
-    for done in admin.delete_records([TopicPartition(LIVE, p, OFFSET_END) for p in partitions]).values():
-        done.result(PATIENCE_S)
     producer = Producer(KAFKA | {"enable.idempotence": True})
-    for _, n in arrivals:
+    began = time.monotonic()
+    for at, n in arrivals:
         _, partition, key, value = taken[n]
+        time.sleep(max(0.0, (at - arrivals[0][0]) / 1e6 / speed - (time.monotonic() - began)))
         producer.produce(LIVE, key=key, value=value, partition=partition)
         producer.poll(0)
     if producer.flush(PATIENCE_S):
@@ -192,7 +200,7 @@ def forget_group(group: str) -> None:
     patiently(lambda: admin.delete_consumer_groups([group])[group].result(PATIENCE_S))
 
 
-ORDERS = {f.__name__: f for f in (read, listen, readings, take, replay, lag, forget_group)}
+ORDERS = {f.__name__: f for f in (read, listen, readings, take, forget_readings, replay, lag, forget_group)}
 for line in sys.stdin:
     name, arguments = json.loads(line)
     try:

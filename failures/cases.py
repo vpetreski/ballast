@@ -2,6 +2,7 @@
 
 import time
 from collections import Counter, defaultdict
+from threading import Thread
 
 import expected
 from expected import US, fall, island
@@ -33,6 +34,12 @@ class Case:
             raise Failed(what)
 
 
+# Faster than life, but not much: at ten times, a pause of a tenth of a second on a busy machine is a second of the island, and
+# the live path then loses the very readings that a case is about.
+SPEED = 3
+REPLAY_SPEED = 10
+
+
 class Trip:
     """A run of 150 scenario seconds in which the largest unit is lost after five."""
 
@@ -51,21 +58,25 @@ class Trip:
         told = stack.ask("10/v1/trips", {"case": "B", "speed": speed})
         self.stack, self.began_us, self.ends_us = stack, told["began_us"], told["ends_at_us"]
         self.opens_us = self.began_us + round(self.fall.opens_s * US)
+        # Somebody looks at the island all the time, also while we wait for Docker: the deepest moment lasts only a second or two.
+        self.seen: list[dict] = []
+        Thread(target=self._look, daemon=True).start()
+
+    def _look(self) -> None:
+        deadline = time.monotonic() + 240
+        while time.monotonic() < deadline and not (self.seen and self.seen[-1]["scenario_us"] >= self.ends_us):
+            state = self.stack.ask("10/v1/state")
+            if state and state["scenario_us"] >= self.began_us:
+                self.seen.append(state)
+            time.sleep(0.05)
 
     def after_s(self, state: dict) -> float:
         return (state["scenario_us"] - self.began_us) / US
 
     def watch(self, until_s: float, enough=lambda state: False) -> list[dict]:
-        """What the island itself shows until a moment of the run."""
-        seen, deadline = [], time.monotonic() + 200
-        while not seen or (self.after_s(seen[-1]) < until_s and not enough(seen[-1])):
-            if time.monotonic() > deadline:
-                raise Failed("the run does not go on")
-            state = self.stack.ask("10/v1/state")
-            if state and state["scenario_us"] >= self.began_us:
-                seen.append(state)
-            time.sleep(0.05)
-        return seen
+        """What the island itself has shown up to a moment of the run."""
+        until("the run to go on", lambda: self.seen and (self.after_s(self.seen[-1]) >= until_s or enough(self.seen[-1])), 200, 0.02)
+        return list(self.seen)
 
 
 def quiet(stack: Stack) -> dict | None:
@@ -273,7 +284,7 @@ def killed_while_arming(case: Case, stack: Stack) -> None:
             return len({a["device_id"] for a in side.topic(ACKS) if a["outcome"] == "ACCEPTED"}) == SIDE_HOMES
 
         until("every home to confirm its order", answered, 90)
-        until("the second dispatch to finish the arming", 
+        until("the second dispatch to finish the arming",
               lambda: side.sql("dispatch", "select bool_and(held_w = asked_w) from shares") == "t", 60)  # fmt: skip
         orders = defaultdict(set)
         for order in side.topic(ORDERS):
@@ -296,7 +307,7 @@ def killed_while_settling(case: Case, stack: Stack) -> None:
     epoch = int(stack.sql("dispatch", "select epoch from lease"))
     stack.compose("run", "--detach", "--no-deps", "--name", second, "dispatch", services=("dispatch",))
     try:
-        trip = Trip(stack, speed=10)
+        trip = Trip(stack, SPEED)
         # We hold the table of manifests, so the leader stops inside the transaction that settles the event.
         with stack.holding("dispatch", "manifests"):
             stuck = "select client_addr from pg_stat_activity where wait_event_type = 'Lock' and query like 'insert into manifests%'"
@@ -345,7 +356,7 @@ def kafka_restarted(case: Case, stack: Stack) -> None:
 
 
 def live_disturbed(case: Case, stack: Stack) -> None:
-    trip = Trip(stack, speed=10)
+    trip = Trip(stack, SPEED)
     live = one_right_name(case, stack, trip)
     as_deep(case, trip, live)
     paid(case, stack, trip, live["event_id"])
@@ -355,8 +366,10 @@ def live_disturbed(case: Case, stack: Stack) -> None:
         """The event that a pulse without a memory finds in the same readings."""
         stack.each("stop", "pulse")
         stack.empty_database("pulse")
-        done = stack.kafka("replay", **disturbance)
+        stack.kafka("forget_readings")
         stack.each("start", "pulse")
+        stack.get("40/healthz")
+        done = stack.kafka("replay", speed=REPLAY_SPEED, **disturbance)
         case.note(f"{taken} readings of the run become {done['written']} in the topic, {done['overtaken']} of them overtaken by a newer one")
         events = until("pulse to find the event again", lambda: [e for e in stack.ask("40/v1/events") or [] if e["closed_at_us"]], 60)
         return events[0] if len(events) == 1 else {"events": events}
@@ -376,12 +389,12 @@ def live_disturbed(case: Case, stack: Stack) -> None:
 
 
 def slow_consumers(case: Case, stack: Stack) -> None:
-    trip = Trip(stack, speed=5)
+    trip = Trip(stack, SPEED)
     trip.watch(5.5)
     stack.each("pause", "pulse", "ledger")
     case.note("pulse and the ledger are frozen half a second after the trip")
-    states = trip.watch(trip.fall.hands_in_s + 1)
-    states += trip.watch(150, enough=lambda s: not s["gateway"]["unconfirmed"])
+    trip.watch(trip.fall.hands_in_s + 1)
+    states = trip.watch(150, enough=lambda s: not s["gateway"]["unconfirmed"])
     as_the_model(case, trip, states)
     case.check("every home has handed in its evidence", "0 messages left", f"{states[-1]['gateway']['unconfirmed']} messages left")
     until("dispatch to read it", lambda: not stack.kafka("lag", group="dispatch", topic=EVIDENCE), 30)
@@ -405,7 +418,7 @@ def slow_consumers(case: Case, stack: Stack) -> None:
 def lying_home(case: Case, stack: Stack) -> None:
     liar = "home-00007"
     stack.ask("10/v1/faults", {"lying_device": liar})
-    trip = Trip(stack, speed=10)
+    trip = Trip(stack, SPEED)
     event = one_right_name(case, stack, trip)
     as_deep(case, trip, event)
     verdicts = paid(case, stack, trip, event["event_id"], liar=liar)
@@ -426,7 +439,7 @@ def lying_home(case: Case, stack: Stack) -> None:
 def wrong_clock(case: Case, stack: Stack) -> None:
     early, ahead_us = "home-00012", 30 * US
     stack.ask("10/v1/faults", {"clock_skew_device": early})
-    trip = Trip(stack, speed=10)
+    trip = Trip(stack, SPEED)
     event = one_right_name(case, stack, trip)
     as_deep(case, trip, event)
     verdicts = paid(case, stack, trip, event["event_id"])
@@ -442,7 +455,7 @@ def wrong_clock(case: Case, stack: Stack) -> None:
 
 def ledger_rebuilt(case: Case, stack: Stack) -> None:
     if not stack.topic(MANIFESTS):
-        trip = Trip(stack, speed=10)
+        trip = Trip(stack, SPEED)
         paid(case, stack, trip, closed(stack, trip)["event_id"])
     books(case, stack)
     before = books_of(stack, wanted_books(stack))
