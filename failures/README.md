@@ -13,14 +13,16 @@ two databases and empties the live telemetry topic of that stack.** Do not point
 
 | | What we break | What must hold | What we saw |
 |---|---|---|---|
-| 1 | Kafka, the gateway and dispatch are stopped before the unit trips: once for seven seconds of the fall, once for all of it | The homes hold the frequency alone, and each is paid once | SEEN1 |
-| 2 | The dispatch leader is killed between its orders and their answers, and again inside the transaction that settles an event | One successor; no home is ever ordered to give two powers; all orders together never pass what was sold; one manifest | SEEN2 |
-| 3 | Kafka is killed while the event is open, and again when the homes hand in their evidence. Then it is away for a whole fall | One message of each home and each meter, one event, everybody paid once | SEEN3 |
-| 4 | Every live reading comes late by up to 0.9 s, and once more up to 20 s later | The same event as without it, equal in every field | SEEN4 |
-| 5 | Pulse and the ledger are frozen from just after the trip until the evidence is in | Homes and dispatch do not notice; both catch up to the same result | SEEN5 |
-| 6 | One home signs for half as much again as it delivered | It is named and not paid; the others are | SEEN6 |
-| 7 | One home's clock is 30 s ahead | The event keeps its time, and the home earns what the others earn | SEEN7 |
-| 8 | The ledger loses its database, and nobody touches anything else | It reads the topics again and every balance is the same | SEEN8 |
+| 1 | Kafka, the gateway and dispatch are stopped before the unit trips: once for seven seconds of the fall, once for all of it | The homes hold the frequency alone, and each is paid once | Seven seconds: the frequency stays within 0.002 Hz of the model, and 50 of 50 are paid. **With today's pulse the event often gets the wrong name.** The whole fall: 50 pieces of evidence arrive, **no event, nobody is paid** |
+| 2 | The dispatch leader is killed between its orders and their answers, and again inside the transaction that settles an event | One successor; no home is ever ordered to give two powers; all orders together never pass what was sold; one manifest | 2,000 orders, no answer, a new leader: 2,000 homes with 2,000 powers, 7,820,000 W ordered and sold. One manifest after the second kill |
+| 3 | Kafka is killed while the event is open, and again when the homes hand in their evidence. Then it is away for a whole fall | One message of each home and each meter, one event, everybody paid once | 50 pieces of evidence, 50 meter readings, one event, 50 verdicts. The whole fall: **no event, nobody is paid** |
+| 4 | Every live reading comes late by up to 0.9 s, and once more up to 20 s later | The same event as without it, equal in every field | 7,500 readings told as 15,000, 6,941 of them overtaken by a newer one, and the same event |
+| 5 | Pulse and the ledger are frozen from just after the trip until the evidence is in | Homes and dispatch do not notice; both catch up to the same result | All evidence read while both are frozen. **Today's pulse sometimes loses readings when it wakes up** |
+| 6 | One home signs for half as much again as it delivered | It is named and not paid; the others are | One `DISPUTED`, 49 `DELIVERED`, and nothing on the liar's account |
+| 7 | One home's clock is 30 s ahead | The event keeps its time, and the home earns what the others earn | 50 of 50 paid the same 110,875 J |
+| 8 | The ledger loses its database, and nobody touches anything else | It reads the topics again and every balance is the same | **The ledger comes back empty and stays empty**: it asks Kafka where it was, and Kafka remembers |
+
+The bold parts are red today. Cases 1, 3 and 8 ask for more than the services do yet, and are meant to turn green with them.
 
 Every comparison with both values is in [`reports/chaos.json`](../reports/chaos.json), which only a full run writes.
 
@@ -83,15 +85,15 @@ in the code.
 
 | | What we changed | What went red |
 |---|---|---|
-| 1 | The unit trips while no home helps (`case` A instead of B) | RED1 |
-| 2 | Somebody orders one home to give another power, while the leader changes | RED2A |
-| 2 | The second dispatch has a database of its own, and so a lease of its own | RED2B |
-| 3 | The evidence of one home is written to Kafka once more, with a new message id | RED3 |
-| 4 | Readings come up to 5 s late, and pulse waits one | RED4 |
-| 5 | Kafka drops what pulse has not read when it wakes up | RED5 |
-| 6 | The liar tells the truth | RED6 |
-| 7 | The clock is right | RED7 |
-| 8 | Nothing: a ledger that keeps its place in Kafka is enough | RED8 |
+| 1 | The unit trips while no home helps (`case` A instead of B) | The frequency is 1.558 Hz away from the model |
+| 2 | Somebody orders one home to give another power, while the leader changes | 2,000 homes with 2,001 powers |
+| 2 | The second dispatch has a database of its own, and so a lease of its own | Nobody takes over in the term that follows |
+| 3 | The evidence of one home is written to Kafka once more, with a new message id | 51 pieces of evidence where there should be 50 |
+| 4 | Readings come up to 5 s late, and pulse waits one | The event differs from the one told in order |
+| 5 | Kafka drops what pulse has not read when it wakes up | The depth: 49.389 Hz where the model has 49.125 |
+| 6 | The liar tells the truth | Nobody is named |
+| 7 | The clock is right | The evidence is dated 0 s ahead, not 30 |
+| 8 | Nothing: a ledger that keeps its place in Kafka is enough | No event is settled |
 
 The fourth stayed green at first. We had written the readings back in one burst, pulse read them as one batch, and inside a batch the order does
 not matter. Now they are told at the pace of a run.
