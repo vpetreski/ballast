@@ -21,7 +21,10 @@ export type Link = "connecting" | "live" | "quiet" | "interrupted";
 
 const FIRST_WAIT_MS = 1_000;
 const LONGEST_WAIT_MS = 15_000;
-/** Pulse sends up to ten pictures a second, and waits five seconds itself for a partition that is silent. After that, the last picture is not "now". */
+/**
+ * Pulse sends up to ten pictures a second, and waits five seconds itself for a partition that is silent. After that, the last
+ * picture is not "now".
+ */
 const FRESH_MS = 5_000;
 
 export function useGridStream(): { link: Link; history: History } {
