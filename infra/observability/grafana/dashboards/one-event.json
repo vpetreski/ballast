@@ -1,0 +1,552 @@
+{
+ "uid": "one-event",
+ "title": "One event, end to end",
+ "description": "A power station trips. Who noticed, who answered, who was paid, and how long each step took. The same as text: ./ballast trace",
+ "tags": [
+  "ballast"
+ ],
+ "timezone": "utc",
+ "refresh": "5s",
+ "time": {
+  "from": "now-5m",
+  "to": "now"
+ },
+ "schemaVersion": 42,
+ "links": [
+  {
+   "type": "dashboards",
+   "tags": [
+    "ballast"
+   ],
+   "title": "Ballast",
+   "asDropdown": false,
+   "includeVars": false,
+   "keepTime": true
+  }
+ ],
+ "panels": [
+  {
+   "id": 1,
+   "type": "stat",
+   "title": "Lowest frequency",
+   "description": "The lowest point of the events in view, as pulse saw it in the live readings.",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "min(min_over_time({service_name=\"pulse\"} |= \"event closed\" | unwrap nadir_uhz [$__range])) / 1e6",
+     "legendFormat": "",
+     "queryType": "instant"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "hertz",
+     "decimals": 3
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "none",
+    "graphMode": "none"
+   }
+  },
+  {
+   "id": 2,
+   "type": "stat",
+   "title": "Homes armed",
+   "description": "Homes that hold an order in force now.",
+   "gridPos": {
+    "x": 4,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max(edge_homes_armed)",
+     "legendFormat": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "none",
+    "graphMode": "none"
+   }
+  },
+  {
+   "id": 3,
+   "type": "stat",
+   "title": "Power sold, and confirmed by homes",
+   "description": "What the market sold in the newest auction, and how much of it homes have acknowledged.",
+   "gridPos": {
+    "x": 8,
+    "y": 0,
+    "w": 6,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max(market_sold_watts)",
+     "legendFormat": "sold"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max(dispatch_confirmed_watts)",
+     "legendFormat": "confirmed"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "watt"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "none",
+    "graphMode": "none"
+   }
+  },
+  {
+   "id": 4,
+   "type": "stat",
+   "title": "Planned → all homes armed",
+   "description": "From the plan in dispatch to the last acknowledgement, from the times of two log lines.",
+   "gridPos": {
+    "x": 14,
+    "y": 0,
+    "w": 5,
+    "h": 4
+   },
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "max(max_over_time({service_name=\"dispatch\"} |= \"award planned\" | label_format at=\"{{ __timestamp__ | unixEpochMillis }}\" | unwrap at [$__range]))",
+     "legendFormat": "",
+     "queryType": "instant",
+     "hide": true
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "max(max_over_time({service_name=\"dispatch\"} |= \"award armed\" | label_format at=\"{{ __timestamp__ | unixEpochMillis }}\" | unwrap at [$__range]))",
+     "legendFormat": "",
+     "queryType": "instant",
+     "hide": true
+    },
+    {
+     "refId": "C",
+     "type": "math",
+     "expression": "$B - $A",
+     "datasource": {
+      "type": "__expr__",
+      "uid": "__expr__"
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ms"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "none",
+    "graphMode": "none"
+   }
+  },
+  {
+   "id": 5,
+   "type": "stat",
+   "title": "Event over → settled",
+   "description": "From pulse's last word on the event to dispatch's manifest. Homes hold their evidence until 30 calm scenario seconds have passed.",
+   "gridPos": {
+    "x": 19,
+    "y": 0,
+    "w": 5,
+    "h": 4
+   },
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "max(max_over_time({service_name=\"pulse\"} |= \"event closed\" | label_format at=\"{{ __timestamp__ | unixEpochMillis }}\" | unwrap at [$__range]))",
+     "legendFormat": "",
+     "queryType": "instant",
+     "hide": true
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "max(max_over_time({service_name=\"dispatch\"} |= \"event settled\" | label_format at=\"{{ __timestamp__ | unixEpochMillis }}\" | unwrap at [$__range]))",
+     "legendFormat": "",
+     "queryType": "instant",
+     "hide": true
+    },
+    {
+     "refId": "C",
+     "type": "math",
+     "expression": "$B - $A",
+     "datasource": {
+      "type": "__expr__",
+      "uid": "__expr__"
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ms"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "none",
+    "graphMode": "none"
+   }
+  },
+  {
+   "id": 6,
+   "type": "timeseries",
+   "title": "Frequency",
+   "description": "What the island does (edge) and what the cloud sees (pulse). One value a second and one every ten seconds. At speed 10 the lowest point lasts less than that, so read it on the left above.",
+   "gridPos": {
+    "x": 0,
+    "y": 4,
+    "w": 12,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max(edge_grid_frequency_uHz > 0) / 1e6",
+     "legendFormat": "island"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max(pulse_grid_frequency_uHz > 0) / 1e6",
+     "legendFormat": "seen by pulse"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "hertz",
+     "decimals": 2,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  },
+  {
+   "id": 7,
+   "type": "timeseries",
+   "title": "Order → evidence → verdict → payment",
+   "description": "Messages in the topic of each step so far. The lines rise one after the other; the distance between them is the latency.",
+   "gridPos": {
+    "x": 12,
+    "y": 4,
+    "w": 12,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum(kafka_partition_current_offset_ratio{topic=\"dispatch.commands.v1\"})",
+     "legendFormat": "orders"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum(kafka_partition_current_offset_ratio{topic=\"device.acks.v1\"})",
+     "legendFormat": "answers"
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum(kafka_partition_current_offset_ratio{topic=\"device.evidence.v1\"})",
+     "legendFormat": "evidence"
+    },
+    {
+     "refId": "D",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum(kafka_partition_current_offset_ratio{topic=\"meter.readings.v1\"})",
+     "legendFormat": "meter readings"
+    },
+    {
+     "refId": "E",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum(kafka_partition_current_offset_ratio{topic=\"delivery.verified.v1\"})",
+     "legendFormat": "verdicts"
+    },
+    {
+     "refId": "F",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum(kafka_partition_current_offset_ratio{topic=\"ledger.postings.v1\"})",
+     "legendFormat": "postings"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "lineInterpolation": "stepAfter"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  },
+  {
+   "id": 8,
+   "type": "table",
+   "title": "Steps, newest first",
+   "description": "Every step that is not repeated per home. Open one to see its trace, and the links to the steps before it.",
+   "gridPos": {
+    "x": 0,
+    "y": 12,
+    "w": 14,
+    "h": 12
+   },
+   "datasource": {
+    "type": "tempo",
+    "uid": "tempo"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "tempo",
+      "uid": "tempo"
+     },
+     "queryType": "traceql",
+     "query": "{ name !~ \"route order|accept order|.* publish|publish sim.*|(?i)(http )?get .*\" }",
+     "tableType": "spans",
+     "limit": 200
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Trace Name"
+      },
+      "properties": [
+       {
+        "id": "custom.hideFrom.viz",
+        "value": true
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Start time"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 190
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "sortBy": [
+     {
+      "displayName": "Start time",
+      "desc": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 9,
+   "type": "logs",
+   "title": "The same story in the services' own words",
+   "description": "Log lines that name an award or an event.",
+   "gridPos": {
+    "x": 14,
+    "y": 12,
+    "w": 10,
+    "h": 12
+   },
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "{service_name=~\".+\"} | award != \"\" or award_id != \"\" or event != \"\" or event_id != \"\" | line_format \"{{.service_name}}: {{__line__}}\"",
+     "legendFormat": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {
+    "showTime": true,
+    "sortOrder": "Descending",
+    "enableLogDetails": true,
+    "wrapLogMessage": true
+   }
+  }
+ ]
+}

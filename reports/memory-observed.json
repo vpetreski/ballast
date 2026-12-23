@@ -1,0 +1,129 @@
+{
+ "commit": "4492738faa980b80930571daf7f1c1868b8133f1",
+ "homes": 50,
+ "observed": true,
+ "total_mib": 2529,
+ "in_use_mib": 2004,
+ "target_mib": 3072,
+ "containers": [
+  {
+   "service": "kafka",
+   "stand_in": false,
+   "in_use_mib": 349,
+   "peak_mib": 501,
+   "limit_mib": 768
+  },
+  {
+   "service": "grafana",
+   "stand_in": false,
+   "in_use_mib": 195,
+   "peak_mib": 320,
+   "limit_mib": 320
+  },
+  {
+   "service": "postgres",
+   "stand_in": false,
+   "in_use_mib": 97,
+   "peak_mib": 223,
+   "limit_mib": 512
+  },
+  {
+   "service": "collector",
+   "stand_in": false,
+   "in_use_mib": 199,
+   "peak_mib": 200,
+   "limit_mib": 200
+  },
+  {
+   "service": "ledger",
+   "stand_in": false,
+   "in_use_mib": 179,
+   "peak_mib": 195,
+   "limit_mib": 400
+  },
+  {
+   "service": "pulse",
+   "stand_in": false,
+   "in_use_mib": 175,
+   "peak_mib": 187,
+   "limit_mib": 400
+  },
+  {
+   "service": "tempo",
+   "stand_in": false,
+   "in_use_mib": 163,
+   "peak_mib": 165,
+   "limit_mib": 256
+  },
+  {
+   "service": "dispatch",
+   "stand_in": false,
+   "in_use_mib": 154,
+   "peak_mib": 155,
+   "limit_mib": 512
+  },
+  {
+   "service": "market",
+   "stand_in": false,
+   "in_use_mib": 114,
+   "peak_mib": 115,
+   "limit_mib": 200
+  },
+  {
+   "service": "loki",
+   "stand_in": false,
+   "in_use_mib": 71,
+   "peak_mib": 106,
+   "limit_mib": 200
+  },
+  {
+   "service": "copilot",
+   "stand_in": false,
+   "in_use_mib": 79,
+   "peak_mib": 85,
+   "limit_mib": 128
+  },
+  {
+   "service": "prometheus",
+   "stand_in": false,
+   "in_use_mib": 58,
+   "peak_mib": 83,
+   "limit_mib": 200
+  },
+  {
+   "service": "forecast",
+   "stand_in": false,
+   "in_use_mib": 70,
+   "peak_mib": 80,
+   "limit_mib": 128
+  },
+  {
+   "service": "gateway",
+   "stand_in": false,
+   "in_use_mib": 42,
+   "peak_mib": 48,
+   "limit_mib": 256
+  },
+  {
+   "service": "members",
+   "stand_in": false,
+   "in_use_mib": 45,
+   "peak_mib": 46,
+   "limit_mib": 256
+  },
+  {
+   "service": "edge",
+   "stand_in": false,
+   "in_use_mib": 11,
+   "peak_mib": 12,
+   "limit_mib": 256
+  },
+  {
+   "service": "control-room",
+   "stand_in": false,
+   "in_use_mib": 3,
+   "peak_mib": 8,
+   "limit_mib": 64
+  }
+ ]
+}

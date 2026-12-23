@@ -1,0 +1,3 @@
+*
+!cloud/*/versions.tf
+!cloud/*/.terraform.lock.hcl

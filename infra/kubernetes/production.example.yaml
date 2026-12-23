@@ -1,0 +1,16 @@
+# The values a production install has to give, with invented names and addresses. On AWS, as ../cloud/aws would make it.
+image: {registry: registry.example.com/ballast, tag: 1.0.0}
+kafka: {brokers: "b-1.kafka.example.com:9098,b-2.kafka.example.com:9098,b-3.kafka.example.com:9098"}
+postgres: {host: postgres.example.com}
+
+outside:
+  # EKS Auto Mode runs DNS on the node, so there is no pod to name: the address of the cluster's DNS service instead.
+  dns: {port: 53, peers: [{ipBlock: {cidr: 172.20.0.10/32}}]}
+  kafka: {port: 9098, peers: [{ipBlock: {cidr: 10.20.0.0/16}}]}
+  postgres: {port: 5432, peers: [{ipBlock: {cidr: 10.20.0.0/16}}]}
+  identity: {port: 80, peers: [{ipBlock: {cidr: 169.254.170.23/32}}]} # EKS Pod Identity
+
+devices:
+  enabled: true
+  class: eks.amazonaws.com/nlb
+  annotations: {service.beta.kubernetes.io/aws-load-balancer-scheme: internet-facing}

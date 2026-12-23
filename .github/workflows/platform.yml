@@ -1,0 +1,43 @@
+# The platform: what is checked without a cloud, and without anything that could reach one.
+#   static  on every change of the platform: formats, Terraform tests with mocked providers, policies, chart. About a minute, most of
+#           it for building the image with the tools.
+#   kind    only when somebody presses the button: the whole system on a real cluster inside the runner.
+# Neither job has a secret or a cloud credential, and nothing here can apply anything.
+name: platform
+
+on:
+  push: {branches: [main]}
+  pull_request:
+    # Beside infra/: what the chart is compared with, and what it is rendered from.
+    paths: [infra/**, contracts/topics.toml, scenario/**, compose.yaml, services/*/compose.yaml, services/*/Dockerfile, services/control-room/nginx.conf]
+  workflow_dispatch:
+
+permissions: {contents: read}
+
+concurrency:
+  group: platform-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  static:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - run: infra/policy/check.sh
+
+  kind:
+    if: github.event_name == 'workflow_dispatch'
+    needs: static
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      # The runner has Docker, kubectl and Python. Only kind is pinned here, by its checksum.
+      - run: |
+          curl --fail --silent --show-error --location --output kind https://kind.sigs.k8s.io/dl/v0.33.0/kind-linux-amd64
+          echo "aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d  kind" | sha256sum --check
+          sudo install kind /usr/local/bin/kind && rm kind
+      - run: infra/kubernetes/kind.sh
