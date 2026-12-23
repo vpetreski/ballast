@@ -14,8 +14,8 @@ defmodule Pulse.Hindsight do
   require Logger
 
   @second_us 1_000_000
-  # Evidence of one failure comes from all homes at about the same time, but a concentrator that lost its gateway may wait
-  # ten seconds before it tries again. Nobody is in a hurry here. [chosen]
+  # Evidence of one failure comes from all homes at about the same time, but a concentrator that lost its gateway may
+  # wait ten seconds before it tries again. Nobody is in a hurry here. [chosen]
   @quiet_ms 15_000
   # Somebody who never stops sending must not hold up the others. [chosen]
   @longest_ms 60_000

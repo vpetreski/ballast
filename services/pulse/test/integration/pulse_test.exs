@@ -6,7 +6,7 @@ defmodule Pulse.IntegrationTest do
   alias Pulse.{Broker, Detector, District, Instance, Island, Question, Repo}
 
   @moduletag :integration
-  @moduletag timeout: 300_000
+  @moduletag timeout: 600_000
 
   setup do
     {:ok, _} = Application.ensure_all_started([:brod, :ecto_sql, :postgrex])
@@ -17,11 +17,7 @@ defmodule Pulse.IntegrationTest do
     %{readings: Broker.topic("readings", 6), events: Broker.topic("events", 1)}
   end
 
-  defp start(topics, port \\ 17_441) do
-    instance = Instance.start(topics.readings, topics.events, port)
-    on_exit(fn -> Instance.stop(instance) end)
-    instance
-  end
+  defp start(topics, port \\ 17_441), do: Instance.start(topics.readings, topics.events, port)
 
   defp trip(homes \\ 50), do: Island.trip() |> Island.readings(homes)
 
@@ -103,7 +99,17 @@ defmodule Pulse.IntegrationTest do
     [grid | _] = history(instance, 140)
     assert Enum.at(grid.rows, 0) == [0, 50_000_000]
     assert grid.query_id =~ "scope=grid"
-    assert history(instance, 140) == history(instance, 140)
+    before = history(instance, 140)
+    assert history(instance, 140) == before
+
+    # Its database is lost. Kafka still has the readings, so it finds and tells the same again.
+    Instance.kill(instance)
+    messages = length(Broker.events(topics.events))
+    Repo.query!("drop schema public cascade")
+    Repo.query!("create schema public")
+    assert topics |> start() |> history(140) == before
+    Broker.patiently(fn -> length(Broker.events(topics.events)) == 2 * messages end)
+    assert topics.events |> Broker.told() |> Enum.uniq() |> length() == 2
   end
 
   test "killed as the grid falls, in the middle of the event and after it: the same history, the same two messages",

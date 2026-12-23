@@ -203,7 +203,7 @@ defmodule Pulse.Store do
   @spec fleet() :: non_neg_integer
   def fleet, do: Repo.one(from(s in "seconds", where: s.scope == "grid", select: max(s.reporting))) || 0
 
-  # The samples of a home may be a second apart, so its evidence may show the fall that much later than the live readings.
+  # The samples of a home may be a second apart, so its evidence may show the fall that much later than live readings.
   @around_us 2_000_000
 
   @doc "What is known about the time of a fall."

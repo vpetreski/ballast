@@ -179,6 +179,7 @@ docker exec --env-file .env ballast-pulse-dev mix check
 | `kill -9` in the middle of an event: nothing lost, nothing told twice under another name | `test/integration/pulse_test.exs` |
 | `kill -9` while all homes go on talking: every home is in every second of the history | `test/integration/pulse_test.exs` |
 | Off duty there is no picture, and open streams end | `test/integration/pulse_test.exs` |
+| Its database is lost: it reads what Kafka still has, and tells the same event | `test/integration/pulse_test.exs` |
 | A second instance waits, and takes over | `test/integration/pulse_test.exs` |
 | The database goes away in the middle of an event | `test/integration/pulse_test.exs` |
 | A crashed district comes back, the others keep their homes | `test/integration/pulse_test.exs` |

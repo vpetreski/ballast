@@ -19,11 +19,7 @@ defmodule Pulse.EvidenceIntegrationTest do
     %{readings: Broker.topic("readings", 6), events: Broker.topic("events", 1), evidence: Broker.topic("evidence", 6)}
   end
 
-  defp start(topics) do
-    instance = Instance.start(topics.readings, topics.events, 17_441, topics.evidence)
-    on_exit(fn -> Instance.stop(instance) end)
-    instance
-  end
+  defp start(topics), do: Instance.start(topics.readings, topics.events, 17_441, topics.evidence)
 
   # Two failures, 200 s apart, and quiet minutes after them. The first opens after 5.2 s.
   defp course do
