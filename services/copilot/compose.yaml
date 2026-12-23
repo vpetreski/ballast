@@ -29,7 +29,8 @@ services:
     mem_limit: 128m
 
   # The only process that talks to a model. It has the API key and nothing else: no password, and a network in which
-  # there is no Kafka and no PostgreSQL, only the copilot and the way out.
+  # there is no Kafka and no PostgreSQL, only the copilot and the way out. On Docker Desktop that way also leads to the
+  # ports published on this computer: README.md, "Who can do what".
   copilot-claude:
     build: {context: ., dockerfile: services/copilot/Dockerfile}
     command: ["python", "-m", "copilot.claude"]

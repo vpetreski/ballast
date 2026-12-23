@@ -5,7 +5,6 @@ defmodule Pulse.Application do
 
   @impl Application
   def start(_type, _args) do
-    :ok = Pulse.Live.init()
     :ok = Pulse.Telemetry.start()
     Enum.each([:brod, :kafka_protocol], &Logger.put_application_level(&1, :warning))
 
