@@ -186,6 +186,8 @@ Both proposed the steeper curve after the plain trip, and none after the delay. 
 **The recordings found a mistake that the tests had not:** the first version compared *when* the homes gave most and
 *when* the frequency was lowest. With invented telemetry that worked. In the recordings only 18 to 43 of 50 homes were heard in a second, the sum jumped with their number, and
 the rules proposed a steeper curve after the delay, where it does harm. Now the average of the homes heard, in the last full second before the lowest frequency, decides.
+The recordings were made when the edge still dropped many live readings at ten times the speed. It has been repaired, and now nearly all homes are heard in most seconds.
+The rule does not depend on that: it holds with few homes too.
 
 ## Run and test only this module
 
@@ -212,6 +214,8 @@ Needs [uv](https://docs.astral.sh/uv/), and Docker for the integration tests.
 | Killed at any moment, everything delivered twice and in any order: each event is explained once | `test_killed_at_any_moment_it_explains_each_event_once` |
 | Two instances at once: each event is explained once | `test_two_instances_explain_each_event_once` |
 | Only an operator decides, and only once, also with eight hands on the button | `test_only_an_operator_decides_and_only_once` |
+| A topic that is made after it started is read within seconds, not at the next look in five minutes | `test_a_topic_that_comes_later_is_read_too` |
+| After losing its database it says and decides nothing twice | `test_after_losing_its_database_it_says_and_decides_nothing_twice` |
 | Another page cannot use the operator's cookie | `test_another_page_cannot_use_the_operators_cookie` |
 
 ### Memory
@@ -239,4 +243,7 @@ peak, against an imitated API. On a running stack:
 - **Say why.** It says that homes were late. That the cloud was to blame is for a person to conclude.
 - **Explain again** when pulse was away for a moment, or when a proposal reads badly. Once published, an explanation stays, with the evidence it cites.
 - **Limit guesses of the password.** It has 24 random bytes.
+- **Explain the past again when its database is lost.** Its place in each topic is kept by Kafka, so it goes on with the next event. Reading everything again would
+  write new explanations, perhaps other ones because pulse remembers a day, for events that a person has already decided about, and ask for the decision a
+  second time. What was said and decided stays in `copilot.proposals.v1` and `operator.decisions.v1` for 90 days.
 - **Follow up a decision.** Dispatch uses it, and the next event shows what came of it.
