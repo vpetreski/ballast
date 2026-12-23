@@ -1,15 +1,15 @@
 {
- "commit": "48856b15eb1aa16cb79d8ed5be09f17548d53705-dirty",
+ "commit": "bb2cbe3a66b6a83bc48de4359250714b0e8deb75",
  "homes": 10000,
  "observed": false,
- "total_mib": 2812,
- "in_use_mib": 2231,
+ "total_mib": 2811,
+ "in_use_mib": 2100,
  "target_mib": 3072,
  "containers": [
   {
    "service": "kafka",
    "stand_in": false,
-   "in_use_mib": 693,
+   "in_use_mib": 539,
    "peak_mib": 768,
    "limit_mib": 768
   },
@@ -24,14 +24,14 @@
    "service": "pulse",
    "stand_in": false,
    "in_use_mib": 329,
-   "peak_mib": 372,
+   "peak_mib": 359,
    "limit_mib": 400
   },
   {
    "service": "dispatch",
    "stand_in": false,
-   "in_use_mib": 244,
-   "peak_mib": 245,
+   "in_use_mib": 248,
+   "peak_mib": 250,
    "limit_mib": 512
   },
   {
@@ -44,36 +44,36 @@
   {
    "service": "gateway",
    "stand_in": false,
-   "in_use_mib": 144,
-   "peak_mib": 199,
+   "in_use_mib": 162,
+   "peak_mib": 201,
    "limit_mib": 256
   },
   {
    "service": "edge",
    "stand_in": false,
-   "in_use_mib": 108,
-   "peak_mib": 191,
+   "in_use_mib": 106,
+   "peak_mib": 193,
    "limit_mib": 256
   },
   {
    "service": "market",
    "stand_in": false,
-   "in_use_mib": 94,
-   "peak_mib": 95,
+   "in_use_mib": 96,
+   "peak_mib": 98,
    "limit_mib": 200
   },
   {
    "service": "forecast",
    "stand_in": false,
    "in_use_mib": 63,
-   "peak_mib": 82,
+   "peak_mib": 79,
    "limit_mib": 128
   },
   {
    "service": "copilot",
    "stand_in": false,
-   "in_use_mib": 64,
-   "peak_mib": 75,
+   "in_use_mib": 65,
+   "peak_mib": 78,
    "limit_mib": 128
   },
   {
