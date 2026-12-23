@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { makeOld } from "./old-phone.ts";
 import {
   expect,
   island,
@@ -272,6 +273,66 @@ test("the name of the power station stands clear of the text above it", async ({
   }
 });
 
+test("a phone that lacks the newest features shows everything", async ({ page, demo }) => {
+  await makeOld(page);
+  await page.goto(demo.url);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible(); // an empty page fails here, at once
+  await moveTo(page, MOMENT, 3);
+  await expect(island(page, "A").locator(".out dd")).toHaveText(/^2,000 /);
+  await expect(island(page, "B").locator(".out dd")).toHaveText(/^0 /);
+  await mapIsExact(page); // the worker is an old phone too
+  await expect(page.locator(".boundary")).toContainText("up to a round trip of 0.60 s");
+});
+
+test("an error while drawing leaves an explanation, not an empty page", async ({
+  page,
+  demo,
+  complaints,
+}) => {
+  await makeOld(page, "Float32Array.prototype.entries = () => { throw new Error('broken on purpose'); };");
+  await page.goto(demo.url);
+  await expect(page.getByRole("alert")).toContainText("could not start in your browser");
+  await expect(page.getByRole("link", { name: "article" })).toBeVisible();
+  expect(complaints.splice(0).join()).toContain("broken on purpose");
+});
+
+for (const [width, height] of [
+  [667, 331],
+  [734, 343],
+  [863, 360],
+] as const) {
+  test(`a phone on its side, ${width} by ${height}, shows the three islands on one screen`, async ({
+    page,
+    demo,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(demo.url);
+    const maps = await page
+      .locator(".map")
+      .evaluateAll((all) => all.map((e) => e.getBoundingClientRect().toJSON()));
+    const [first] = maps;
+    expect(maps).toHaveLength(3);
+    for (const map of maps) {
+      expect(map.top).toBeCloseTo(first.top, 0);
+      expect(map.width).toBeGreaterThan(150);
+      expect(map.right).toBeLessThan(width - 8);
+    }
+    const stage = await page.locator(".islands").boundingBox();
+    expect(stage?.height).toBeLessThan(height - 40); // the line at the top stays in view
+  });
+}
+
+test("on a phone held upright no island touches the edge of the screen", async ({ page, demo }) => {
+  await page.goto(demo.url);
+  for (const width of [320, 390, 430]) {
+    await page.setViewportSize({ width, height: 700 });
+    for (const land of await page.locator(".land").all()) {
+      const box = await land.boundingBox();
+      expect((box?.x ?? 0) + (box?.width ?? 999)).toBeLessThanOrEqual(width - 8);
+    }
+  }
+});
+
 test("without the physics it says so, and stays a page", async ({ page, demo }) => {
   await page.route("**/*.wasm", (route) => route.abort());
   await page.goto(demo.url);
@@ -305,7 +366,7 @@ test("the trace marks every cut once, also after it had no size", async ({ page,
   await expect(page.locator(".trace .notch")).toHaveCount(12);
 });
 
-for (const width of [320, 390, 1024, 1440, 2560]) {
+for (const width of [320, 390, 734, 1024, 1440, 2560]) {
   test(`at ${width} px: nothing serious from axe, nothing wider than the screen`, async ({ page, demo }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: "reduce" });

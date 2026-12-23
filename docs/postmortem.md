@@ -79,6 +79,11 @@ the homes. Each has a test now.
 was right: Kafka still counted a `pulse` that had been killed while it joined, and had given it half of the partitions. The next one waited five seconds for them and then wrote down 88 seconds of
 history with half of the homes. Now every `pulse` joins under the same name, so the successor takes the place of the dead one.
 
+**We opened the demo on a phone, one day too late.** On an iPhone with Safari 26.2 the page was empty. One line used `using`, and what it needs, `Symbol.dispose`, does not exist there. The
+browsers of our tests had it: they are newer than the phones people hold, and the one that calls itself WebKit is not the Safari of a phone. The reader who told us had been invited to look.
+Now a [test](../services/control-room/tests/browser/old-phone.ts) takes the newest features away from the browser before the page starts, the page explains itself when it cannot
+start, and we looked at it in Safari in Apple's simulator.
+
 ## What is still open
 
 An outage that reaches over the end of a period leaves the homes with orders that ran out in the middle of the event. They are paid for what they proved, and still judged

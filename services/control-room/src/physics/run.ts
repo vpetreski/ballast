@@ -46,16 +46,21 @@ export interface Outcome {
 
 /** Needs the wasm module to be initialised. */
 export function simulate(name: CaseName, settings: Settings, untilS = END_S): Run {
-  using island = new Island(Case[name], settings.homesMw, settings.inertiaS, settings.roundTripS);
-  const perSecond = Island.samples_per_s();
-  island.step_to(island.trip_at_s + untilS);
-  return {
-    firstAt: 1 / perSecond - island.trip_at_s,
-    perSecond,
-    hz: island.frequency_hz(0),
-    homesMw: island.homes_mw(0),
-    cutMw: island.cut_mw(0),
-  };
+  // Freed by hand: `using` needs Symbol.dispose, which Safari on an iPhone does not have (26.2 has not).
+  const island = new Island(Case[name], settings.homesMw, settings.inertiaS, settings.roundTripS);
+  try {
+    const perSecond = Island.samples_per_s();
+    island.step_to(island.trip_at_s + untilS);
+    return {
+      firstAt: 1 / perSecond - island.trip_at_s,
+      perSecond,
+      hz: island.frequency_hz(0),
+      homesMw: island.homes_mw(0),
+      cutMw: island.cut_mw(0),
+    };
+  } finally {
+    island.free();
+  }
 }
 
 export type Runs = Record<CaseName, Run>;
