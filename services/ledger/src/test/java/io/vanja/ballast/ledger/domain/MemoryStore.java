@@ -16,7 +16,7 @@ import java.util.stream.Stream;
 final class MemoryStore implements LedgerStore {
   private record Enrolment(String awardId, long armedW, Map<String, Standing> homes) {}
 
-  private final Set<Fact> facts = new LinkedHashSet<>();
+  private final List<Fact> facts = new ArrayList<>();
   private final Map<String, Enrolment> homes = new HashMap<>();
   final Map<String, Outcome> outcomes = new TreeMap<>();
   final Map<String, Entry> journal = new LinkedHashMap<>();
@@ -30,7 +30,17 @@ final class MemoryStore implements LedgerStore {
     Set<String> events = new LinkedHashSet<>();
     List<Award> awards = new ArrayList<>();
     for (Fact fact : batch) {
-      if (facts.add(fact)) {
+      Optional<? extends Fact> newest =
+          switch (fact) {
+            case Award a -> award(a.awardId());
+            case Delivery d ->
+                deliveries(d.eventId()).stream()
+                    .filter(o -> o.deviceId().equals(d.deviceId()))
+                    .findFirst();
+            case Manifest m -> manifest(m.eventId());
+          };
+      if (!newest.equals(Optional.of(fact))) {
+        facts.add(fact);
         switch (fact) {
           case Award a -> awards.add(a);
           case Delivery d -> events.add(d.eventId());

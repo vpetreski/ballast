@@ -15,6 +15,8 @@ ledger, must be able to start again with an empty database and reach the same re
 - A service that stores something and tells others about it writes both in one transaction, the message into an outbox. A relay sends it afterwards,
   and may send it twice.
 - Therefore every reader must be able to hear everything twice. Where it matters, a message's id follows from what it says and not from chance.
+- The ledger and the statements keep their place in each topic in their own database, in the transaction that writes what was read. An empty database is
+  then all it takes to start again.
 
 HTTP is for questions: a page or a person asks one service, and gets that service's answer.
 

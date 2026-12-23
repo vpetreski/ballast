@@ -8,9 +8,9 @@ import java.util.SortedMap;
 /** What the ledger needs from a database. All calls between two commits see each other's writes. */
 public interface LedgerStore {
   /**
-   * Keeps the facts it has not seen, in this order, and returns the events whose outcome may now be
-   * different: those the new deliveries and manifests are about, and those whose manifest names a
-   * new award.
+   * Keeps the facts in this order, except one that only repeats the newest about the same thing,
+   * and returns the events whose outcome may now be different: those the new deliveries and
+   * manifests are about, and those whose manifest names a new award.
    */
   Set<String> keep(List<Fact> facts);
 

@@ -25,11 +25,14 @@ flowchart LR
   B --> H[GET /v1/books<br/>GET /v1/accounts/id]
 ```
 
-1. **Keep.** Every message becomes a fact, stored once. A later message about the same award, event, or home and event replaces the earlier
-   one. "Later" means the order in which Kafka delivered messages with one key, the only order the contract promises.
+1. **Keep.** Every message becomes a fact. A later message about the same award, event, or home and event replaces the earlier
+   one, also if it repeats what was said before that: the last word counts. So a wrong manifest is repaired by sending the right one again.
+   "Later" means the order in which Kafka delivered messages with one key, the only order the contract promises.
 2. **Reconcile.** An event settles when its award and its manifest are here and the newest delivery of each home matches the manifest in count,
    sum and SHA-256. Too few deliveries: it waits. Anything else that differs: it is parked with the reason and nobody is paid.
-3. **Book.** The entries below are appended together with one outbox row per posting, and only then are the Kafka offsets committed.
+3. **Book.** The entries below are appended together with one outbox row per posting and the place in each topic. So nothing is read
+   twice, and a ledger with an empty database starts at the beginning by itself, whatever Kafka remembers of it. If a topic ends before
+   that place, Kafka was replaced, and it is read from its beginning.
 4. **Publish.** The outbox sends each posting and deletes it after Kafka confirms. A crash in between sends it again with the same id.
 
 A message that can never be used (not protobuf, unknown verdict, negative energy, an id that could forge a line of the hash) goes to the table
@@ -119,7 +122,8 @@ the build.
 | Killed while booking, killed after sending: nothing lost, nothing doubled | `LedgerIntegrationTest.killed…` |
 | Standing ready is paid for the least that was armed, in any order of arrival | `LedgerPropertyTest.standingReadyIsPaid…` |
 | A frozen ledger does not stop its twin | `LedgerIntegrationTest.aLedgerThatFreezes…` |
-| Two ledgers, kills, a replay from offset zero, a rebuild with an empty database | `LedgerIntegrationTest.anyOrderTwoLedgers…` |
+| Two ledgers, kills, a start with an empty database, topics that became shorter | `LedgerIntegrationTest.anyOrderTwoLedgers…` |
+| The right manifest sent again repairs a parked event | `LedgerPropertyTest.theRightManifest…` |
 | The database refuses to change or unbalance the books | `LedgerIntegrationTest.theDatabaseItselfRefuses…` |
 
 ### Memory

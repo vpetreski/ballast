@@ -1,6 +1,7 @@
 package io.vanja.ballast.ledger.domain;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -126,6 +127,21 @@ class LedgerPropertyTest {
           Story.balances(settle(random, facts).journal.values()).getOrDefault("operator", 0L);
       assertEquals(-least, paid);
     });
+  }
+
+  @Test
+  void theRightManifestSentAgainRepairsAParkedEvent() {
+    var home = new Delivery("d", "event", "award", "home-1", 100, 100, 100, Verdict.DELIVERED);
+    var right = Story.manifest("m", "event", "award", List.of(home), 4_000);
+    var wrong = new Manifest("m2", "event", "award", 0, 1, 101, right.sha256(), 4_000);
+    var store = new MemoryStore();
+    var ledger = new Ledger(store);
+    ledger.accept(List.of(home, wrong, right, wrong));
+    assertInstanceOf(Outcome.Waiting.class, store.outcomes.get("event"));
+    ledger.accept(List.of(new Award("a", "award", 0, 3_600_000_000L, 4_000, 1, 1, "ISL")));
+    assertInstanceOf(Outcome.Parked.class, store.outcomes.get("event"));
+    ledger.accept(List.of(right));
+    assertInstanceOf(Outcome.Settled.class, store.outcomes.get("event"));
   }
 
   @Test

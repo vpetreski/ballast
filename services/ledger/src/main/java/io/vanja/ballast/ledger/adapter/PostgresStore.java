@@ -17,7 +17,9 @@ import io.vanja.ballast.ledger.domain.Standing;
 import io.vanja.ballast.ledger.domain.Verdict;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.SortedMap;
@@ -25,6 +27,7 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.Function;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.apache.kafka.common.TopicPartition;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -50,6 +53,50 @@ class PostgresStore implements LedgerStore {
    */
   void lock() {
     jdbc.sql("select pg_advisory_xact_lock(?)").param(WRITER_LOCK).query().listOfRows();
+  }
+
+  /** Where to go on reading. A partition without a place is read from its beginning. */
+  Map<TopicPartition, Long> places() {
+    Map<TopicPartition, Long> places = new HashMap<>();
+    jdbc.sql("select * from places")
+        .query(row -> {
+          places.put(
+              new TopicPartition(row.getString("topic"), row.getInt("kafka_partition")),
+              row.getLong("next_offset"));
+        });
+    return places;
+  }
+
+  void forget(TopicPartition partition) {
+    jdbc.sql("delete from places where topic = ? and kafka_partition = ?")
+        .params(partition.topic(), partition.partition())
+        .update();
+  }
+
+  /**
+   * Moves the places behind these messages and returns the ones that nobody has read. Another
+   * ledger may have read some, if this one was frozen and lost its partitions meanwhile.
+   */
+  List<ConsumerRecord<String, byte[]>> advance(List<ConsumerRecord<String, byte[]>> records) {
+    Map<TopicPartition, Long> places = places();
+    List<ConsumerRecord<String, byte[]>> unread = new ArrayList<>();
+    Map<TopicPartition, Long> moved = new HashMap<>();
+    for (var record : records) {
+      var partition = new TopicPartition(record.topic(), record.partition());
+      if (record.offset() >= places.getOrDefault(partition, 0L)) {
+        unread.add(record);
+        moved.put(partition, record.offset() + 1);
+      }
+    }
+    moved.forEach((partition, next) ->
+        jdbc.sql(
+                """
+                insert into places values (?, ?, ?)
+                on conflict (topic, kafka_partition) do update set next_offset = excluded.next_offset
+                """)
+            .params(partition.topic(), partition.partition(), next)
+            .update());
+    return unread;
   }
 
   void reject(ConsumerRecord<String, byte[]> record, String reason) {
@@ -87,27 +134,20 @@ class PostgresStore implements LedgerStore {
 
   private List<String> keepAwards(List<Award> awards) {
     List<String> added =
-        jdbc.sql(
-                """
-                insert into awards (message_id, award_id, period_start_us, period_end_us, awarded_w,
-                    availability_micros_per_mw_h, utilisation_micros_per_mwh, currency)
-                select a, b, c, d, e, f, g, h
-                  from unnest(?::text[], ?::text[], ?::bigint[], ?::bigint[], ?::bigint[], ?::bigint[], ?::bigint[], ?::text[])
-                       with ordinality as t (a, b, c, d, e, f, g, h, n)
-                 order by n
-                on conflict do nothing returning award_id
-                """)
-            .params(
-                texts(awards, Award::messageId),
-                texts(awards, Award::awardId),
-                longs(awards, Award::periodStartUs),
-                longs(awards, Award::periodEndUs),
-                longs(awards, Award::awardedW),
-                longs(awards, Award::availabilityMicrosPerMwH),
-                longs(awards, Award::utilisationMicrosPerMwh),
-                texts(awards, Award::currency))
-            .query(String.class)
-            .list();
+        append(
+            "awards",
+            "award_id",
+            "award_id",
+            "message_id, award_id, period_start_us, period_end_us, awarded_w, availability_micros_per_mw_h, utilisation_micros_per_mwh, currency",
+            "?::text[], ?::text[], ?::bigint[], ?::bigint[], ?::bigint[], ?::bigint[], ?::bigint[], ?::text[]",
+            texts(awards, Award::messageId),
+            texts(awards, Award::awardId),
+            longs(awards, Award::periodStartUs),
+            longs(awards, Award::periodEndUs),
+            longs(awards, Award::awardedW),
+            longs(awards, Award::availabilityMicrosPerMwH),
+            longs(awards, Award::utilisationMicrosPerMwh),
+            texts(awards, Award::currency));
     return jdbc.sql("select distinct event_id from manifests where award_id = any(?::text[])")
         .params((Object) texts(added, Function.identity()))
         .query(String.class)
@@ -115,47 +155,58 @@ class PostgresStore implements LedgerStore {
   }
 
   private List<String> keepDeliveries(List<Delivery> deliveries) {
-    return jdbc.sql(
-            """
-            insert into deliveries (message_id, event_id, award_id, device_id, owed_j, metered_j, accepted_j, verdict)
-            select a, b, c, d, e, f, g, h
-              from unnest(?::text[], ?::text[], ?::text[], ?::text[], ?::bigint[], ?::bigint[], ?::bigint[], ?::text[])
-                   with ordinality as t (a, b, c, d, e, f, g, h, n)
-             order by n
-            on conflict do nothing returning event_id
-            """)
-        .params(
-            texts(deliveries, Delivery::messageId),
-            texts(deliveries, Delivery::eventId),
-            texts(deliveries, Delivery::awardId),
-            texts(deliveries, Delivery::deviceId),
-            longs(deliveries, Delivery::owedJ),
-            longs(deliveries, Delivery::meteredJ),
-            longs(deliveries, Delivery::acceptedJ),
-            texts(deliveries, d -> d.verdict().name()))
-        .query(String.class)
-        .list();
+    return append(
+        "deliveries",
+        "event_id, device_id",
+        "event_id",
+        "message_id, event_id, award_id, device_id, owed_j, metered_j, accepted_j, verdict",
+        "?::text[], ?::text[], ?::text[], ?::text[], ?::bigint[], ?::bigint[], ?::bigint[], ?::text[]",
+        texts(deliveries, Delivery::messageId),
+        texts(deliveries, Delivery::eventId),
+        texts(deliveries, Delivery::awardId),
+        texts(deliveries, Delivery::deviceId),
+        longs(deliveries, Delivery::owedJ),
+        longs(deliveries, Delivery::meteredJ),
+        longs(deliveries, Delivery::acceptedJ),
+        texts(deliveries, d -> d.verdict().name()));
   }
 
   private List<String> keepManifests(List<Manifest> manifests) {
+    return append(
+        "manifests",
+        "event_id",
+        "event_id",
+        "message_id, event_id, award_id, event_time_us, deliveries, accepted_j, sha256, armed_w",
+        "?::text[], ?::text[], ?::text[], ?::bigint[], ?::integer[], ?::bigint[], ?::text[], ?::bigint[]",
+        texts(manifests, Manifest::messageId),
+        texts(manifests, Manifest::eventId),
+        texts(manifests, Manifest::awardId),
+        longs(manifests, Manifest::eventTimeUs),
+        longs(manifests, m -> (long) m.deliveries()),
+        longs(manifests, Manifest::acceptedJ),
+        texts(manifests, Manifest::sha256),
+        longs(manifests, Manifest::armedW));
+  }
+
+  /**
+   * Adds the rows that differ from the newest one with the same key, in this order, and returns one
+   * column of what was added.
+   */
+  private List<String> append(
+      String table, String key, String returning, String columns, String arrays, Object... values) {
     return jdbc.sql(
             """
-            insert into manifests (message_id, event_id, award_id, event_time_us, deliveries, accepted_j, sha256, armed_w)
-            select a, b, c, d, e, f, g, h
-              from unnest(?::text[], ?::text[], ?::text[], ?::bigint[], ?::bigint[], ?::bigint[], ?::text[], ?::bigint[])
-                   with ordinality as t (a, b, c, d, e, f, g, h, n)
-             order by n
-            on conflict do nothing returning event_id
-            """)
-        .params(
-            texts(manifests, Manifest::messageId),
-            texts(manifests, Manifest::eventId),
-            texts(manifests, Manifest::awardId),
-            longs(manifests, Manifest::eventTimeUs),
-            longs(manifests, m -> (long) m.deliveries()),
-            longs(manifests, Manifest::acceptedJ),
-            texts(manifests, Manifest::sha256),
-            longs(manifests, Manifest::armedW))
+            with told as (select * from unnest(%4$s) with ordinality as t (%3$s, n)),
+                 newest as (select old.* from (select distinct %2$s from told) k
+                              cross join lateral (select %3$s, 0::bigint as n from %1$s
+                                                   where (%2$s) = (%5$s) order by seq desc limit 1) old),
+                 compared as (select *, row(%3$s) is distinct from lag(row(%3$s)) over (partition by %2$s order by n) as news
+                                from (table told union all table newest) both_of_them)
+            insert into %1$s (%3$s) select %3$s from compared where news and n > 0 order by n returning %6$s
+            """
+                .formatted(
+                    table, key, columns, arrays, "k." + key.replace(", ", ", k."), returning))
+        .params(values)
         .query(String.class)
         .list();
   }

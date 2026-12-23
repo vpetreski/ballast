@@ -240,11 +240,12 @@ class LedgerIntegrationTest {
   }
 
   /**
-   * Random stories with corrections through two ledgers at once, killed again and again, then a
-   * replay, then a rebuild.
+   * Random stories with corrections through two ledgers at once, killed again and again. Then a
+   * start with the same database, one with an empty database, and one whose topics are shorter than
+   * they were.
    */
   @Test
-  void anyOrderTwoLedgersKillsReplayAndRebuildEndInTheSameBooks() throws Exception {
+  void anyOrderTwoLedgersKillsAndARebuildEndInTheSameBooks() throws Exception {
     List<List<Fact>> arrivals = new ArrayList<>();
     List<Fact> facts = new ArrayList<>();
     for (int i = 0; i < 40; i++) {
@@ -285,21 +286,32 @@ class LedgerIntegrationTest {
     second.kill();
     long postings = stack.number(stack.database, "select count(*) from postings");
     int published = stack.published().size();
-    stack.rewind();
-    Stack.App replay = stack.start();
-    stack.until(replay, "replay read", stack::allRead);
+    Stack.App again = stack.start();
+    stack.send(new Award("last", "last", 0, 1, 1, 1, 1, "ISL"));
+    stack.until(again, "the last word read", () -> stack.allRead(stack.database));
     assertEquals(postings, stack.number(stack.database, "select count(*) from postings"));
     assertEquals(published, stack.published().size());
-    replay.kill();
+    again.kill();
 
+    // Kafka remembers how far the group had read. It must not matter.
     String rebuilt = stack.createDatabase();
-    stack.rewind();
     Stack.App rebuild = stack.launch(rebuilt, Map.of());
     stack.until(
         rebuild,
         "rebuilt",
         () -> quiet(rebuild, events) && expected.equals(stack.balances(rebuilt)));
     assertEquals(expected, stack.publishedBalances());
+
+    rebuild.kill();
+    try (Connection db = stack.connect(rebuilt);
+        var statement = db.createStatement()) {
+      statement.execute("update places set next_offset = next_offset + 1000000");
+    }
+    Stack.App replaced = stack.launch(rebuilt, Map.of());
+    stack.until(
+        replaced,
+        "read from the beginning",
+        () -> stack.allRead(rebuilt) && expected.equals(stack.balances(rebuilt)));
   }
 
   @Test

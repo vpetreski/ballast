@@ -62,6 +62,12 @@ public final class Story {
         }
         facts.add(manifest(eventId, awardId, homes.values()));
       }
+      if (corrected && random.nextInt(3) == 0) {
+        // A wrong manifest, and then the right one once more, word for word.
+        Fact right = facts.getLast();
+        facts.add(manifest(eventId, awardId, List.of()));
+        facts.add(right);
+      }
     }
     if (corrected && random.nextInt(4) == 0) {
       price(awardId);
@@ -132,10 +138,11 @@ public final class Story {
 
   /**
    * The same messages as Kafka may deliver them: messages with one key keep their order, everything
-   * else is shuffled, any message may come again later, and the batches are cut anywhere.
+   * else is shuffled, a sender that crashed may repeat its last messages in their order, and the
+   * batches are cut anywhere.
    */
   public static List<List<Fact>> arrive(Random random, List<Fact> facts) {
-    Map<String, Deque<Fact>> byKey = new LinkedHashMap<>();
+    Map<String, List<Fact>> byKey = new LinkedHashMap<>();
     for (Fact fact : facts) {
       String key =
           switch (fact) {
@@ -143,22 +150,26 @@ public final class Story {
             case Delivery d -> "delivery " + d.deviceId();
             case Manifest m -> "manifest " + m.eventId();
           };
-      byKey.computeIfAbsent(key, _ -> new ArrayDeque<>()).add(fact);
+      byKey.computeIfAbsent(key, _ -> new ArrayList<>()).add(fact);
     }
-    List<Deque<Fact>> queues = new ArrayList<>(byKey.values());
-    List<Fact> seen = new ArrayList<>();
+    List<Deque<Fact>> queues = new ArrayList<>();
+    for (List<Fact> said : byKey.values()) {
+      Deque<Fact> queue = new ArrayDeque<>();
+      for (int n = 0; n < said.size(); n++) {
+        queue.add(said.get(n));
+        if (random.nextInt(4) == 0) {
+          queue.addAll(said.subList(random.nextInt(n + 1), n + 1));
+        }
+      }
+      queues.add(queue);
+    }
     List<List<Fact>> batches = new ArrayList<>();
     List<Fact> batch = new ArrayList<>();
     while (!queues.isEmpty()) {
-      if (!seen.isEmpty() && random.nextInt(4) == 0) {
-        batch.add(seen.get(random.nextInt(seen.size())));
-      } else {
-        Deque<Fact> queue = queues.get(random.nextInt(queues.size()));
-        seen.add(queue.getFirst());
-        batch.add(queue.removeFirst());
-        if (queue.isEmpty()) {
-          queues.remove(queue);
-        }
+      int next = random.nextInt(queues.size());
+      batch.add(queues.get(next).removeFirst());
+      if (queues.get(next).isEmpty()) {
+        queues.remove(next);
       }
       if (random.nextInt(5) == 0) {
         batches.add(batch);
