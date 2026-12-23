@@ -4,7 +4,7 @@
 # Rust is not here: the edge crate generates its own code at build time.
 
 # By hand, Dependabot reads only the FROM lines: protoc here, and below its plugins for Go, TypeScript and Elixir.
-FROM alpine:3.24 AS protoc
+FROM alpine:3.25 AS protoc
 ARG TARGETARCH
 ARG VERSION=37.1
 RUN apk add --no-cache curl unzip
