@@ -84,6 +84,7 @@ services:
     recreate: true # the new one is not ready before the old one gives up its lock, so a rolling update would wait for ever
     uses: [kafka, postgres]
     secrets: {PULSE_DB_PASSWORD: pulse-db}
+    keys: [public]
     files: {island.toml: /scenario/island.toml}
     env:
       PULSE_DB_HOST: "{{ .Values.postgres.host }}"

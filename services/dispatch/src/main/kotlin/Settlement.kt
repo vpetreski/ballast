@@ -20,6 +20,7 @@ class Settlement(
         val id: String,
         val openedUs: Long,
         val closedUs: Long,
+        val heardUs: Long,
         val traceparent: String?,
     )
 
@@ -47,18 +48,22 @@ class Settlement(
     /** Something arrived that may complete a verdict. */
     var news = true
 
+    /** [heardUs] is now. An event is told late when the homes were cut off, and then their proof is late too. */
     fun event(
         db: Connection,
         event: GridEvent,
         traceparent: String?,
+        heardUs: Long = event.closedAtUs,
     ) {
         if (event.phase != GridEventPhase.GRID_EVENT_PHASE_CLOSED) return
         usable(event.openedAtUs in 0..<event.closedAtUs, "malformed event")
         db.run(
-            "insert into events (event_id, opened_at_us, closed_at_us, traceparent) values (?, ?, ?, ?) on conflict do nothing",
+            "insert into events (event_id, opened_at_us, closed_at_us, heard_at_us, traceparent) values (?, ?, ?, ?, ?) " +
+                "on conflict do nothing",
             id(event.eventId),
             event.openedAtUs,
             event.closedAtUs,
+            maxOf(event.closedAtUs, heardUs),
             traceparent,
         )
     }
@@ -148,14 +153,15 @@ class Settlement(
         val open =
             db
                 .query(
-                    "select event_id, opened_at_us, closed_at_us, traceparent from events where not settled order by opened_at_us",
+                    "select event_id, opened_at_us, closed_at_us, heard_at_us, traceparent from events where not settled " +
+                        "order by opened_at_us",
                 ) {
-                    Event(getString(1), getLong(2), getLong(3), getString(4))
+                    Event(getString(1), getLong(2), getLong(3), getLong(4), getString(5))
                 }
         val fresh = news
         news = false
         for (event in open) {
-            val overdue = scenarioUs - event.closedUs >= GRACE_US && proofCaughtUp()
+            val overdue = scenarioUs - event.heardUs >= GRACE_US && proofCaughtUp()
             if (fresh || overdue) {
                 Telemetry.step("settle event", Telemetry.EVENT to event.id, event.traceparent) { settle(db, event, overdue) }
             }
@@ -362,8 +368,8 @@ class Settlement(
 
     private companion object {
         /**
-         * How long after the event, in scenario time, a home may still prove what it did [chosen]. A home closes its evidence only
-         * after 30 s of calm, so this must be well above that; the rest is for homes that lost their connection.
+         * How long after we heard of the event, in scenario time, a home may still prove what it did [chosen]. A home closes
+         * its evidence only after 30 s of calm, so this must be well above that; the rest is for homes that lost their connection.
          */
         const val GRACE_US = 900_000_000L
     }

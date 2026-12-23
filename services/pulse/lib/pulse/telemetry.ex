@@ -25,7 +25,7 @@ defmodule Pulse.Telemetry do
 
   @doc """
   Counts readings: all that could be used are `accepted`. Among them, some came too `late` for the detector and some were
-  `lost` with their district. The others are `rejected`.
+  `lost` with their district. The others are `rejected`, and so is evidence that nobody can use.
   """
   @spec count(:accepted | :late | :lost | :rejected, non_neg_integer) :: :ok
   def count(_outcome, 0), do: :ok

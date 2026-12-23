@@ -12,7 +12,7 @@ done
 compose() { docker compose --project-directory ../.. -f ../../compose.yaml -f compose.yaml "$@"; }
 image() { docker build --quiet --target check --tag ballast-members-check --file Dockerfile ../.. >/dev/null; }
 run() { # in the image with all gems, with the source mounted
-  docker run --rm --cpus 4 --volume "$PWD/../..":/ballast ${network[@]+"${network[@]}"} ballast-members-check bundle exec "$@"
+  docker run --rm --volume "$PWD/../..":/ballast ${network[@]+"${network[@]}"} ballast-members-check bundle exec "$@"
 }
 network=()
 

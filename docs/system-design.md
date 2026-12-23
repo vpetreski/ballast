@@ -114,7 +114,7 @@ Each fact has one owner. Everybody else has a copy and knows it.
 |---|---|---|---|
 | what a home did | the home | its own disk, then Kafka for 90 days | cannot be made again |
 | the order a home obeys | `dispatch` | PostgreSQL, and the home's disk | homes keep their copy |
-| history of the grid | `pulse` | PostgreSQL, 24 hours of island time | read again from Kafka, for an hour back |
+| history of the grid, names of events | `pulse` | PostgreSQL, 24 hours of island time | read again from Kafka, for an hour back |
 | awards and prices | `market` | PostgreSQL | Kafka has the awards for 90 days |
 | who was paid what | `ledger` | PostgreSQL | rebuilt from Kafka, with the same ids |
 | statements | `members` | PostgreSQL | rebuilt from Kafka |
@@ -127,9 +127,9 @@ hearing it twice changes nothing. Nothing is paid on a list that may be incomple
 
 | What dies | What people notice | What saves it |
 |---|---|---|
-| the internet, during an event | the screen stops | homes act alone, evidence waits |
+| the internet, during an event | the screen stops | homes act alone, evidence waits; [`pulse`](../services/pulse/README.md#an-event-that-nobody-heard) names the event from it later |
 | the leader of `dispatch` | nothing, for the length of a lease | [fence, outbox, newest order wins](adr/0005-fenced-orders.md) |
-| Kafka | no new orders, no payment, no picture | armed homes go on; evidence stays in the homes, outboxes stay full |
+| Kafka | no new orders, no payment, no picture | armed homes go on; evidence stays in the homes, outboxes stay full; events are named and paid afterwards |
 | PostgreSQL | no decisions at all | armed homes go on until their order expires |
 | `pulse` | no event, so no settlement yet | it continues from a checkpoint that lies behind on purpose |
 | `ledger` | statements are late | it reads on; with an empty database, from the beginning |

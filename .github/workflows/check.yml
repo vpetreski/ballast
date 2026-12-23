@@ -350,6 +350,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
+      - name: Room for the images of the second round
+        if: matrix.runner == 'ubuntu-26.04'
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
       - run: ./ballast up && ./ballast test && ./ballast down
       - name: Once more, watched, and every service has said what it did
         if: matrix.runner == 'ubuntu-26.04'
