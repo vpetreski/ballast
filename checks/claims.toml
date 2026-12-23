@@ -1,0 +1,89 @@
+# Which report stands behind which sentence. Read by checks/claims.py.
+# `from` lists the numbers of a sentence in the order in which they stand there.
+
+# Words with a number in them that measure nothing.
+not_a_measurement = ["localhost:7400", "4 GB of memory", "Decision 0001"]
+
+[[claim]]
+page = "README.md"
+says = "| **A** Conventional power plants only | 48.535 Hz | 20 % |"
+from = [
+  { source = "reports/sweep.json#cases.A.nadir_hz", as = ".3f" },
+  { source = "reports/sweep.json#cases.A.customers_cut", times = 100, as = ".0f" },
+]
+
+[[claim]]
+page = "README.md"
+says = "| **B** and batteries that act by themselves | 49.195 Hz | none |"
+from = [{ source = "reports/sweep.json#cases.B.nadir_hz", as = ".3f" }]
+
+[[claim]]
+page = "README.md"
+says = "| **C** and the same batteries, asked by the cloud first | 48.535 Hz | 20 % |"
+from = [
+  { source = "reports/sweep.json#cases.C.nadir_hz", as = ".3f" },
+  { source = "reports/sweep.json#cases.C.customers_cut", times = 100, as = ".0f" },
+]
+
+[[claim]]
+page = "README.md"
+says = "If it answers within 0.6 seconds, C saves everybody too."
+from = [{ source = "reports/sweep.json#slowest_cloud_that_cuts_nobody_s", as = ".1f" }]
+
+[[claim]]
+page = "docs/adr/0002-homes-decide.md"
+says = "| A: conventional reserve only | 48.535 Hz | 20 % | | B: and homes that act by themselves | 49.195 Hz | none | | C: and the same homes, commanded through the cloud | 48.535 Hz | 20 % |"
+from = [
+  { source = "reports/sweep.json#cases.A.nadir_hz", as = ".3f" },
+  { source = "reports/sweep.json#cases.A.customers_cut", times = 100, as = ".0f" },
+  { source = "reports/sweep.json#cases.B.nadir_hz", as = ".3f" },
+  { source = "reports/sweep.json#cases.C.nadir_hz", as = ".3f" },
+  { source = "reports/sweep.json#cases.C.customers_cut", times = 100, as = ".0f" },
+]
+
+[[claim]]
+page = "docs/adr/0002-homes-decide.md"
+says = "**a cloud that answers within 0.6 s also cuts nobody off,** and so does the slow one when the grid has an inertia of 5.5 s or more instead of 3."
+from = [
+  { source = "reports/sweep.json#slowest_cloud_that_cuts_nobody_s", as = ".1f" },
+  { source = "reports/sweep.json#least_inertia_where_the_usual_cloud_cuts_nobody_s", as = ".1f" },
+  { source = "scenario/island.toml#grid.inertia_s", as = ".0f" },
+]
+
+[[claim]]
+page = "docs/system-design.md"
+says = "| live readings through `pulse` | 10,000 a second for 22 % of one core |"
+from = [
+  { source = "services/pulse/README.md", quote = "10,000 homes, one reading a second each", shown = "10,000" },
+  { source = "services/pulse/README.md", quote = "which is 22 % of one core", shown = "22 %" },
+]
+
+[[claim]]
+page = "docs/system-design.md"
+says = "| evidence of all homes at one moment, home to confirmed | 109 ms |"
+from = [{ source = "services/gateway/README.md", quote = "The whole burst was confirmed at the concentrators after 109 ms", shown = "109 ms" }]
+
+[[claim]]
+page = "docs/system-design.md"
+says = "| an award until every home has its order | 7.4 s |"
+from = [{ source = "services/dispatch/README.md", quote = "award to every home ordered: 7370 ms", shown = "7.4 s" }]
+
+[[claim]]
+page = "docs/system-design.md"
+says = "| evidence of a one-minute event until the manifest | 13 s |"
+from = [{ source = "services/dispatch/README.md", quote = "evidence of a minute to the manifest: 12965 ms", shown = "13 s" }]
+
+[[claim]]
+page = "docs/system-design.md"
+says = "| a new `gateway` reading seven days of orders | 420,000 in 2.2 s |"
+from = [{ source = "services/gateway/README.md", quote = "| 420,000 (10,000 homes, six orders a day, seven days) | 96 MB | 2.2 s |", shown = "420,000 in 2.2 s" }]
+
+[[claim]]
+page = "docs/system-design.md"
+says = "| one step of the physics | 29 µs, a thousand steps a second |"
+from = [{ source = "services/edge/README.md", quote = "One step with 10,000 homes, in the closed loop | 29 µs", shown = "29 µs" }]
+
+[[claim]]
+page = "docs/product.md"
+says = "| Share of evening promises kept | 90 % | 83.5 % in one invented year;"
+from = [{ source = "services/forecast/README.md", quote = "In this year's evenings the promise was kept 83.5 % of the time.**", shown = "83.5 %" }]
