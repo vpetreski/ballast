@@ -86,4 +86,4 @@ from = [{ source = "services/edge/README.md", quote = "One step with 10,000 home
 [[claim]]
 page = "docs/product.md"
 says = "| Share of evening promises kept | 90 % | 83.5 % in one invented year;"
-from = [{ source = "services/forecast/README.md", quote = "In this year's evenings the promise was kept 83.5 % of the time, not 90 %.", shown = "83.5 %" }]
+from = [{ source = "services/forecast/README.md", quote = "In this year's evenings the promise was kept 83.5 % of the time.**", shown = "83.5 %" }]
