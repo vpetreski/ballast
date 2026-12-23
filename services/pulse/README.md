@@ -187,6 +187,7 @@ docker exec --env-file .env ballast-pulse-dev mix check
 | Evidence gives each event the name it would have had live, in any order, with homes missing and too few liars to count | `test/pulse/evidence_test.exs` |
 | Two failures in one silence, a `kill -9` before they are named, homes that come back later: two events | `test/integration/evidence_test.exs` |
 | Heard in part: one event, not two. Heard completely: the evidence changes nothing | `test/integration/evidence_test.exs` |
+| The gateway or Kafka is away while the unit trips: one event, every home judged and paid, the books at zero | `./ballast up`, then `python3 -I skeleton/outage.py gateway` or `kafka` |
 | Metrics, logs and traces arrive over OTLP | `test/integration/telemetry_test.exs` |
 
 ### Measured
@@ -220,6 +221,7 @@ the frequency it measures itself.
 - **Fill the history from evidence.** A stored answer never changes. The seconds that nobody heard stay empty, also during an event that was named later.
 - **Tell two failures apart when it wakes up in the second.** If it heard the first one begin, was deaf, and hears the frequency still low, it takes that for the same event.
 - **Look back further than its history,** which is 24 hours. Before that it does not know what it missed.
+- **Name an old silence again after its database is lost.** Kafka remembers that the evidence was read. What was named before is in `grid.events.v1`, and dispatch has it.
 - **Name the broken sensor.** The median ignores it. Saying which home lies needs its independent meter, which dispatch has.
 - **Go back.** If scenario time starts again at zero while the database remembers a later time, everything counts as late. `./ballast down` clears both.
 - **Trace readings.** An event begins a trace and sends it along; ten thousand spans a second would tell nobody anything.
