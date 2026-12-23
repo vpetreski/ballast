@@ -60,11 +60,12 @@ the top until the demand is met: the last price is the clearing price.
 We sell the P10: the power that is there nine times out of ten. Never more than the scenario's 4 kW per home, whatever the forecast says.
 
 Is that the most profitable quantile? No. Sell one more megawatt at quantile *q*, and it is missing with probability *q*. The ledger's rule
-(`services/ledger`, `Tariff`) says what a missing megawatt costs: homes that are absent give back their availability payment, and homes that fall short keep it and pay
-150 % of the price of the missing energy. With the price of period 1, one event like the reference trip in the period, and our assumption that
-keeping a megawatt ready costs 6 per hour, one megawatt for four hours is worth on average:
+(`services/ledger`, `Tariff`) says what a missing megawatt costs. If the homes for it could not be armed, the operator does not pay for keeping it ready:
+the ledger pays for what was sold or what was armed, whichever is less. If they were armed and then absent, they give that payment back. If they
+fall short, they keep it and pay 150 % of the price of the missing energy. With the price of period 1, one event like the reference trip in the period,
+and our assumption that keeping a megawatt ready costs 6 per hour, one megawatt for four hours is worth on average:
 
-| Sold at | if missing homes are absent | if they fall short |
+| Sold at | if missing homes are absent or were never armed | if they fall short |
 |---|---:|---:|
 | P10 | 20.49 | 25.08 |
 | P30 | 10.60 | 24.36 |
@@ -80,6 +81,9 @@ keeping a megawatt ready costs 6 per hour, one megawatt for four hours is worth 
 
 So money alone would let us oversell, and the tariff is too mild to prevent it. We sell the P10 because the operator plans with what we promise: each
 megawatt that is sold and not there is missing at the moment the largest unit trips. The price of that is not in the ledger.
+
+All of this needs an event. In a period without one the ledger pays nobody for standing ready, whatever was sold: then keeping a megawatt ready
+earns nothing at any quantile.
 
 ## The hard part: deciding once, with the right forecast
 
@@ -136,5 +140,5 @@ number of homes, because the market reads forecasts and not homes.
   the place to use it.
 - **Sell a period late.** If the market was down from the gate until the period started, nobody holds that auction. The same goes for periods that a jump of the
   scenario clock leaves behind.
-- **Take an award back.** The contract has no message for it. If the fleet turns out weaker than its forecast, dispatch covers what it can.
+- **Take an award back.** The contract has no message for it. If the fleet turns out weaker than its forecast, dispatch arms what it can, and the operator pays for standing ready only for that.
 - **Survive the loss of its own database.** The later awards would come out the same from the same forecasts, but period 1 depends on which forecast was there first.
