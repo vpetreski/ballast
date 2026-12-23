@@ -6,12 +6,15 @@
 #   checks/ci.sh tool NAME     puts one pinned program into $RUNNER_TEMP/bin
 #   checks/ci.sh volume NAME   a Docker volume whose files lie in ~/.cache/ballast, where a cache can save them
 #   checks/ci.sh passwords     writes .env for a stack that is thrown away
+#   checks/ci.sh fetch DOCKER… a docker command, once more if a server far away refused to deliver, and never for another reason
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 # Every job of check.yml that may be left out. A service without a line here fails the plan.
 readonly SERVICES=(edge gateway pulse dispatch forecast copilot market ledger members control-room)
 readonly JOBS=("${SERVICES[@]}" contracts model island platform stack code-scanning)
+readonly REFUSED='status code (429|50[234])|too many requests|connection reset by peer|TLS handshake timeout|i/o timeout'
+PAUSE=30
 
 needed_for() { # one changed path
   case $1 in # the chart is compared with these files of the services
@@ -108,6 +111,16 @@ self_test() {
   expect "a job ran although it was not planned" red "$(judged success success success)"
   expect "the plan failed" red "$(judged failure skipped skipped)"
   expect "a planned job is not in needs" red "$(NEEDS='{"plan":{"result":"success","outputs":{"run":"{\"edge\":true}"}}}' verdict >/dev/null && echo green || echo red)"
+  PAUSE=0
+  local calls; calls=$(mktemp)
+  docker() { echo x >>"$calls"; [[ $(wc -l <"$calls") -ge $good ]] || { echo "$says"; return "$gives"; }; }
+  tried() { good=$1 gives=$2 says=$3; : >"$calls"; fetch docker "$4" >/dev/null 2>&1 && code=0 || code=$?; echo "$code after $(($(wc -l <"$calls")))"; }
+  expect "a build that was refused is tried again" "0 after 2" "$(tried 2 1 'Received status code 429 from server' build)"
+  expect "an image that did not arrive, too" "0 after 3" "$(tried 3 125 'read: connection reset by peer' run)"
+  expect "but not for ever" "125 after 3" "$(tried 9 125 'connection reset by peer' run)"
+  expect "a build with a fault fails at once" "1 after 1" "$(tried 2 1 'error: cannot find symbol' build)"
+  expect "a test that failed is never repeated" "1 after 1" "$(tried 2 1 'connection reset by peer' run)"
+  unset -f docker; rm "$calls"
   return "$failed"
 }
 
@@ -140,9 +153,22 @@ passwords() {
   for name in POSTGRES PULSE_DB DISPATCH_DB MARKET_DB LEDGER_DB MEMBERS_DB COPILOT_DB; do echo "${name}_PASSWORD=only-for-this-check"; done >.env
 }
 
+# Docker answers 125 when a container never began, for instance because its image did not arrive. A build says why it failed.
+fetch() {
+  local log code try; log=$(mktemp)
+  for try in 1 2 3; do
+    code=0; "$@" 2>&1 | tee "$log" || code=${PIPESTATUS[0]}
+    [[ $code != 0 && $try != 3 ]] || break
+    [[ $code == 125 || $2 == build ]] && grep -qiE "$REFUSED" "$log" || break
+    echo "A server far away refused to deliver. Again in $((PAUSE * try)) s." >&2; sleep "$((PAUSE * try))"
+  done
+  rm "$log"; return "$code"
+}
+
 case "${1:-}" in
   plan | verdict | passwords) "$1" ;;
   tool | volume) "$1" "${2:?a name}" ;;
+  fetch) shift; fetch "$@" ;;
   test) self_test ;;
-  *) sed -n '2,9p' "$0" >&2; exit 2 ;;
+  *) sed -n '2,10p' "$0" >&2; exit 2 ;;
 esac

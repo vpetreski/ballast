@@ -104,14 +104,28 @@ defmodule Pulse.EvidenceIntegrationTest do
     assert told(topics) == events
   end
 
+  # The first is heard as it is still going on, the second from its beginning.
+  @heard_from_the_middle [20_100_000, 20_100_000, 205_200_000, 205_200_000]
+
   test "heard only from the middle of the fall: that is the event", topics do
     start(topics)
     tell(topics, &(&1 < 4 or &1 > 20))
+    # Without this the evidence may overtake the readings, which is the next test.
+    Broker.patiently(fn -> length(told(topics)) == 4 end)
     hand_in(topics, 0..49)
     Broker.patiently(fn -> evidence_kept() == 50 end)
     wait_in_vain()
-    # The first is heard as it is still going on, the second from its beginning.
-    assert [20_100_000, 20_100_000, 205_200_000, 205_200_000] = for({_id, opened_us, _} <- told(topics), do: opened_us)
+    assert @heard_from_the_middle = for({_id, opened_us, _} <- told(topics), do: opened_us)
+  end
+
+  test "evidence that overtakes the live readings waits for them, and names nothing twice", topics do
+    start(topics)
+    hand_in(topics, 0..49)
+    Broker.patiently(fn -> evidence_kept() == 100 end)
+    tell(topics, &(&1 < 4 or &1 > 20))
+    Broker.patiently(fn -> length(told(topics)) == 4 end)
+    wait_in_vain()
+    assert @heard_from_the_middle = for({_id, opened_us, _} <- told(topics), do: opened_us)
   end
 
   test "four homes are not believed, and forged evidence is set aside; with a fifth it is an event", topics do

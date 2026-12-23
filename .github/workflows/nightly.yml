@@ -71,7 +71,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
-      - run: docker build --file "services/$SERVICE/Dockerfile" --tag "ballast-$SERVICE" .
+      - run: checks/ci.sh fetch docker build --file "services/$SERVICE/Dockerfile" --tag "ballast-$SERVICE" .
       - run: checks/ci.sh tool trivy
       - name: Bill of materials
         run: trivy image --quiet --format spdx-json --output "$SERVICE.spdx.json" "ballast-$SERVICE"

@@ -226,12 +226,12 @@ jobs:
       - run: ../../checks/ci.sh volume ballast-market-nuget
       - name: Tests, with real Kafka and PostgreSQL
         run: |
-          docker run --rm -v "$PWD/../..":/ballast -w /ballast/services/market -v ballast-market-nuget:/root/.nuget/packages \
+          ../../checks/ci.sh fetch docker run --rm -v "$PWD/../..":/ballast -w /ballast/services/market -v ballast-market-nuget:/root/.nuget/packages \
             -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal \
             --add-host host.docker.internal:host-gateway mcr.microsoft.com/dotnet/sdk:11.0.101-resolute dotnet test --project tests
       - name: Format
         run: |
-          docker run --rm -v "$PWD/../..":/ballast -w /ballast/services/market -v ballast-market-nuget:/root/.nuget/packages \
+          ../../checks/ci.sh fetch docker run --rm -v "$PWD/../..":/ballast -w /ballast/services/market -v ballast-market-nuget:/root/.nuget/packages \
             mcr.microsoft.com/dotnet/sdk:11.0.101-resolute dotnet format --verify-no-changes
       - run: sudo chown -R "$USER" ~/.cache/ballast
 
@@ -252,7 +252,7 @@ jobs:
       - run: ../../checks/ci.sh volume ballast-ledger-gradle
       - name: Format, compiler checks and all tests, with real Kafka and PostgreSQL
         run: |
-          docker run --rm -v "$PWD/../..":/ballast -w /ballast/services/ledger -v ballast-ledger-gradle:/home/gradle/.gradle \
+          ../../checks/ci.sh fetch docker run --rm -v "$PWD/../..":/ballast -w /ballast/services/ledger -v ballast-ledger-gradle:/home/gradle/.gradle \
             -v /var/run/docker.sock:/var/run/docker.sock -e GRADLE_USER_HOME=/home/gradle/.gradle \
             -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal --add-host host.docker.internal:host-gateway \
             gradle:9.9.4-jdk25 gradle check
