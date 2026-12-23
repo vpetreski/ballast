@@ -1,5 +1,6 @@
 package io.vanja.ballast.dispatch
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.longs.shouldBeInRange
 import io.kotest.matchers.shouldBe
@@ -100,6 +101,14 @@ class CurveAndVerdictTest :
                     }
                 owedJ(STANDARD, limitW, 0, seconds * 1_000_000, listOf(sample)) shouldBe STANDARD.watts(uhz, limitW) * seconds
             }
+        }
+
+        "a window too long to be true is refused, and the longest that fits is not" {
+            val still = listOf(evidenceSample { frequencyUhz = 49_000_000 })
+            shouldThrow<Unusable> { owedJ(STANDARD, 4000, Long.MIN_VALUE, Long.MAX_VALUE, still) }.reason shouldBe
+                "impossible window"
+            shouldThrow<Unusable> { owedJ(STANDARD, 4000, 0, Long.MAX_VALUE / 8000 + 1, still) }
+            owedJ(STANDARD, 4000, 0, Long.MAX_VALUE / 8000, still) shouldBe Long.MAX_VALUE / 2_000_000
         }
 
         "verdicts" {

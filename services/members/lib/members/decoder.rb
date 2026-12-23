@@ -22,6 +22,7 @@ module Members
     MESSAGES = {
       "ledger.postings.v1" => Ballast::Ledger::V1::Posting,
       "delivery.verified.v1" => Ballast::Dispatch::V1::DeliveryVerified,
+      "delivery.manifest.v1" => Ballast::Dispatch::V1::DeliveryManifest,
       "grid.events.v1" => Ballast::Grid::V1::GridEvent,
       "market.awards.v1" => Ballast::Market::V1::Award
     }.freeze
@@ -34,6 +35,7 @@ module Members
         case message = MESSAGES.fetch(topic).decode(payload)
         in Ballast::Ledger::V1::Posting then posting(message)
         in Ballast::Dispatch::V1::DeliveryVerified then delivery(message)
+        in Ballast::Dispatch::V1::DeliveryManifest then manifest(message)
         in Ballast::Grid::V1::GridEvent then grid_event(message)
         in Ballast::Market::V1::Award then award(message)
         end
@@ -63,6 +65,14 @@ module Members
           message_id: message_id(message), event_id: text("event_id", message.event_id, ID),
           award_id: text("award_id", message.award_id, ID), device_id: text("device_id", message.device_id, ID),
           verdict: name("verdict", message.verdict, "DELIVERY_VERDICT_"), **numbers
+        )
+      end
+
+      def manifest(message)
+        require!(!message.armed_w.negative?, "a power is negative")
+        Manifest.new(
+          message_id: message_id(message), event_id: text("event_id", message.event_id, ID),
+          award_id: text("award_id", message.award_id, ID), armed_w: message.armed_w
         )
       end
 

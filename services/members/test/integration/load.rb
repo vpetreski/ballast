@@ -11,5 +11,5 @@ homes = Array.new(10_000) { Story.home(format("load-%05d", it + 1), :delivered, 
 grid_events = Array.new(events) { Story.grid_event("load-#{it}", at_us: it * 600_000_000) }
 grid_events.each { ledger.settle(it.event_id, homes, at_us: it.closed_at_us) }
 
-Stack.new.publish([award, *grid_events, *ledger.deliveries, *ledger.postings])
+Stack.new.publish([award, *grid_events, *ledger.deliveries, *ledger.manifests, *ledger.postings])
 puts "#{ledger.postings.size} postings and #{ledger.deliveries.size} deliveries published"

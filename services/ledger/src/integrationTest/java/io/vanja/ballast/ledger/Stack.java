@@ -116,6 +116,11 @@ final class Stack {
       process.destroyForcibly().waitFor();
     }
 
+    /** STOP freezes it with every connection open, CONT lets it go on. */
+    void signal(String name) throws IOException, InterruptedException {
+      new ProcessBuilder("kill", "-" + name, "" + process.pid()).start().waitFor();
+    }
+
     String logs() {
       try {
         return Files.readString(log);
@@ -314,6 +319,7 @@ final class Stack {
         .setDeliveries(m.deliveries())
         .setAcceptedJ(m.acceptedJ())
         .setDeliveriesSha256(m.sha256())
+        .setArmedW(m.armedW())
         .build();
   }
 
@@ -359,48 +365,22 @@ final class Stack {
     return balances;
   }
 
-  /** Whether the ledger has committed the end of every topic it reads. */
-  boolean allRead() throws Exception {
-    try (Admin admin = Admin.create(Map.of("bootstrap.servers", kafka.getBootstrapServers()));
-        var consumer =
-            new KafkaConsumer<>(
-                Map.<String, Object>of("bootstrap.servers", kafka.getBootstrapServers()),
-                new StringDeserializer(),
-                new ByteArrayDeserializer())) {
-      var committed =
-          admin
-              .listConsumerGroupOffsets("ledger")
-              .partitionsToOffsetAndMetadata()
-              .get(10, TimeUnit.SECONDS);
-      List<TopicPartition> partitions = new ArrayList<>();
+  /** Whether the database says that every topic was read to its end. */
+  boolean allRead(String database) throws Exception {
+    try (var consumer =
+        new KafkaConsumer<>(
+            Map.<String, Object>of("bootstrap.servers", kafka.getBootstrapServers()),
+            new StringDeserializer(),
+            new ByteArrayDeserializer())) {
+      long ends = 0;
       for (String topic : List.of(AWARDS, DELIVERIES, MANIFESTS)) {
-        consumer
-            .partitionsFor(topic)
-            .forEach(p -> partitions.add(new TopicPartition(topic, p.partition())));
+        List<TopicPartition> partitions =
+            consumer.partitionsFor(topic).stream()
+                .map(p -> new TopicPartition(topic, p.partition()))
+                .toList();
+        ends += consumer.endOffsets(partitions).values().stream().mapToLong(Long::longValue).sum();
       }
-      return consumer.endOffsets(partitions).entrySet().stream()
-          .allMatch(end ->
-              end.getValue() == 0
-                  || (committed.get(end.getKey()) != null
-                      && committed.get(end.getKey()).offset() == end.getValue()));
-    }
-  }
-
-  /** The next ledger starts reading every topic from offset zero. No ledger may be running. */
-  void rewind() throws Exception {
-    try (Admin admin = Admin.create(Map.of("bootstrap.servers", kafka.getBootstrapServers()))) {
-      long deadline = System.nanoTime() + PATIENCE.toNanos();
-      while (true) {
-        try {
-          admin.deleteConsumerGroups(List.of("ledger")).all().get(10, TimeUnit.SECONDS);
-          return;
-        } catch (java.util.concurrent.ExecutionException e) {
-          if (System.nanoTime() > deadline) {
-            throw e;
-          }
-          Thread.sleep(200); // the group still remembers a killed member
-        }
-      }
+      return ends == number(database, "select coalesce(sum(next_offset), 0)::bigint from places");
     }
   }
 

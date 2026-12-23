@@ -3,8 +3,8 @@ package io.vanja.ballast.ledger.domain;
 import java.util.regex.Pattern;
 
 /**
- * Something another service told us. A fact seen twice is kept once; a later fact about the same
- * award, event or home and event replaces the earlier one.
+ * Something another service told us. The last fact about an award, an event, or a home and event is
+ * the one that counts, also when it says again what was said before the last but one.
  */
 public sealed interface Fact permits Award, Delivery, Manifest {
 

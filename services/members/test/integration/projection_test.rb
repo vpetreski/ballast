@@ -113,12 +113,13 @@ class ProjectionTest < Minitest::Test
     @stack.ready
   end
 
-  # Every message once or twice, in any order across keys. Messages with one key keep theirs, as in Kafka. Old ones come again.
+  # Every message once or twice, in any order across keys. Messages with one key keep theirs, as in Kafka. The last ones
+  # come again in their order, as from a sender that crashed.
   def disorder(islands)
     lanes = islands.flat_map(&:records).flat_map { opened_first(it) }.group_by { Messages.key(it) }.values
     turns = lanes.flat_map.with_index { |lane, index| [index] * lane.size }.shuffle(random: @random)
     once = turns.map { lanes[it].shift }
-    once.flat_map { [it] * @random.rand(1..2) } + once.sample(200, random: @random)
+    once.flat_map { [it] * @random.rand(1..2) } + once.last(200)
   end
 
   def opened_first(record) = record.is_a?(Members::GridEvent) ? [record.with(closed_at_us: nil), record] : [record]

@@ -25,7 +25,7 @@ def containers(*more: str) -> list[dict]:
     if not ids:
         sys.exit("nothing is running: ./ballast up")
     return [{"id": c["Id"], "service": c["Config"]["Labels"]["com.docker.compose.service"],
-             "stand_in": c["Config"]["Image"] == "ballast-standin", "limit": c["HostConfig"]["Memory"]}
+             "stand_in": "io.ballast.stand-in" in c["Config"]["Labels"], "limit": c["HostConfig"]["Memory"]}
             for c in json.loads(docker("inspect", *ids))]
 
 

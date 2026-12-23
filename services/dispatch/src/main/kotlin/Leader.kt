@@ -72,6 +72,7 @@ class Leader(
                 .lastHeader("traceparent")
                 ?.value()
                 ?.decodeToString()
+                ?.takeIf(TRACEPARENT::matches) // it is stored
         try {
             when (record.topic()) {
                 Topic.CLOCK -> clock(db, ClockAnchor.parseFrom(value))
@@ -134,5 +135,9 @@ class Leader(
             news.anchorScenarioUs,
             news.speedMilli,
         )
+    }
+
+    private companion object {
+        val TRACEPARENT = Regex("[0-9a-f-]{55}")
     }
 }

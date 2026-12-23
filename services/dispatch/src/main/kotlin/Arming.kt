@@ -120,15 +120,20 @@ class Arming(
                 device,
                 id(state.districtId),
                 state.ratedPowerW,
-                state.storedJ,
-                state.householdFloorJ,
+                energy(state.storedJ),
+                energy(state.householdFloorJ),
                 state.health == DeviceHealth.DEVICE_HEALTH_OK,
                 state.meta.eventTimeUs,
             )
         if (news == 0) return
         // The state also says which order the home holds: as good as an acknowledgement, should that one be lost.
         val rank = Rank(state.armedEpoch, state.armedVersion)
-        if (saga?.shares?.get(device)?.newest == rank) accepted(db, device, rank, state.meta.eventTimeUs)
+        val share = saga?.shares?.get(device)
+        if (share?.newest == rank) {
+            accepted(db, device, rank, state.meta.eventTimeUs)
+        } else if (share != null && share.askedW <= share.heldW) {
+            silent[device]?.repeats = 0 // it speaks again, so do not wait long before its withdrawal is repeated
+        }
         if (state.health == DeviceHealth.DEVICE_HEALTH_FAULT) saga = saga?.fault(device)
     }
 
@@ -201,7 +206,10 @@ class Arming(
         Telemetry.confirmedW = saga?.heldW ?: 0
     }
 
-    /** Repeats an unanswered order after 5, 10 and 20 seconds; then the home has failed, and only its release is repeated. */
+    /**
+     * Repeats an unanswered order after 5 and 15 seconds and withdraws it after 35. A withdrawal is repeated for as long as it takes.
+     * While most homes are silent, the way to them is broken and not the homes: then nothing is withdrawn, and all are asked again.
+     */
     private fun chase(db: Connection) {
         val now = wall.nowUs()
         val overdue = ArrayList<Silence>()
@@ -217,11 +225,14 @@ class Arming(
         }
         // A home is silent only if we have read everything there is to read. Otherwise the slow one may be us.
         if (overdue.isEmpty() || !acksCaughtUp()) return
-        val (lost, waiting) = overdue.partition { it.repeats == REPEATS && saga?.shares?.get(it.device)?.failed == false }
-        for (silence in lost) saga = saga?.fail(silence.device)
+        val shares = saga?.shares.orEmpty()
+        val withdrawn = shares.filterValues { it.askedW <= it.heldW }.keys
+        val reachable = shares.values.count { it.answered } * 2 >= shares.size
+        val (lost, waiting) = overdue.partition { reachable && it.repeats >= REPEATS && it.device !in withdrawn }
+        for (silence in lost) saga = saga?.withdraw(silence.device)
         for (silence in waiting) {
             silence.sinceUs = now
-            silence.repeats = minOf(silence.repeats + 1, LONGEST_WAIT)
+            silence.repeats = minOf(silence.repeats + 1, if (silence.device in withdrawn) LONGEST_WAIT else REPEATS)
         }
         val again = waiting.map { messageId(it.device, it.rank) }.toTypedArray()
         db.run("update outbox set sent_at = null where message_id = any (?)", again)
@@ -241,7 +252,7 @@ class Arming(
         if (!statesCaughtUp()) return
         val homes = candidates(db)
         if (homes.isEmpty() || (homes.values.sumOf { it.capacityW.toLong() } < award.awardedW && !waitedEnough(award))) return
-        Telemetry.step("arm award", award.traceparent) {
+        Telemetry.step("arm award", Telemetry.AWARD to award.awardId, award.traceparent) {
             val curve = curveFor(db, award)
             val planned = Saga.plan(award.awardId, award.awardedW, epoch, homes)
             db.run(
@@ -317,7 +328,8 @@ class Arming(
         db.batch("insert into orders (device_id, epoch, version, award_id, watts) values (?, ?, ?, ?, ?)", saga.orders) {
             arrayOf(it.device, it.rank.epoch, it.rank.version, live.award.awardId, it.watts)
         }
-        // Signing takes time. In one go, ten thousand orders look like a transaction that fell asleep, and PostgreSQL ends those.
+        // Signing takes time, on a busy machine a lot of it. PostgreSQL ends a transaction from which it hears nothing for the
+        // length of a lease, so it hears of every few orders.
         for (some in saga.orders.chunked(SIGNED_AT_ONCE)) db.outbox(some.map { sealed(it, live, scenarioUs) })
         if (saga.armed && !live.saved.armed) log.say("award armed", "award" to live.award.awardId, "confirmed_w" to saga.heldW)
         this.saga = saga.copy(orders = saga.orders.cleared())
@@ -362,7 +374,7 @@ class Arming(
     private companion object {
         const val AWARD = "award_id, period_start_us, period_end_us, awarded_w, traceparent"
         const val ENDURANCE_S = 900L
-        const val SIGNED_AT_ONCE = 500
+        const val SIGNED_AT_ONCE = 50
         const val PATIENCE_US = 5_000_000L
         const val REPEATS = 2
         const val LONGEST_WAIT = 6

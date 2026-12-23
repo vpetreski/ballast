@@ -15,14 +15,14 @@ module Members
       # Nothing is owed for standing ready, or we do not know the price.
       def unpaid?
         award = self.award
-        award.nil? || Tariff.standing_ready(award, 1).result.zero?
+        award.nil? || Tariff.standing_ready(award, ready.armed_w || award.awarded_w, 1).result.zero?
       end
     end
 
     attr_reader :device_id, :paid, :held
 
     # shares: how many homes shared an entry, for the entries that are here in full.
-    def initialize(device_id:, postings:, awards: [], deliveries: [], grid_events: [], shares: {})
+    def initialize(device_id:, postings:, awards: [], deliveries: [], manifests: [], grid_events: [], shares: {})
       @device_id = device_id
       own, other = postings.partition { it.account_id == "member:#{device_id}" }
       currency = postings.map { it.money.currency }.first || "" # nothing booked, nothing to name
@@ -30,6 +30,7 @@ module Members
       @held = Account.new(other, currency)
       @awards = awards.group_by(&:award_id)
       @deliveries = deliveries.group_by(&:event_id)
+      @manifests = manifests.group_by(&:award_id)
       @grid_events = grid_events.to_h { [it.event_id, it] }
       @shares = shares
     end
@@ -70,7 +71,7 @@ module Members
     def section(reason, paid, held)
       award_id, event_id = reason
       Section.new(paid:, held:, awards: @awards.fetch(award_id, []), deliveries: @deliveries.fetch(event_id, []),
-                  grid_event: @grid_events[event_id], shares: @shares)
+                  manifests: @manifests.fetch(award_id, []), grid_event: @grid_events[event_id], shares: @shares)
     end
 
     def lines(account)

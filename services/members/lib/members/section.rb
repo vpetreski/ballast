@@ -10,15 +10,16 @@ module Members
   end
 
   # One reason for being paid: standing ready for a period, or one event. It holds everything known about it and tells how
-  # each amount came about. A correction leaves several versions of an award or a delivery; the newest is last.
+  # each amount came about. A correction leaves several versions of an award, a delivery or a manifest; the newest is last.
   class Section
     attr_reader :paid, :held, :grid_event
 
-    def initialize(paid:, held:, awards:, deliveries:, grid_event:, shares:)
+    def initialize(paid:, held:, awards:, deliveries:, manifests:, grid_event:, shares:)
       @paid = paid
       @held = held
       @awards = awards
       @deliveries = deliveries
+      @manifests = manifests
       @grid_event = grid_event
       @shares = shares
     end
@@ -28,6 +29,10 @@ module Members
     def event_id = delivery&.event_id || postings.first&.event_id
     def began_us = grid_event&.opened_at_us || delivery&.from_us || postings.map(&:event_time_us).min || 0
     def postings = paid.postings + held.postings
+
+    # The least power that stood ready in any event of the award: what the ledger pays standing ready on. Nil until a manifest
+    # is here.
+    def armed_w = @manifests.to_h { [it.event_id, it.armed_w] }.values.min
 
     # How many homes shared the payment that this posting is a part of. Nil until every part of it is here.
     def homes(posting) = @shares[posting.entry_id]
@@ -51,9 +56,7 @@ module Members
     # Newest first, so that of two equally good explanations the current one wins.
     def candidates(posting)
       case posting.kind
-      when :availability
-        homes = homes(posting)
-        homes ? awards.map { Tariff.standing_ready(it, homes) } : []
+      when :availability then readiness(homes(posting))
       when :utilisation then energies.map { |award, delivery| Tariff.energy(award, delivery.paid_j) }
       when :fee then earnings(posting).map { Tariff.fee(it.money) }
       when :penalty
@@ -62,6 +65,12 @@ module Members
         energies.map { |award, delivery| Tariff.shortfall(award, delivery.missing_j) }
       else []
       end
+    end
+
+    # An amount that was booked before the last event can only be explained by what was known then.
+    def readiness(homes)
+      armed = [armed_w, *@manifests.map(&:armed_w)].compact.uniq
+      homes ? awards.product(armed).map { |award, watts| Tariff.standing_ready(award, watts, homes) } : []
     end
 
     def awards = @awards.reverse
