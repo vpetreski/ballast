@@ -1,9 +1,9 @@
 {
- "commit": "bb2cbe3a66b6a83bc48de4359250714b0e8deb75",
+ "commit": "721c074750a195f3482c2f95c50f442469025ac9",
  "award": "award-1",
- "event": "b610f6ef1fcf9be7",
- "award_spans": 113,
- "event_spans": 15,
+ "event": "6d8d8b0668e3f270",
+ "award_spans": 114,
+ "event_spans": 17,
  "links": [
   {
    "step": "market hold auction",
@@ -28,12 +28,12 @@
   {
    "step": "dispatch settle event",
    "caused_by": "pulse grid event closed",
-   "count": 4
+   "count": 5
   },
   {
    "step": "dispatch settle event",
    "caused_by": "market hold auction",
-   "count": 4
+   "count": 5
   },
   {
    "step": "ledger settle",
