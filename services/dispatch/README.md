@@ -44,19 +44,32 @@ ceiling fixed in the snapshot: the award plus 5 %, or the capacity of the snapsh
 share move at once. When a whole district falls silent, the 5 % is used up quickly, and further shares move only when an old
 order is known to be dead: released, answered or expired. So homes that come back can never add up to a second award.
 
+**Too few homes.** If the homes that qualify cannot cover the award, dispatch arms what there is. The manifest of every event
+carries `armed_w`, the watts the homes had confirmed when the event opened, and the ledger pays standing ready for that figure
+or for what was sold, whichever is less. No event, no manifest: then nobody is told how much was armed, and nothing is paid.
+
 **Verdicts.** What a home owed is its own curve at the frequencies it recorded. Samples come at irregular moments, so this
 integrates over time, with trapezoids between samples; the number of samples does not matter.
 
 | Verdict | When | Paid |
 |---|---|---|
-| `DISPUTED` | evidence and meter differ by more than 2 % | nothing |
+| `DISPUTED` | evidence and meter differ by more than 2 % | nothing; the ledger sets money aside |
 | `SHORT` | they agree, on more than 5 % less than was owed | what was proven |
 | `DELIVERED` | they agree on enough | what was proven, at most 5 % above what was owed |
 | `ABSENT` | evidence or meter is still missing 15 minutes (scenario time) after the event closed | nothing |
 
 The 15 minutes are well above the 30 seconds of calm after which a home closes its evidence. No tolerance is smaller than half a
 second at the home's full power, since evidence may have only one sample a second. A home that never confirmed an order and sent
-no evidence owed nothing and gets no verdict. A verdict is final: what comes later goes to `set_aside`, with the reason.
+no evidence owed nothing and gets no verdict. Nor does a home whose meter ran once through two events: the reading is used for one
+of them, and there is no second proof to miss. A verdict is final: what comes later goes to `set_aside`, with the reason.
+
+An event closes early, before the 15 minutes, once every home that could have acted has its verdict and everything in Kafka about
+evidence, meters and acknowledgements has been read.
+
+**What a home can send.** Anything: a signature says who spoke, not that it makes sense. One message that fails the transaction
+would come back for ever and stop dispatch for the whole island, and one verdict that the ledger refuses would leave an event
+unpaid for everybody. So whatever cannot be true, such as a negative energy or a window that does not fit 64 bits, goes to `set_aside`.
+`HostileHomesTest` lets eight homes sign absurd values through 30 awards, and has the ledger's own code settle every event.
 
 **The curve.** An approved change from the operator shapes the next award that is planned, once; the one after it has the
 standard curve again. Outside 10 to 50 mHz of deadband and 200 to 800 mHz to full power it is refused, whoever approved it.
@@ -83,25 +96,31 @@ What this does not give:
 - **It protects against confusion, not theft.** Both instances sign with the same key. Whoever has the key can sign any epoch.
 
 `spec/Dispatch.tla` checks the protocol: homes, a network that loses, repeats and reorders, and leaders that crash or freeze. It
-is exhaustive for three homes, two instances and one change of leader, not for larger islands. TLC also has to refute two broken
-versions of it. One result surprised us: behind the database fence, the epoch inside the order is redundant. The version alone
-is already safe, because every version comes from the same fenced rows. And the epoch at the home cannot replace the fence,
-since a home that has heard nothing from the new leader has nothing to compare with. We keep both; the epoch still protects
-homes if a version counter is ever wrong.
+is exhaustive for three homes, two instances and one change of leader, not for larger islands. That an award is always released
+at the end is checked with two homes. That it is really armed needs homes that answer: with three homes, of which one may refuse,
+break or stay silent for ever, and a period that is long enough, all that was sold is confirmed in the end, and stays so. TLC also
+has to refute three broken versions of the model. One result surprised us: behind the database fence, the epoch inside the order is
+redundant. The version alone is already safe, because every version comes from the same fenced rows. And the epoch at the home cannot
+replace the fence, since a home that has heard nothing from the new leader has nothing to compare with. We keep both; the epoch still
+protects homes if a version counter is ever wrong.
 
     $ spec/check.sh
     ok  Safety: the design holds
-        291,506 distinct states, 04s
-    ok  Liveness: every award is armed or released
-        40,189 distinct states, 02s
+        291,506 distinct states
+    ok  Liveness: when the period is over, every award is released
+        40,189 distinct states
+    ok  Arming: one home may fail and one leader may crash, and the award is still armed in the end
+        4,121 distinct states
+    ok  NoAnswers: without the answers of the homes, nothing is ever armed
+        336 distinct states
     ok  NoFence: without the fence in the database, the homes together hold more than the ceiling
-        345,157 distinct states, 05s
+        433,407 distinct states
     ok  NoEpochAnywhere: without any epoch, a home obeys the old leader over the new one
-        1,395 distinct states, 00s
+        816 distinct states
     ok  NoEpochAtHome: behind the fence, the version alone already protects a home
-        291,506 distinct states, 04s
+        291,506 distinct states
 
-(Shortened. The counts of the two refuted variants change from run to run, because TLC stops at the first violation.)
+(Shortened. The counts of `NoFence` and `NoEpochAnywhere` change from run to run, because TLC stops at the first violation.)
 
 The Kotlin saga is tied to that model twice (`SagaTest.kt`). TLC exports 300 random paths (`spec/check.sh traces`); the saga
 takes the same steps and must have the same books after each. That covers the saga's transitions, not the SQL around it. In the

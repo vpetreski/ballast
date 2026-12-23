@@ -46,7 +46,7 @@ data class Share(
 /**
  * One award on its way to the homes: a pure state machine. It reads no clock and sends nothing; the orders it wants sent
  * wait in [orders]. [answer], [fail], [fault], [grant] and [end] are the actions of the same names in spec/Dispatch.tla, and
- * SagaTraceTest walks this class along paths exported from that model.
+ * SagaTest walks this class along paths exported from that model.
  *
  * Two numbers rule it. [targetW] is what was sold. [ceilingW] is the most that may be out there if every order whose fate is
  * unknown was accepted after all. The room between them is what lets a silent home's share move at once; once it is used up,

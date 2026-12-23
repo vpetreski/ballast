@@ -31,6 +31,8 @@ class Settlement(
         val armedW: Int?,
         /** Its newest order was never answered, or it was armed while the event ran: evidence may come, but need not. */
         val mayHaveActed: Boolean,
+        /** Its meter ran through this event and another one, and that reading is already used: one proof, one verdict. */
+        val provenElsewhere: Boolean,
         val evidence: Proof?,
         val meter: Proof?,
         val limitW: Int,
@@ -51,7 +53,7 @@ class Settlement(
         traceparent: String?,
     ) {
         if (event.phase != GridEventPhase.GRID_EVENT_PHASE_CLOSED) return
-        usable(event.openedAtUs < event.closedAtUs, "malformed event")
+        usable(event.openedAtUs in 0..<event.closedAtUs, "malformed event")
         db.run(
             "insert into events (event_id, opened_at_us, closed_at_us, traceparent) values (?, ?, ?, ?) on conflict do nothing",
             id(event.eventId),
@@ -69,6 +71,7 @@ class Settlement(
         val evidence = Evidence.parseFrom(envelope.payload)
         val device = id(evidence.deviceId)
         usable(device == envelope.deviceId, "signed for another device")
+        val award = id(evidence.awardId)
         val times = listOf(evidence.fromUs) + evidence.samplesList.map { it.atUs } + evidence.toUs
         usable(evidence.samplesCount > 0 && evidence.fromUs < evidence.toUs, "malformed evidence")
         usable(times.zipWithNext().all { (a, b) -> a <= b }, "malformed evidence")
@@ -80,7 +83,7 @@ class Settlement(
                     device,
                     evidence.epoch,
                     evidence.version,
-                    evidence.awardId,
+                    award,
                 ) { getInt(1) to Curve(getLong(2), getLong(3), getLong(4)) }
                 .firstOrNull() ?: throw Unusable("unknown order")
         refuseLate(db, device, evidence.fromUs, evidence.toUs)
@@ -90,12 +93,12 @@ class Settlement(
                     "values (?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict do nothing",
                 id(evidence.meta.messageId),
                 device,
-                evidence.awardId,
+                award,
                 evidence.epoch,
                 evidence.version,
                 evidence.fromUs,
                 evidence.toUs,
-                evidence.deliveredJ,
+                energy(evidence.deliveredJ),
                 owedJ(curve, watts, evidence.fromUs, evidence.toUs, evidence.samplesList),
             )
         usable(inserted == 1, "duplicate")
@@ -119,7 +122,7 @@ class Settlement(
                 device,
                 reading.fromUs,
                 reading.toUs,
-                reading.exportedJ,
+                energy(reading.exportedJ),
             )
         usable(inserted == 1, "duplicate")
         news = true
@@ -149,11 +152,12 @@ class Settlement(
                 ) {
                     Event(getString(1), getLong(2), getLong(3), getString(4))
                 }
-        for (event in open) {
-            val overdue = scenarioUs >= event.closedUs + GRACE_US && proofCaughtUp()
-            if (news || overdue) Telemetry.step("settle event", event.traceparent) { settle(db, event, overdue) }
-        }
+        val fresh = news
         news = false
+        for (event in open) {
+            val overdue = scenarioUs - event.closedUs >= GRACE_US && proofCaughtUp()
+            if (fresh || overdue) Telemetry.step("settle event", event.traceparent) { settle(db, event, overdue) }
+        }
     }
 
     private fun settle(
@@ -172,10 +176,13 @@ class Settlement(
         }
         val cases = cases(db, event, award)
         val complete = cases.filter { it.evidence != null && it.meter != null }
-        val absent = (cases - complete.toSet()).filter { it.armedW != null || it.evidence != null }
+        val absent = (cases - complete.toSet()).filter { !it.provenElsewhere && (it.armedW != null || it.evidence != null) }
         record(db, event, award, if (overdue) complete + absent else complete)
-        if (overdue || cases.all { it in complete || (it.armedW == null && !it.mayHaveActed && it.evidence == null) }) {
-            close(db, event, award)
+        val nobodyLeft = cases.all { it in complete || (it.armedW == null && !it.mayHaveActed && it.evidence == null) }
+        // A home whose acknowledgement or evidence we have not read yet can look as if it had nothing to do with the event.
+        when {
+            overdue || (nobodyLeft && proofCaughtUp()) -> close(db, event, award)
+            nobodyLeft -> news = true
         }
     }
 
@@ -192,6 +199,9 @@ class Settlement(
                    newest.accepted_at_us is null or exists (
                        select 1 from orders o where o.award_id = a.award_id and o.device_id = a.device_id and o.watts > 0
                                                 and o.accepted_at_us > ? and o.accepted_at_us < ?),
+                   m.message_id is null and exists (
+                       select 1 from meters used where used.device_id = a.device_id and used.event_id is not null
+                                                   and used.from_us < ? and used.to_us > ?),
                    ev.message_id, ev.delivered_j, m.message_id, m.exported_j, coalesce(ev.watts, 0), coalesce(ev.owed_j, 0)
             from (select distinct award_id, device_id from orders where award_id = ?) a
             join homes h using (device_id)
@@ -214,6 +224,8 @@ class Settlement(
             """,
             event.openedUs,
             event.closedUs,
+            event.closedUs,
+            event.openedUs,
             award,
             event.openedUs,
             event.closedUs,
@@ -227,10 +239,11 @@ class Settlement(
                 district = getString(2),
                 armedW = getObject(3) as Int?,
                 mayHaveActed = getBoolean(4),
-                evidence = getString(5)?.let { Proof(it, getLong(6)) },
-                meter = getString(7)?.let { Proof(it, getLong(8)) },
-                limitW = getInt(9),
-                owedJ = getLong(10),
+                provenElsewhere = getBoolean(5),
+                evidence = getString(6)?.let { Proof(it, getLong(7)) },
+                meter = getString(8)?.let { Proof(it, getLong(9)) },
+                limitW = getInt(10),
+                owedJ = getLong(11),
             )
         }
 
@@ -303,6 +316,14 @@ class Settlement(
             db
                 .query("select device_id, accepted_j from deliveries where event_id = ?", event.id) { getString(1) to getLong(2) }
                 .toMap()
+        val held =
+            "select distinct on (device_id) award_id, watts from orders where accepted_at_us <= ? and device_id in " +
+                "(select device_id from orders where award_id = ?) order by device_id, epoch desc, version desc"
+        val armed =
+            db
+                .query("select coalesce(sum(watts), 0) from ($held) held where award_id = ?", event.openedUs, award, award) {
+                    getLong(1)
+                }.single()
         val meta = metaOf("manifest-${event.id}", event.closedUs, wall.nowUs())
         val manifest =
             deliveryManifest {
@@ -312,6 +333,7 @@ class Settlement(
                 deliveries = accepted.size
                 acceptedJ = accepted.values.sum()
                 deliveriesSha256 = manifestSha256(accepted)
+                armedW = armed
             }
         db.run(
             "insert into manifests values (?, ?, ?, ?, ?)",
@@ -323,7 +345,13 @@ class Settlement(
         )
         db.outbox(listOf(outgoing(Topic.MANIFEST, event.id, meta, manifest)))
         db.run("update events set settled = true where event_id = ?", event.id)
-        log.say("event settled", "event" to event.id, "deliveries" to accepted.size, "accepted_j" to manifest.acceptedJ)
+        log.say(
+            "event settled",
+            "event" to event.id,
+            "deliveries" to accepted.size,
+            "accepted_j" to manifest.acceptedJ,
+            "armed_w" to armed,
+        )
     }
 
     private companion object {

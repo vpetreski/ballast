@@ -120,8 +120,8 @@ class Arming(
                 device,
                 id(state.districtId),
                 state.ratedPowerW,
-                state.storedJ,
-                state.householdFloorJ,
+                energy(state.storedJ),
+                energy(state.householdFloorJ),
                 state.health == DeviceHealth.DEVICE_HEALTH_OK,
                 state.meta.eventTimeUs,
             )

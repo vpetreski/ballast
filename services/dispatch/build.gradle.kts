@@ -36,6 +36,13 @@ kotlin.compilerOptions {
 tasks.compileKotlin { compilerOptions.extraWarnings = true }
 tasks.withType<JavaCompile> { options.release = 25 }
 
+// What dispatch publishes is judged by the ledger's own rules, which are plain Java without a dependency.
+sourceSets.test {
+    java.srcDirs("../ledger/src/main/java", "../ledger/src/test/java")
+    java.include("**/ledger/domain/*.java")
+    java.exclude("**/*Test.java")
+}
+
 application { mainClass = "io.vanja.ballast.dispatch.MainKt" }
 
 tasks.test {
