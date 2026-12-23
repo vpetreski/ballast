@@ -1,0 +1,178 @@
+{{- if eq .Values.mode "kind" }}
+# Kafka and PostgreSQL as in compose.yaml: one of each, without a disk. For a test, never for data.
+# They are hooks because Helm waits for a Job that is one: the services start when the topics and databases are there.
+{{- $databases := list }}
+{{- range $name, $s := .Values.services }}{{ if has "postgres" $s.uses }}{{ $databases = append $databases $name }}{{ end }}{{ end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: databases
+  labels: {{- include "ballast.labels" (dict "name" "databases" "root" $) | nindent 4 }}
+  annotations: {helm.sh/hook: pre-install, helm.sh/hook-weight: "-1"}
+data:
+  10-databases.sh: |
+    {{- index .Values.files "databases.sh" | nindent 4 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  labels: {{- include "ballast.labels" (dict "name" "postgres" "root" $) | nindent 4 }}
+  annotations: {helm.sh/hook: pre-install, helm.sh/hook-weight: "-1"}
+spec:
+  selector: {app.kubernetes.io/name: postgres}
+  ports: [{port: 5432}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  labels: {{- include "ballast.labels" (dict "name" "postgres" "root" $) | nindent 4 }}
+  annotations: {helm.sh/hook: pre-install, helm.sh/hook-weight: "0"}
+spec:
+  selector: {matchLabels: {app.kubernetes.io/name: postgres}}
+  template:
+    metadata:
+      labels: {{- include "ballast.labels" (dict "name" "postgres" "root" $) | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: {{- include "ballast.podSecurity" 999 | nindent 8 }}
+      containers:
+        - name: postgres
+          image: postgres:18.7-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+          env:
+            - {name: BALLAST_DATABASES, value: {{ join " " $databases }}}
+            - {name: POSTGRES_PASSWORD, valueFrom: {secretKeyRef: {name: postgres-admin, key: password}}}
+            {{- range $databases }}
+            - {name: {{ upper . }}_DB_PASSWORD, valueFrom: {secretKeyRef: {name: {{ . }}-db, key: password}}}
+            {{- end }}
+          resources: {requests: {cpu: 100m, memory: 512Mi}, limits: {memory: 512Mi}}
+          securityContext: {{- include "ballast.containerSecurity" $ | nindent 12 }}
+          readinessProbe: {exec: {command: [pg_isready, -h, 127.0.0.1]}, periodSeconds: 2}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql}
+            - {name: run, mountPath: /var/run/postgresql}
+            - {name: run, mountPath: /tmp, subPath: tmp}
+            - {name: databases, mountPath: /docker-entrypoint-initdb.d, readOnly: true}
+      volumes:
+        - {name: data, emptyDir: {}}
+        - {name: run, emptyDir: {}}
+        - {name: databases, configMap: {name: databases, defaultMode: 0555}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka
+  labels: {{- include "ballast.labels" (dict "name" "kafka" "root" $) | nindent 4 }}
+  annotations: {helm.sh/hook: pre-install, helm.sh/hook-weight: "-1"}
+spec:
+  selector: {app.kubernetes.io/name: kafka}
+  ports: [{port: 9092}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kafka
+  labels: {{- include "ballast.labels" (dict "name" "kafka" "root" $) | nindent 4 }}
+  annotations: {helm.sh/hook: pre-install, helm.sh/hook-weight: "0"}
+spec:
+  selector: {matchLabels: {app.kubernetes.io/name: kafka}}
+  template:
+    metadata:
+      labels: {{- include "ballast.labels" (dict "name" "kafka" "root" $) | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false # KAFKA_PORT and its like would be taken for settings of the broker
+      securityContext: {{- include "ballast.podSecurity" 1000 | nindent 8 }}
+      containers:
+        - name: kafka
+          image: apache/kafka-native:4.4.0@sha256:11fde816adf384402de9f3e57aeaf2c3722ba0671610247817688d07441714b4
+          env:
+            {{- range $variable, $value := dict
+                "KAFKA_NODE_ID" "1"
+                "KAFKA_PROCESS_ROLES" "broker,controller"
+                "KAFKA_LISTENERS" "INTERNAL://:9092,CONTROLLER://:9093"
+                "KAFKA_ADVERTISED_LISTENERS" "INTERNAL://kafka:9092"
+                "KAFKA_LISTENER_SECURITY_PROTOCOL_MAP" "INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT"
+                "KAFKA_INTER_BROKER_LISTENER_NAME" "INTERNAL"
+                "KAFKA_CONTROLLER_LISTENER_NAMES" "CONTROLLER"
+                "KAFKA_CONTROLLER_QUORUM_VOTERS" "1@localhost:9093"
+                "KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR" "1"
+                "KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR" "1"
+                "KAFKA_TRANSACTION_STATE_LOG_MIN_ISR" "1"
+                "KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS" "0"
+                "KAFKA_AUTO_CREATE_TOPICS_ENABLE" "false" }}
+            - {name: {{ $variable }}, value: {{ $value | quote }}}
+            {{- end }}
+          resources: {requests: {cpu: 200m, memory: 768Mi}, limits: {memory: 768Mi}}
+          securityContext: {{- include "ballast.containerSecurity" $ | nindent 12 }}
+          readinessProbe: {tcpSocket: {port: 9092}, periodSeconds: 2}
+          volumeMounts:
+            - {name: scratch, mountPath: /tmp, subPath: tmp}
+            - {name: scratch, mountPath: /opt/kafka/config, subPath: config}
+            - {name: scratch, mountPath: /opt/kafka/logs, subPath: logs}
+      volumes: [{name: scratch, emptyDir: {}}]
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: topics
+  labels: {{- include "ballast.labels" (dict "name" "topics" "root" $) | nindent 4 }}
+  annotations: {helm.sh/hook: pre-install, helm.sh/hook-weight: "1"}
+spec:
+  backoffLimit: 10
+  template:
+    metadata:
+      labels: {{- include "ballast.labels" (dict "name" "topics" "root" $) | nindent 8 }}
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: {{- include "ballast.podSecurity" 65532 | nindent 8 }}
+      initContainers:
+        - name: databases
+          image: postgres:18.7-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+          # The script runs before PostgreSQL listens on the network, so an answer means the databases are there.
+          command: [sh, -c, "until pg_isready -h postgres -U postgres; do sleep 1; done"]
+          resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 32Mi}}
+          securityContext: {{- include "ballast.containerSecurity" $ | nindent 12 }}
+      containers:
+        - name: topics
+          image: {{ .Values.image.registry }}/standin:{{ .Values.image.tag }}
+          args: [topics]
+          env: [{name: KAFKA_BROKERS, value: {{ .Values.kafka.brokers | quote }}}]
+          resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {memory: 128Mi}}
+          securityContext: {{- include "ballast.containerSecurity" $ | nindent 12 }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres
+  labels: {{- include "ballast.labels" (dict "name" "postgres" "root" $) | nindent 4 }}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: postgres}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{podSelector: {matchExpressions: [{key: app.kubernetes.io/name, operator: In, values: {{ toJson $databases }}}]}}]
+      ports: [{port: 5432}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kafka
+  labels: {{- include "ballast.labels" (dict "name" "kafka" "root" $) | nindent 4 }}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: kafka}}
+  policyTypes: [Ingress, Egress]
+  {{- $clients := list "kafka" }}
+  {{- range $name, $s := .Values.services }}{{ if has "kafka" $s.uses }}{{ $clients = append $clients $name }}{{ end }}{{ end }}
+  ingress:
+    - from: [{podSelector: {matchExpressions: [{key: app.kubernetes.io/name, operator: In, values: {{ toJson $clients }}}]}}]
+      ports: [{port: 9092}]
+  egress: # the broker calls itself by its public name to finish a transaction
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: kafka}}}]
+      ports: [{port: 9092}]
+    - to: {{- toYaml .Values.outside.dns.peers | nindent 8 }}
+      ports: [{port: 53}, {port: 53, protocol: UDP}]
+{{- end }}

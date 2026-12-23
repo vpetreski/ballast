@@ -16,6 +16,7 @@ usage: ./ballast COMMAND
   status                 which services run
   logs [SERVICE]         what they say
   down                   stop everything and delete its data
+  kind                   the same system on a real Kubernetes in Docker, checked, then removed
   contracts              generate the code for the messages again
 TEXT
 }
@@ -84,6 +85,7 @@ case "$command" in
   status) compose ps --all --format 'table {{.Service}}\t{{.Status}}' ;;
   logs) compose logs "$@" ;;
   down) compose down --volumes --remove-orphans ;;
+  kind) exec infra/kubernetes/kind.sh ;;
   contracts) docker build --target out --output type=local,dest=contracts/gen contracts ;;
   help | -h | --help) help ;;
   *) help >&2; fail "there is no command '$command'" ;;
