@@ -1,22 +1,22 @@
 {
- "commit": "48856b15eb1aa16cb79d8ed5be09f17548d53705-dirty",
+ "commit": "bb2cbe3a66b6a83bc48de4359250714b0e8deb75",
  "homes": 50,
  "observed": true,
- "total_mib": 2247,
- "in_use_mib": 1924,
+ "total_mib": 2232,
+ "in_use_mib": 1998,
  "target_mib": 3072,
  "containers": [
   {
    "service": "kafka",
    "stand_in": false,
-   "in_use_mib": 502,
-   "peak_mib": 505,
+   "in_use_mib": 483,
+   "peak_mib": 489,
    "limit_mib": 768
   },
   {
    "service": "grafana",
    "stand_in": false,
-   "in_use_mib": 216,
+   "in_use_mib": 314,
    "peak_mib": 320,
    "limit_mib": 320
   },
@@ -24,84 +24,84 @@
    "service": "postgres",
    "stand_in": false,
    "in_use_mib": 92,
-   "peak_mib": 224,
+   "peak_mib": 226,
    "limit_mib": 512
   },
   {
    "service": "ledger",
    "stand_in": false,
-   "in_use_mib": 178,
-   "peak_mib": 179,
+   "in_use_mib": 177,
+   "peak_mib": 178,
    "limit_mib": 400
   },
   {
    "service": "tempo",
    "stand_in": false,
-   "in_use_mib": 165,
-   "peak_mib": 169,
+   "in_use_mib": 152,
+   "peak_mib": 173,
    "limit_mib": 256
   },
   {
    "service": "pulse",
    "stand_in": false,
-   "in_use_mib": 150,
-   "peak_mib": 164,
+   "in_use_mib": 152,
+   "peak_mib": 158,
    "limit_mib": 400
   },
   {
    "service": "dispatch",
    "stand_in": false,
-   "in_use_mib": 143,
-   "peak_mib": 145,
+   "in_use_mib": 142,
+   "peak_mib": 144,
    "limit_mib": 512
   },
   {
    "service": "market",
    "stand_in": false,
-   "in_use_mib": 100,
-   "peak_mib": 102,
+   "in_use_mib": 106,
+   "peak_mib": 107,
    "limit_mib": 200
   },
   {
    "service": "copilot",
    "stand_in": false,
    "in_use_mib": 64,
-   "peak_mib": 78,
+   "peak_mib": 81,
    "limit_mib": 128
   },
   {
    "service": "forecast",
    "stand_in": false,
    "in_use_mib": 61,
-   "peak_mib": 77,
+   "peak_mib": 74,
    "limit_mib": 128
   },
   {
    "service": "collector",
    "stand_in": false,
-   "in_use_mib": 66,
-   "peak_mib": 67,
+   "in_use_mib": 64,
+   "peak_mib": 65,
+   "limit_mib": 200
+  },
+  {
+   "service": "loki",
+   "stand_in": false,
+   "in_use_mib": 56,
+   "peak_mib": 58,
    "limit_mib": 200
   },
   {
    "service": "gateway",
    "stand_in": false,
-   "in_use_mib": 36,
-   "peak_mib": 54,
-   "limit_mib": 256
-  },
-  {
-   "service": "loki",
-   "stand_in": false,
-   "in_use_mib": 49,
+   "in_use_mib": 35,
    "peak_mib": 51,
-   "limit_mib": 200
+   "limit_mib": 256
   },
   {
    "service": "prometheus",
    "stand_in": false,
-   "in_use_mib": 48,
-   "peak_mib": 50,
+   "in_use_mib": 46,
+   "peak_mib": 47,
    "limit_mib": 200
   },
   {
@@ -122,7 +122,7 @@
    "service": "control-room",
    "stand_in": false,
    "in_use_mib": 3,
-   "peak_mib": 8,
+   "peak_mib": 7,
    "limit_mib": 64
   }
  ]
