@@ -19,7 +19,11 @@ updates:
     cooldown: {default-days: 7}
     open-pull-requests-limit: 3
     groups: {small: {update-types: [minor, patch]}}
-    ignore: [{dependency-name: dotnet/sdk}]
+    ignore:
+      - {dependency-name: dotnet/sdk}
+      - {dependency-name: eclipse-temurin, update-types: [version-update:semver-major]} # Java 25 is the one with long support
+      - {dependency-name: python, update-types: [version-update:semver-minor]} # a new Python goes with the lock files, by hand
+      - {dependency-name: nginx, update-types: [version-update:semver-minor]} # odd numbers are nginx's development line
 
   - package-ecosystem: docker-compose
     directories: [/, /infra/observability]
