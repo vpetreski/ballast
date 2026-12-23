@@ -36,7 +36,8 @@
     "retention_hours": 2160,
     "writer": "gateway",
     "readers": [
-      "dispatch"
+      "dispatch",
+      "pulse"
     ]
   },
   "meter.readings.v1": {

@@ -47,6 +47,7 @@ private class Desk(
     fun event(
         id: String,
         fromS: Long,
+        heardAtS: Long = fromS + 30,
     ) = settlement.event(
         db,
         gridEvent {
@@ -56,6 +57,7 @@ private class Desk(
             closedAtUs = (fromS + 30) * SECOND
         },
         null,
+        heardAtS * SECOND,
     )
 
     fun evidence(
@@ -178,6 +180,25 @@ class SettlementTest :
                 desk.meter("h1", 100)
                 desk.settlement.tick(desk.db, 1031 * SECOND)
                 desk.verdicts("e") shouldContainExactly listOf("h1 ABSENT 0")
+            }
+        }
+
+        "an event we hear of an hour later leaves the homes as much time to prove it as any other" {
+            Desk("late_event").use { desk ->
+                for (home in listOf("h1", "h2", "h3")) desk.order(home, 1, 4000, acceptedAtS = 0)
+                desk.evidence("h1", 1, 100)
+                desk.meter("h1", 100)
+                desk.event("e", 100, heardAtS = 3700)
+                desk.settlement.tick(desk.db, 3700 * SECOND)
+                desk.verdicts("e") shouldContainExactly listOf("h1 DELIVERED 120000")
+
+                desk.evidence("h2", 1, 100)
+                desk.meter("h2", 100)
+                desk.settlement.tick(desk.db, 4599 * SECOND)
+                desk.manifests().shouldBeEmpty()
+                desk.settlement.tick(desk.db, 4600 * SECOND)
+                desk.verdicts("e") shouldContainExactly listOf("h1 DELIVERED 120000", "h2 DELIVERED 120000", "h3 ABSENT 0")
+                desk.manifests() shouldContainExactly listOf("e")
             }
         }
 

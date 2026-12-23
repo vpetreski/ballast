@@ -21,6 +21,9 @@ Two paths, over the same connection:
 Money never follows the live path. A second, independent signal comes from each home's meter, with its own key. `dispatch` pays only what
 evidence and meter agree on, and a home whose evidence its meter contradicts is named.
 
+`pulse` names an event from live readings. If the live path was gone when it happened, `pulse` names it later from the evidence of many homes, because an event without
+a name would never be paid. What was seen live always wins.
+
 ## What else was possible
 
 **One stream that loses nothing.** Then the screen falls behind exactly when it matters, because the backlog has to be read first.
