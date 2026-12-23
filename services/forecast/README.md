@@ -1,6 +1,7 @@
 # forecast
 
 Says how much power the fleet can promise for the next four hours, so that the promise is kept nine times in ten.
+Over the whole day it is; in the evening less often, and at night more often ([below](#nine-in-ten-is-an-average)).
 The P10 it publishes is what the market sells; the number on the batteries' labels is not.
 
 ## Why Python
@@ -85,12 +86,28 @@ and day, and only then each home's own luck. That luck is a hash of the home's i
 same luck whoever else is in the fleet, which makes the result independent of the order of messages, and makes it impossible for
 one more healthy home to lower a forecast.
 
-**Is the model worth it?** Over the whole day its pinball loss is 0.375, against 0.426 for gradient boosting on the same inputs, 1.062 for the usual
+**Is the model worth it?** Over the whole day its pinball loss is 0.375, against 0.428 for gradient boosting on the same inputs, 1.062 for the usual
 value of the hour, 1.254 for last week and 8.566 for the nameplate, whose promise was never kept. **From 18:00 to 22:00 gradient
-boosting is better, 1.224 against 1.328**, and it keeps about as many promises (84.9 %). It is not shipped because it gives one number for the fleet:
+boosting is better, 1.227 against 1.328**, and it keeps about as many promises (84.6 %). It is not shipped because it gives one number for the fleet:
 no districts, no joint scenarios, and no guarantee that a healthy home does not lower it.
 
-**In this year's evenings the promise was kept 83.5 % of the time, not 90 %.** In ten histories with other seeds the same model keeps between
+### Nine in ten is an average
+
+The 90.9 % above is made of errors that cancel. In three of the six periods 90 % lies outside the interval:
+
+| Starts | Kept (should be 90 %) | 95 % interval | In ten histories with other seeds, mean | from, to |
+|---|---:|---:|---:|---:|
+| **18:00** | **83.5 %** | 76.9 to 89.6 | 89.0 % | 83.5 to 92.6 |
+| 22:00 | 89.6 % | 85.7 to 93.1 | 90.3 % | 87.6 to 92.3 |
+| **02:00** | **95.6 %** | 93.1 to 97.8 | 94.6 % | 93.4 to 95.6 |
+| **06:00** | **95.3 %** | 92.9 to 97.5 | 93.8 % | 91.2 to 95.6 |
+| 10:00 | 90.9 % | 87.1 to 94.2 | 91.8 % | 88.5 to 94.2 |
+| 14:00 | 90.4 % | 86.8 to 93.4 | 92.1 % | 90.1 to 94.2 |
+
+**From 02:00 to 10:00 the model is too careful.** All ten other histories say so as well, so it is the model and not the year. It leaves power
+unsold then, and it hides the evening in the average. A test names these three periods, so none can join them unnoticed.
+
+**In this year's evenings the promise was kept 83.5 % of the time.** In the ten histories the same model keeps between
 83.5 and 92.6 % of its evening promises, 89.0 % on average. So this looks like a year with harder evenings than the one before it, and
 not like a bias. A model that remembers one year will meet such years. The shape of the model was chosen while looking at this one
 history, which makes the ten others the fairer test.
@@ -123,7 +140,9 @@ Needs [uv](https://docs.astral.sh/uv/), and Docker for the integration tests.
 | One more healthy home never lowers a quantile, also outside the training range | `test_one_more_healthy_home_never_lowers_a_quantile` (Hypothesis) |
 | Quantiles never cross | `test_quantiles_never_cross_and_never_pass_what_is_there` (Hypothesis) |
 | No method in the backtest sees the future | `test_forecasts_use_only_the_past` |
-| The model card is about the committed model | `test_the_committed_model_is_the_one_the_committed_numbers_are_about` |
+| The committed model and its scores are what the code makes; learned and judged again in half a minute | `test_the_committed_model_and_its_numbers_are_what_the_code_makes` |
+| The model card is about the committed model | `test_the_model_card_is_about_the_committed_model` |
+| Nine in ten is kept, except in the three periods named above | `test_quantiles_are_as_honest_as_the_readme_says` |
 | Killed twelve times around the moment of publishing: each forecast is there once | `test_killed_at_any_moment_it_publishes_each_forecast_once` |
 | Two instances at once: each forecast is there once | `test_two_instances_publish_once` |
 | A restart repeats nothing; a message that cannot be read stops nothing | `test_revises_before_the_period_and_survives_nonsense` |
