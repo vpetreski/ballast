@@ -1,0 +1,8 @@
+*
+!contracts/topics.toml
+!contracts/gen/python
+!conformance/reference
+!scenario
+!infra/identity
+!skeleton/standin.py
+**/__pycache__
