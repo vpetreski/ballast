@@ -14,7 +14,7 @@ from stack import PORTS, containers, docker, report
 TARGET_MIB = 3072
 READER = "postgres:18.7-trixie"  # part of the stack, so already here
 READ = """cd /cgroup && for id; do
-  d=$(find . -type d \\( -name "$id" -o -name "docker-$id.scope" \\) | head -n 1)
+  d=$(find . -type d \\( -name "$id" -o -name "docker-$id.scope" \\) 2>/dev/null | head -n 1) || true # other containers come and go meanwhile
   echo "$id $(cat "$d/memory.current") $(awk '$1 == "inactive_file" {print $2}' "$d/memory.stat") $(cat "$d/memory.peak")"
 done"""
 
