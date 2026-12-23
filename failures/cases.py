@@ -81,7 +81,9 @@ class Trip:
 
 def quiet(stack: Stack) -> dict | None:
     state = stack.ask("10/v1/state")
-    return state if state and state["trip"] is None and state["armed"] == state["homes"] and not state["gateway"]["unconfirmed"] else None
+    if not state or state["trip"] or not state["gateway"]["streams"]:  # after a restart it takes the homes seconds to connect again
+        return None
+    return state if state["armed"] == state["homes"] and not state["gateway"]["unconfirmed"] else None
 
 
 def as_the_model(case: Case, trip: Trip, states: list[dict]) -> None:
