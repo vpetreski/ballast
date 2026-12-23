@@ -163,6 +163,8 @@ In the platform: `./ballast up`, then `curl localhost:7430/v1/awards/award-1`.
   uncovered for as long as arming takes at each change of period.
 - **It does not judge the frequency a home recorded.** A home that invents a calm frequency owes less, but it is also paid no
   more than its meter shows.
+- **It does not split an event at the end of a period.** If the homes are cut off just then, their orders run out in the middle of the event
+  and no new ones come. What is owed is still counted to the end of the evidence, so such a home is `SHORT` and pays for it.
 - **It does not correct a verdict.** That would be a new message of its own kind, and nothing asks for it yet.
 - **It does not take homes in after the snapshot,** not even one that recovers. The next award does.
 - **It does not spread the reading of inputs over instances.** One leader reads everything; the second instance is there to
