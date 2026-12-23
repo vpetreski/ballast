@@ -1,5 +1,6 @@
 """The eight ways to break it. Each arranges, breaks, observes, asserts and cleans up, and needs none of the others."""
 
+import json
 import time
 from collections import Counter, defaultdict
 from threading import Thread
@@ -258,6 +259,12 @@ SIDE = ("edge", "gateway", "forecast", "market", "dispatch")
 SIDE_HOMES = 2000
 
 
+def led(container: str) -> list[int]:
+    """The terms in which this dispatch says it has led. Two that say the same is what must never happen."""
+    lines = (json.loads(line) for line in docker("logs", container).splitlines() if line.startswith("{"))
+    return [line["epoch"] for line in lines if line["msg"] == "leading"]
+
+
 def killed_while_arming(case: Case, stack: Stack) -> None:
     """An award is armed once in its life, so this needs an island of its own."""
     side = Stack(f"{stack.project}-side")
@@ -274,9 +281,10 @@ def killed_while_arming(case: Case, stack: Stack) -> None:
         compose("up", "--detach", "--no-build", "--no-deps", "--scale", "dispatch=2", "dispatch")
         until("the first order", lambda: side.topic(ORDERS), 60, 0.01)
         both = [side.container("dispatch", n) for n in (1, 2)]
-        leading = [c for c in both if '"leading"' in docker("logs", c)]
-        case.check("of two dispatches one leads", 1, len(leading))
-        docker("kill", leading[0])
+        terms = [(epoch, c) for c in both for epoch in led(c)]
+        case.check("two dispatches, and no term of office has two leaders", len(terms), len({epoch for epoch, _ in terms}))
+        epoch, leader = max(terms)
+        docker("kill", leader)
         out, answers = len(side.topic(ORDERS)), len(side.topic(ACKS))
         case.check("the leader is killed between its orders and their answers", "some orders, 0 answers", f"{out} orders, {answers} answers",
                    out > 0 and answers == 0)  # fmt: skip
@@ -292,7 +300,10 @@ def killed_while_arming(case: Case, stack: Stack) -> None:
         for order in side.topic(ORDERS):
             if order["inner"]["kind"] == "ARM" and order["inner"]["award_id"] == award["award_id"]:
                 orders[order["device_id"]].add(order["inner"]["curve"]["power_limit_w"])
-        case.check("the other one took over", "epoch 2", "epoch " + side.sql("dispatch", "select epoch from lease"))
+        [other] = [c for c in both if c != leader]
+        case.check("the other one took over, in a term of its own", f"above {epoch}", max(led(other), default=0), max(led(other), default=0) > epoch)
+        terms = [e for c in both for e in led(c)]
+        case.check("and still no term has two leaders", len(terms), len(set(terms)))
         case.check("no home was ever ordered to give two different powers", {"homes": SIDE_HOMES, "powers": SIDE_HOMES},
                    {"homes": len(orders), "powers": sum(map(len, orders.values()))})  # fmt: skip
         worst = sum(max(watts) for watts in orders.values())
