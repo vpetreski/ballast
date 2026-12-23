@@ -1,5 +1,6 @@
 // Every sentence that depends on a result. Kept away from the components so that tests can read them.
 import type { CaseName, Outcome } from "./physics/run.ts";
+import { ROUND_TRIP } from "./physics/sweep.ts";
 import scenario from "./scenario.json" with { type: "json" };
 import { lightsOut } from "./stage/island.ts";
 
@@ -29,13 +30,14 @@ export function narrate(time: number, cutMw: Record<CaseName, number>): string {
   return `To save the rest, relays have cut ${lost} of the demand on ${list([...dark])}.${rest}`;
 }
 
-/** The map in one sentence, for the row the visitor is on. */
-export function boundary(inertiaS: number, longest: number | null, alwaysFrom: number | null): string {
+/** The map in one sentence, for the place the visitor is at. */
+export function boundary(inertiaS: number, homesMw: number, longest: number | null): string {
+  if (homesMw === 0) return "No home has sold any power, so the cloud has nothing to command.";
   const at = `With an inertia of ${inertiaS.toFixed(1)} s, `;
-  if (longest === null) return `${at}even a cloud without any delay is too late.`;
-  if (alwaysFrom !== null && inertiaS >= alwaysFrom) {
-    return `${at}the cloud is good enough at every round trip on this map.`;
+  if (longest === null) {
+    return `${at}lights go out even where every home acts by itself. No cloud is fast enough to change that.`;
   }
+  if (longest === ROUND_TRIP.max) return `${at}the cloud is good enough at every round trip on this map.`;
   return `${at}the cloud is good enough up to a round trip of ${longest.toFixed(2)} s.`;
 }
 

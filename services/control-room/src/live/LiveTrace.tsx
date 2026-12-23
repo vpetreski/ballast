@@ -10,6 +10,7 @@ export function LiveTrace({ history }: { history: History }) {
   const { width, height } = useSize(box);
   const newest = history.findLast((p) => p !== null);
   const end = newest?.at_us ?? 0;
+  const live = history.at(-1) !== null;
   const x = (at_us: number) => width - ((end - at_us) / WINDOW_US) * width;
   const y = (hz: number) => ((RANGE_HZ.high - hz) / (RANGE_HZ.high - RANGE_HZ.low)) * height;
 
@@ -38,14 +39,16 @@ export function LiveTrace({ history }: { history: History }) {
         </g>
         <g className="rule">
           <text x="0" y={height + 17}>
-            a minute ago
+            {live ? "a minute ago" : "a minute before"}
           </text>
           <text x={width} y={height + 17} textAnchor="end">
-            now
+            {live ? "now" : "last heard"}
           </text>
         </g>
         <path className="now" d={path} />
-        {newest && <circle className="now" cx={x(newest.at_us)} cy={y(newest.frequency_uhz / 1e6)} r="4.5" />}
+        {newest && live && (
+          <circle className="now" cx={x(newest.at_us)} cy={y(newest.frequency_uhz / 1e6)} r="4.5" />
+        )}
       </svg>
     </div>
   );
