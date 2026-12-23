@@ -4,13 +4,14 @@ services:
     restart: on-failure
     depends_on:
       topics: {condition: service_completed_successfully}
+      identity: {condition: service_completed_successfully}
       postgres: {condition: service_healthy}
     environment:
       KAFKA_BROKERS: kafka:9092
       PULSE_DB_PASSWORD: ${PULSE_DB_PASSWORD:?run ./ballast up}
       CONTROL_ROOM_ORIGINS: http://localhost:${BALLAST_PORTS:-74}00,http://127.0.0.1:${BALLAST_PORTS:-74}00
       OTEL_EXPORTER_OTLP_ENDPOINT: # passed through only when it is set
-    volumes: ["./scenario:/scenario:ro"]
+    volumes: ["./scenario:/scenario:ro", "keys-public:/keys/public:ro"]
     ports: ["127.0.0.1:${BALLAST_PORTS:-74}40:7440"]
     read_only: true
     tmpfs: [/tmp]

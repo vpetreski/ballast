@@ -24,6 +24,7 @@ flowchart LR
   G --> L[Live<br/>the newest picture]
   L --> H[HTTP: grid, stream]
   DB --> Q[HTTP: events, query]
+  V[device.evidence.v1] --> S[Hindsight] -- "events nobody heard live" --> DB
 ```
 
 1. **Hear.** A batch from one partition goes to the districts, then the grid process learns about it. Both calls wait for an answer, so a busy
@@ -32,11 +33,13 @@ flowchart LR
 3. **Look.** `Detector` takes the median frequency of the homes in each tenth of a second, in order.
 4. **Store.** When a scenario second is over, or an event opens or closes, one transaction holds everything that follows from it, and the place in Kafka to continue from.
 5. **Tell.** The outbox sends the event and deletes it when Kafka has confirmed it.
+6. **Look back.** What the live path lost comes later, in the evidence of the homes: see [below](#an-event-that-nobody-heard).
 
 | When this dies | this starts again | because |
 |---|---|---|
 | a district | that district, empty | its homes report again within a second; the others keep theirs |
 | the pipeline or the outbox | itself | the grid knows where to continue, the database knows what is unsent |
+| what reads the evidence | itself | Kafka knows what was stored, and the database keeps it for a day |
 | the grid process | grid, districts and pipeline | what they held together is read again from the last checkpoint |
 | the database connection | all of the above | pulse is off duty until it holds its lock again; HTTP says 503, and open streams end |
 
@@ -70,6 +73,27 @@ What no detector can promise: if the crossing falls into the last tenth of a sec
 in the next second, and the id is another one. A replay reads the same readings, so it gives the same id.
 
 An event closes with the first look after ten calm seconds above 49.9 Hz. Calm must be seen: after more than two seconds without a look the count starts again.
+If nobody was heard for more than 30 seconds and the grid is calm afterwards, the event closes with the last look before the silence. It must not claim a time in which
+another one may have happened.
+
+## An event that nobody heard
+
+The live path may lose everything, for example while Kafka is away. If the frequency falls and recovers in that time, no reading tells of it. The homes acted all the same,
+and their signed evidence arrives later. Without an event `dispatch` could not pay for it. So pulse reads the evidence too ([`hindsight.ex`](lib/pulse/hindsight.ex),
+[`evidence.ex`](lib/pulse/evidence.ex)):
+
+1. **Only what was missed.** Evidence for seconds that pulse heard completely is dropped at once. The rest is kept in the database for a day.
+2. **Not in a hurry.** When no more evidence has arrived for 15 seconds, or after a minute at most, the same `Detector` looks at the samples.
+3. **What was heard live wins.** Pulse waits until the live readings have passed the end of the fall. It names the event only if it has no event at that time, and only if it was deaf
+   when the event began: in that second, or the one before or after it.
+4. **The same name.** The id follows from the second of the opening, as always. A replay or a second instance finds the event already there.
+
+**What it takes to be believed.** Pulse checks the signature of every piece against the public keys of the homes. All homes measure one grid, so real evidence of a fall begins
+everywhere in the same moment. Pulse uses only evidence that began within about a second of that of a tenth of all homes, and of at least five. Then the median decides, as always. A home that lies or
+has a wrong clock is left out. To invent an event somebody needs the keys of a tenth of the homes, and a time in which pulse was deaf. Even then `dispatch` pays a home only what
+its own meter confirms, with another key.
+
+**Memory.** All samples of ten thousand homes do not fit into the memory of this container. Of those that began in the same second, 200 homes speak for the rest, and a hash chooses them.
 
 ## HTTP
 
@@ -159,6 +183,9 @@ docker exec --env-file .env ballast-pulse-dev mix check
 | The database goes away in the middle of an event | `test/integration/pulse_test.exs` |
 | A crashed district comes back, the others keep their homes | `test/integration/pulse_test.exs` |
 | A browser that stops reading costs no memory | `test/pulse/http_test.exs` |
+| Evidence gives each event the name it would have had live, in any order, with homes missing and too few liars to count | `test/pulse/evidence_test.exs` |
+| Two failures in one silence, a `kill -9` before they are named, homes that come back later: two events | `test/integration/evidence_test.exs` |
+| Heard in part: one event, not two. Heard completely: the evidence changes nothing | `test/integration/evidence_test.exs` |
 | Metrics, logs and traces arrive over OTLP | `test/integration/telemetry_test.exs` |
 
 ### Measured
@@ -188,7 +215,10 @@ the frequency it measures itself.
 ## What it deliberately does not do
 
 - **Settle anything.** The live path loses readings by design. Money follows the signed evidence, in dispatch.
-- **Work with fewer than five homes.** They could not outvote two broken sensors.
+- **Work with fewer than five homes.** They could not outvote two broken sensors. That holds for evidence too.
+- **Fill the history from evidence.** A stored answer never changes. The seconds that nobody heard stay empty, also during an event that was named later.
+- **Tell two failures apart when it wakes up in the second.** If it heard the first one begin, was deaf, and hears the frequency still low, it takes that for the same event.
+- **Look back further than its history,** which is 24 hours. Before that it does not know what it missed.
 - **Name the broken sensor.** The median ignores it. Saying which home lies needs its independent meter, which dispatch has.
 - **Go back.** If scenario time starts again at zero while the database remembers a later time, everything counts as late. `./ballast down` clears both.
 - **Trace readings.** An event begins a trace and sends it along; ten thousand spans a second would tell nobody anything.

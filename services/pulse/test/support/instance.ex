@@ -1,11 +1,13 @@
 defmodule Pulse.Instance do
   @moduledoc "A whole pulse in an operating system process of its own, so that a test can really kill it."
 
+  alias Pulse.Broker
+
   @enforce_keys [:peer, :os_pid]
   defstruct @enforce_keys
 
-  @doc "Starts a pulse that reads and writes the given topics."
-  def start(readings_topic, events_topic, http_port) do
+  @doc "Starts a pulse that reads and writes the given topics. Without evidence it gets an empty topic for it."
+  def start(readings_topic, events_topic, http_port, evidence_topic \\ Broker.topic("evidence", 1)) do
     paths = Enum.flat_map(:code.get_path(), &[~c"-pa", &1])
     {:ok, peer, _node} = :peer.start(%{connection: :standard_io, args: paths, wait_boot: 60_000})
     instance = %__MODULE__{peer: peer, os_pid: call(peer, System, :pid, [])}
@@ -17,6 +19,7 @@ defmodule Pulse.Instance do
     changes = [
       readings_topic: readings_topic,
       events_topic: events_topic,
+      evidence_topic: evidence_topic,
       group: readings_topic,
       http_port: http_port
     ]

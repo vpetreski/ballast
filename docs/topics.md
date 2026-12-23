@@ -7,7 +7,7 @@ Generated from [`contracts/topics.toml`](../contracts/topics.toml) by `python3 c
 | `sim.clock.v1` | ballast.sim.v1.ClockAnchor | clock | 1 | newest per key | edge | all |
 | `device.state.v1` | ballast.device.v1.DeviceState | device_id | 6 | newest per key | gateway | forecast, dispatch |
 | `telemetry.readings.v1` | ballast.device.v1.Reading | device_id | 6 | 1 h | gateway | pulse |
-| `device.evidence.v1` | ballast.common.v1.Signed carrying ballast.device.v1.Evidence | device_id | 6 | 2160 h | gateway | dispatch |
+| `device.evidence.v1` | ballast.common.v1.Signed carrying ballast.device.v1.Evidence | device_id | 6 | 2160 h | gateway | dispatch, pulse |
 | `meter.readings.v1` | ballast.common.v1.Signed carrying ballast.device.v1.MeterReading | device_id | 6 | 2160 h | gateway | dispatch |
 | `device.acks.v1` | ballast.device.v1.CommandAck | device_id | 6 | 168 h | gateway | dispatch |
 | `dispatch.commands.v1` | ballast.common.v1.Signed carrying ballast.dispatch.v1.Command | device_id | 6 | 168 h | dispatch | gateway |
