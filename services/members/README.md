@@ -109,9 +109,9 @@ On an Apple M4 Max, in Docker with 16 CPUs shared with other work, one run each.
 
 | What | Result | How |
 |---|---|---|
-| Reading 10,000 homes and four events from offset zero: 140,015 messages | 12.1 s, about 11,500 a second | `check load`, from "projecting" to "caught up" |
-| The page, 8 requests at a time, 4,000 in all | 12 ms in the middle, 24 ms at the 99th percentile | `check load` |
-| The most memory the container ever used in that run | 139 MB; in earlier runs up to 174 MB, so the limit is 256 MB | `check load` |
+| Reading 10,000 homes and four events from offset zero: 140,019 messages | 12.8 s, about 10,900 a second | `check load`, from "projecting" to "caught up" |
+| The page, 8 requests at a time, 4,000 in all | 12 ms in the middle, 22 ms at the 99th percentile | `check load` |
+| The most memory the container ever used in that run | 119 MB; in earlier runs up to 174 MB, so the limit is 256 MB | `check load` |
 | The image | 379 MB, runs as user 65532 on a read-only file system | `docker images`, `compose.yaml` |
 | Every service together: this statement, the ledger's own account and the physics | 0.169149 on the page and in the ledger for `home-00001` | `./ballast up && ./ballast test`, then `GET :7480/v1/accounts/member:home-00001` |
 
