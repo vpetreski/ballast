@@ -2,12 +2,15 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { Steps } from "../Journey.tsx";
+import scenario from "../scenario.json" with { type: "json" };
 import { count } from "../words.ts";
 import { useService } from "./api.ts";
 import { Explanation } from "./Decision.tsx";
 import { Now } from "./Now.tsx";
 import { Fact, Facts, Panel } from "./Panel.tsx";
+import { EventStatement, HomePicker, sum } from "./Statement.tsx";
 import {
+  account,
   arming,
   awards,
   books,
@@ -38,10 +41,9 @@ export default function Live() {
   );
 }
 
-/** Services list things in the order that suits them. The newest is the one with the latest time in it. */
-const newest = <T,>(all: T[] | undefined, time: (one: T) => number): T | undefined =>
-  all?.reduce<T | undefined>(
-    (best, one) => (best === undefined || time(one) > time(best) ? one : best),
+const newest = (all: GridEvent[] | undefined): GridEvent | undefined =>
+  all?.reduce<GridEvent | undefined>(
+    (best, one) => (best === undefined || one.opened_at_us > best.opened_at_us ? one : best),
     undefined,
   );
 
@@ -58,25 +60,35 @@ function Story() {
 
   const edge = useService("edge", "state", edgeState, 500);
   const events = useService("pulse", "events", gridEvents, 2_000);
-  const event = events.data?.find((e) => e.event_id === chosen) ?? newest(events.data, (e) => e.opened_at_us);
+  const event = events.data?.find((e) => e.event_id === chosen) ?? newest(events.data);
   const explained = useService("copilot", "proposals", proposals, 3_000);
-  // Without pulse, the copilot still knows which event it explained.
-  const eventId = event?.event_id ?? explained.data?.at(-1)?.event_id ?? null;
+  // Without pulse, the copilot still knows which events it explained, the newest first.
+  const eventId = event?.event_id ?? explained.data?.at(0)?.event_id ?? null;
   const judged = useService("dispatch", eventId && `events/${eventId}/deliveries`, deliveries, (data) =>
     data?.settled ? false : 3_000,
   );
   const sold = useService("market", "awards", awards, 5_000);
-  const awardId = judged.data?.manifest?.award_id;
-  const award = sold.data?.find((a) => a.award_id === awardId) ?? newest(sold.data, (a) => a.period_start_us);
-  // The stand-in market has no door. Dispatch knows the award of a judged event; before one, only the stand-in's own award-1 can be asked for.
-  const armed = useService("dispatch", `awards/${award?.award_id ?? awardId ?? "award-1"}`, arming, 3_000);
+  // The order of an event is the one whose period it began in. The next period is sold before this one is over, so the newest
+  // award may be about another time. Before the first event, "now" takes the place of its beginning.
+  const at = event?.opened_at_us ?? (eventId === null ? edge.data?.scenario_us : undefined);
+  const judgedFor = judged.data?.manifest?.award_id;
+  const award = sold.data?.find((a) =>
+    at === undefined ? a.award_id === judgedFor : a.period_start_us <= at && at < a.period_end_us,
+  );
+  // Without the market, dispatch still knows the award of a judged event. Before any event, the first award is a good guess.
+  const awardId = award?.award_id ?? judgedFor ?? (eventId === null ? "award-1" : null);
+  const armed = useService("dispatch", awardId && `awards/${awardId}`, arming, 3_000);
   const accounts = useService("ledger", "books", books, 3_000);
+  // The operator pays for every event, so its account shows whether this one is paid, whichever home is chosen below.
+  const operator = useService("ledger", "accounts/operator", account, 3_000);
   const paid = useService("members", `statements/${encodeURIComponent(device)}`, statement, 3_000);
   const proposal = explained.data?.find((p) => p.event_id === eventId);
 
-  const sum = (key: "evidence_j" | "metered_j") =>
+  const joules = (key: "evidence_j" | "metered_j") =>
     judged.data?.deliveries.reduce((all, d) => all + d[key], 0) ?? 0;
-  const homes = judged.data?.deliveries.map((d) => d.device_id) ?? [device];
+  const heard = judged.data?.deliveries.filter((d) => d.verdict !== "ABSENT").length ?? 0;
+  const spent = operator.data?.newest_entries.filter((line) => line.event_id === eventId) ?? [];
+  const isPaid = spent.length > 0 || paid.data?.lines.some((line) => line.event_id === eventId) === true;
 
   return (
     <>
@@ -99,13 +111,18 @@ function Story() {
       <Steps
         facts={{
           order: {
-            done: armed.data?.status === "ARMED",
+            done:
+              // After its period an order is released, but an event that was judged by it had it.
+              armed.data?.status === "ARMED" || judged.data?.manifest !== undefined,
             shown: (
               <>
                 <Panel service="market" answer={sold}>
                   {() =>
                     award ? (
                       <Facts>
+                        <Fact name="Period">
+                          {clock(award.period_start_us)} to {clock(award.period_end_us)}
+                        </Fact>
                         <Fact name="Sold">{power(award.awarded_w)}</Fact>
                         <Fact name="For standing ready">
                           {price(award.availability_price_micros_per_mw_h, award.currency)} per MW and hour
@@ -115,7 +132,11 @@ function Story() {
                         </Fact>
                       </Facts>
                     ) : (
-                      <p className="calm">Nothing is sold yet.</p>
+                      <p className="calm">
+                        {sold.data?.length === 0 || at === undefined
+                          ? "Nothing is sold yet."
+                          : "Nothing was sold for this time."}
+                      </p>
                     )
                   }
                 </Panel>
@@ -123,9 +144,13 @@ function Story() {
                   {(data) => (
                     <Facts>
                       <Fact name="Homes asked">{count(data.snapshot.homes)}</Fact>
-                      <Fact name="Confirmed">
-                        {power(data.confirmed_w)} of {power(data.awarded_w)}
-                      </Fact>
+                      {data.status === "RELEASED" ? (
+                        <Fact name="Now">released, the period is over</Fact>
+                      ) : (
+                        <Fact name="Confirmed">
+                          {power(data.confirmed_w)} of {power(data.awarded_w)}
+                        </Fact>
+                      )}
                       {data.failed_homes > 0 && (
                         <Fact name="Homes replaced" tone="bad">
                           {count(data.failed_homes)}
@@ -148,14 +173,16 @@ function Story() {
             ),
           },
           evidence: {
-            done: (judged.data?.deliveries.length ?? 0) > 0,
+            done: heard > 0,
             shown: (
               <Panel service="dispatch" answer={judged}>
                 {(data) => (
                   <Facts>
-                    <Fact name="Homes heard">{count(data.deliveries.length)}</Fact>
-                    <Fact name="Homes signed for">{energy(sum("evidence_j"))}</Fact>
-                    <Fact name="Meters counted">{energy(sum("metered_j"))}</Fact>
+                    <Fact name="Evidence and meter arrived">
+                      {count(heard)} of {count(data.deliveries.length)} homes
+                    </Fact>
+                    <Fact name="Homes signed for">{energy(joules("evidence_j"))}</Fact>
+                    <Fact name="Meters counted">{energy(joules("metered_j"))}</Fact>
                   </Facts>
                 )}
               </Panel>
@@ -190,15 +217,22 @@ function Story() {
             ),
           },
           payment: {
-            done: (accounts.data?.postings ?? 0) > 0,
+            done: isPaid,
             shown: (
               <>
                 <Panel service="ledger" answer={accounts}>
                   {(data) => (
                     <Facts>
-                      <Fact name="Lines in the books">{count(data.postings)}</Fact>
+                      <Fact name="Paid by the operator for this event">
+                        {!operator.data
+                          ? "not known"
+                          : spent[0]
+                            ? money(-sum(spent), spent[0].currency)
+                            : "nothing yet"}
+                      </Fact>
+                      <Fact name="Lines in the books, all events">{count(data.postings)}</Fact>
                       <Fact
-                        name="They add up to"
+                        name="All lines add up to"
                         {...(data.sum_micros === 0 ? {} : { tone: "bad" as const })}
                       >
                         {count(data.sum_micros)}
@@ -207,41 +241,9 @@ function Story() {
                   )}
                 </Panel>
                 <Panel service="members" answer={paid}>
-                  {(data) => (
-                    <table className="results statement">
-                      <caption>Statement of {data.device_id}</caption>
-                      <tbody>
-                        {data.lines.map((line, n) => (
-                          // biome-ignore lint/suspicious/noArrayIndexKey: a statement only ever grows at its end
-                          <tr key={n}>
-                            <th scope="row">{(line.kind ?? "entry").toLowerCase()}</th>
-                            <td>{money(line.amount_micros, data.currency)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                      <tfoot>
-                        <tr>
-                          <th scope="row">{data.device_id} in all</th>
-                          <td>{money(data.total_micros, data.currency)}</td>
-                        </tr>
-                      </tfoot>
-                    </table>
-                  )}
+                  {(data) => <EventStatement statement={data} eventId={eventId} awardId={awardId} />}
                 </Panel>
-                {homes.length > 1 && (
-                  <p>
-                    <label htmlFor={`${picker}home`}>Statement of </label>
-                    <select
-                      id={`${picker}home`}
-                      value={device}
-                      onChange={(e) => setDevice(e.currentTarget.value)}
-                    >
-                      {homes.slice(0, 200).map((home) => (
-                        <option key={home}>{home}</option>
-                      ))}
-                    </select>
-                  </p>
-                )}
+                <HomePicker homes={edge.data?.homes ?? scenario.homes} onPick={setDevice} />
               </>
             ),
           },

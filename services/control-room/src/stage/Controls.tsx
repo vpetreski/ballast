@@ -10,14 +10,14 @@ export const USUAL: Settings = {
 
 const LABELS_MW = (scenario.homes * scenario.ratedPowerW) / 1e6;
 
-const KNOBS = [
+export const KNOBS = [
   {
     key: "roundTripS",
     label: "Cloud round trip",
     unit: "s",
     min: ROUND_TRIP.min,
     max: ROUND_TRIP.max,
-    step: 0.05,
+    step: ROUND_TRIP.step,
     digits: 2,
     help: "To the data centre and back. Only C waits for it.",
   },
@@ -27,7 +27,7 @@ const KNOBS = [
     unit: "s",
     min: INERTIA.min,
     max: INERTIA.max,
-    step: 0.1,
+    step: INERTIA.step,
     digits: 1,
     help: "Energy in the spinning machines, in seconds of the whole demand. The more, the slower the fall.",
   },

@@ -21,6 +21,7 @@ const TRIP_AFTER_US = 5_000_000;
 const LINK = {
   connecting: "Connecting to pulse.",
   live: "Live from pulse.",
+  quiet: "Pulse is connected, but sends nothing new.",
   interrupted: "The live line is interrupted. Trying again.",
 } as const;
 
@@ -35,8 +36,8 @@ export function Now({ edge }: { edge: Answered<EdgeState> }) {
   const dark = useMemo(() => [[{ at: -1e6, below: out }]], [out]);
   const since = state?.trip ? state.scenario_us - state.trip.began_us : null;
   const running = since !== null && since < RUN_US;
-  const newest = history.findLast((p) => p !== null);
-  const hz = newest?.frequency_uhz ?? state?.frequency_uhz;
+  // The last picture of a silent stream is not the frequency of this moment. Edge knows it too, while edge answers.
+  const hz = history.at(-1)?.frequency_uhz ?? (edge.error ? undefined : state?.frequency_uhz);
 
   return (
     <div className="now-grid">
@@ -71,7 +72,10 @@ export function Now({ edge }: { edge: Answered<EdgeState> }) {
                 <Fact name="From homes">{power(now.homes_w)}</Fact>
                 <Fact name="Island time">{clock(now.scenario_us)}</Fact>
               </Facts>
-              <Trip running={running} left={since === null ? 0 : Math.ceil((RUN_US - since) / 1e6)} />
+              <Trip
+                run={running ? "on" : since === null ? "none" : "over"}
+                left={since === null ? 0 : Math.ceil((RUN_US - since) / 1e6)}
+              />
             </>
           )}
         </Panel>
@@ -80,7 +84,7 @@ export function Now({ edge }: { edge: Answered<EdgeState> }) {
   );
 }
 
-function Trip({ running, left }: { running: boolean; left: number }) {
+function Trip({ run, left }: { run: "none" | "on" | "over"; left: number }) {
   const [name, setName] = useState<CaseName>("B");
   const [problem, setProblem] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -97,7 +101,7 @@ function Trip({ running, left }: { running: boolean; left: number }) {
         void trip();
       }}
     >
-      <fieldset disabled={running || sending}>
+      <fieldset disabled={run === "on" || sending}>
         <legend>Make the largest unit fail</legend>
         {CASES.map((choice) => (
           <label key={choice}>
@@ -109,7 +113,13 @@ function Trip({ running, left }: { running: boolean; left: number }) {
         ))}
         <button type="submit">Trip the unit</button>
       </fieldset>
-      <p role="status">{running ? `A run is going on. It ends in ${left} s of island time.` : problem}</p>
+      {/* A screen reader reads every change of a status aloud, so the seconds stand beside it. */}
+      <p>
+        <span role="status">
+          {run === "on" ? "A run is going on." : (problem ?? (run === "over" ? "The last run is over." : ""))}
+        </span>
+        {run === "on" && ` It ends in ${left} s of island time.`}
+      </p>
     </form>
   );
 }

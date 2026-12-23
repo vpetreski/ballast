@@ -1,0 +1,133 @@
+# production: Kafka, its topics and PostgreSQL exist already (../../cloud makes them).
+# kind: the chart brings small ones of its own, for a test on one machine.
+mode: production
+
+# <registry>/<service>:<tag>. A service with a digest uses that instead of the tag.
+image: {registry: "", tag: ""}
+
+homes: 50 # how many homes the simulated fleet has
+
+# Contents that already live elsewhere in the repository. Always given with --set-file, so there is no second copy.
+files:
+  island.toml: ""  # scenario/island.toml
+  nginx.conf: ""   # printed by ../nginx.sh
+  databases.sh: "" # infra/postgres/10-databases.sh, only in kind mode
+
+kafka: {brokers: ""}
+postgres: {host: "", tls: true}
+telemetry: {endpoint: ""} # OTLP over HTTP; empty: nothing is sent
+
+# Everything a pod may reach outside its own service list, as NetworkPolicy peers. No peer: no way out.
+outside:
+  dns: {port: 53, peers: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}, podSelector: {matchLabels: {k8s-app: kube-dns}}}]}
+  kafka: {port: 9092, peers: []}
+  postgres: {port: 5432, peers: []}
+  identity: {port: 443, peers: []}   # where the cloud hands out the credentials of a workload identity
+  telemetry: {port: 4318, peers: []} # the collector
+
+# The door for the concentrators in the homes. The gateway itself ends their mutual TLS, so this must be a plain TCP load balancer.
+devices: {enabled: false, class: "", annotations: {}, sources: ["0.0.0.0/0"]}
+
+disk: {storageClass: ""} # empty: the default one of the cluster
+
+# One entry is one service. Everything it may talk to is listed here, and the network policies are made from it.
+#   port        HTTP, with /healthz              ports      further ports
+#   user        numeric, as in its Dockerfile    memory     the measured limit of its compose.yaml
+#   calls       services and ports it calls      uses       of the outside: kafka, postgres
+#   secrets     variable: Secret (key password)  keys       folders under /keys
+#   env         templates, filled in by Helm     files      name above: path in the container
+#   writable    folders in memory of the node    disk       a folder that survives the pod
+#   recreate    stop the old pod before starting the new one
+services:
+  control-room:
+    port: 7400
+    user: 101
+    memory: 64Mi
+    replicas: 2
+    calls: {edge: 7410, dispatch: 7430, pulse: 7440, copilot: 7460, market: 7470, ledger: 7480, members: 7490}
+    files: {nginx.conf: /etc/nginx/nginx.conf}
+    writable: [/tmp]
+  edge:
+    port: 7410
+    user: 65532
+    memory: 256Mi
+    recreate: true # two fleets with the same keys would take each other's connections
+    calls: {gateway: 7421}
+    uses: [kafka]
+    keys: [public, edge]
+    files: {island.toml: /scenario/island.toml}
+    env: {BALLAST_HOMES: "{{ .Values.homes }}", GATEWAY_ADDR: "gateway:7421"}
+    disk: {path: /data, size: 1Gi}
+  gateway:
+    port: 7420
+    ports: {devices: 7421}
+    user: 65532
+    memory: 256Mi
+    replicas: 2 # every instance serves every home
+    uses: [kafka]
+    keys: [public, gateway]
+    env: {GOMEMLIMIT: 200MiB}
+  dispatch:
+    port: 7430
+    user: 10001
+    memory: 512Mi
+    replicas: 2 # one leads, the other takes over when its lease runs out
+    uses: [kafka, postgres]
+    secrets: {DISPATCH_DB_PASSWORD: dispatch-db}
+    keys: [public, dispatch]
+    env: {DISPATCH_DB_URL: "jdbc:postgresql://{{ .Values.postgres.host }}:5432/dispatch{{ if .Values.postgres.tls }}?sslmode=require{{ end }}"}
+    writable: [/tmp]
+  pulse:
+    port: 7440
+    user: 10001
+    memory: 400Mi
+    recreate: true # the new one is not ready before the old one gives up its lock, so a rolling update would wait for ever
+    uses: [kafka, postgres]
+    secrets: {PULSE_DB_PASSWORD: pulse-db}
+    files: {island.toml: /scenario/island.toml}
+    env:
+      PULSE_DB_HOST: "{{ .Values.postgres.host }}"
+      # The Erlang VM makes room for as many connections as there may be open files. Where a node sets no limit to those, it asks for
+      # more than 400 MB at its first breath and is killed. Compose never shows this.
+      ERL_ZFLAGS: "+Q 65536"
+    writable: [/tmp]
+  forecast:
+    port: 7450
+    user: 65532
+    memory: 128Mi
+    uses: [kafka]
+    env: {BALLAST_HOMES: "{{ .Values.homes }}"}
+  copilot:
+    port: 7460
+    user: 65532
+    memory: 128Mi
+    calls: {pulse: 7440}
+    uses: [kafka, postgres]
+    secrets: {COPILOT_DB_PASSWORD: copilot-db, COPILOT_OPERATOR_PASSWORD: copilot-operator}
+    files: {island.toml: /scenario/island.toml}
+    env: {POSTGRES_HOST: "{{ .Values.postgres.host }}", PGSSLMODE: "{{ if .Values.postgres.tls }}require{{ else }}prefer{{ end }}"}
+  market:
+    port: 7470
+    user: 10001
+    memory: 200Mi
+    uses: [kafka, postgres]
+    secrets: {MARKET_DB_PASSWORD: market-db}
+    env:
+      BALLAST_HOMES: "{{ .Values.homes }}"
+      MARKET_DB: "Host={{ .Values.postgres.host }};Database=market;Username=market;SSL Mode={{ if .Values.postgres.tls }}Require{{ else }}Prefer{{ end }}"
+    writable: [/tmp]
+  ledger:
+    port: 7480
+    user: 10001
+    memory: 400Mi
+    uses: [kafka, postgres]
+    secrets: {LEDGER_DB_PASSWORD: ledger-db}
+    env: {LEDGER_DB_URL: "jdbc:postgresql://{{ .Values.postgres.host }}:5432/ledger{{ if .Values.postgres.tls }}?sslmode=require{{ end }}"}
+    writable: [/tmp]
+  members:
+    port: 7490
+    user: 65532
+    memory: 256Mi
+    uses: [kafka, postgres]
+    secrets: {MEMBERS_DB_PASSWORD: members-db}
+    env: {PGSSLMODE: "{{ if .Values.postgres.tls }}require{{ else }}prefer{{ end }}"}

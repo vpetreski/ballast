@@ -86,18 +86,27 @@ export const books = z.object({
   settled_events: integer.optional(),
 });
 
+/** A line without an event is about standing ready for the whole period of its award. */
+const line = z.object({
+  award_id: z.string().nullish(),
+  event_id: z.string().nullish(),
+  kind: ending("POSTING_KIND_").nullish(),
+  amount_micros: integer,
+});
+const lines = z.array(line);
+export type Line = z.infer<typeof line>;
+export const account = z.object({ newest_entries: z.array(line.extend({ currency: z.string() })) });
 export const statement = z.object({
   device_id: z.string(),
   currency: z.string(),
-  total_micros: integer,
-  lines: z.array(
-    z.object({
-      event_id: z.string().nullish(),
-      kind: ending("POSTING_KIND_").nullish(),
-      amount_micros: integer,
-    }),
-  ),
+  lines,
+  /** Money that waits until the evidence and the meter of the home agree. */
+  held: z
+    .object({ lines })
+    .default({ lines: [] })
+    .transform((held) => held.lines),
 });
+export type Statement = z.infer<typeof statement>;
 
 const citation = z.object({ query_id: z.string(), result_sha256: z.string() });
 const claim = z.object({ text: z.string(), citations: z.array(citation).default([]) });

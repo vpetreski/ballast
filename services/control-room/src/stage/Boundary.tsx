@@ -1,5 +1,5 @@
 // Every pair of round trip and inertia, tried with the same physics as above. Lit means that no light goes out on C.
-import { type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type PointerEvent, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { Settings } from "../physics/run.ts";
 import {
   type Answer,
@@ -10,7 +10,6 @@ import {
   type Question,
   ROUND_TRIP,
   ROWS,
-  rowOf,
 } from "../physics/sweep.ts";
 import scenario from "../scenario.json" with { type: "json" };
 import { boundary, percent } from "../words.ts";
@@ -85,9 +84,11 @@ export function Boundary({ settings, onChange }: Props) {
   const answer = useSweep(settings.homesMw);
   const canvas = useRef<HTMLCanvasElement>(null);
   const { width, height } = useSize(canvas);
-  // A coarse map already shows the shape, but a neighbour's result is not good enough for a sentence with a number in it.
-  const exact = answer?.exact && answer.homesMw === settings.homesMw ? answer.cells : null;
-  const always = useMemo(() => exact && inertiaWhereCloudAlwaysWorks(exact), [exact]);
+  // The sentences cost up to thirteen runs, so on a slow phone they may come a moment after the islands.
+  const { homesMw, inertiaS } = useDeferredValue(settings);
+  const always = useMemo(() => inertiaWhereCloudAlwaysWorks(homesMw), [homesMw]);
+  const longest = useMemo(() => longestGoodRoundTrip(homesMw, inertiaS), [homesMw, inertiaS]);
+  const sentence = boundary(inertiaS, homesMw, longest);
 
   useEffect(() => {
     if (canvas.current && answer && width > 0) drawLamps(canvas.current, answer, width, height);
@@ -107,19 +108,17 @@ export function Boundary({ settings, onChange }: Props) {
 
   const across = (settings.roundTripS / ROUND_TRIP.max) * 100;
   const down = (1 - (settings.inertiaS - INERTIA.min) / (INERTIA.max - INERTIA.min)) * 100;
-  const sentence =
-    exact && boundary(settings.inertiaS, longestGoodRoundTrip(exact, rowOf(settings.inertiaS)), always);
 
   return (
     <section className="boundary" aria-labelledby="boundary">
       <div>
         <h2 id="boundary">Where the cloud is good enough</h2>
         <p>
-          The map tries every cloud round trip and every inertia with {settings.homesMw} MW from the homes.
-          Where it is lit, island C keeps all its lights.
+          The map tries every cloud round trip and every inertia with {homesMw} MW from the homes. Where it is
+          lit, island C keeps all its lights.
         </p>
-        <p aria-live="polite">{sentence ?? "Computing the map."}</p>
-        {exact && (
+        <p aria-live="polite">{sentence}</p>
+        {homesMw > 0 && (
           <p>
             {always !== null
               ? `From ${always.toFixed(1)} s of inertia up, the round trip no longer matters here. A big, heavy grid gives the cloud time. The usual island, with ${scenario.inertiaS.toFixed(1)} s, does not.`
@@ -140,8 +139,8 @@ export function Boundary({ settings, onChange }: Props) {
         <div
           className="paper"
           role="img"
-          aria-label={`Map of round trip against inertia. ${sentence ?? ""}`}
-          data-exact={exact !== null}
+          aria-label={`Map of round trip against inertia. ${sentence}`}
+          data-exact={answer?.exact === true && answer.homesMw === settings.homesMw}
           onPointerDown={(event) => {
             event.currentTarget.setPointerCapture(event.pointerId);
             pick(event);
