@@ -18,6 +18,10 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /home/appuser/data
+    # A new container must find the old topics: the databases remember how far they had read. The home directory, because it
+    # belongs to the image's user, who may therefore write to a volume there.
+    volumes: ["kafka:/home/appuser"]
     ports: ["127.0.0.1:${BALLAST_PORTS:-74}92:9094"]
     mem_limit: 768m
 
@@ -59,6 +63,7 @@ services:
     depends_on: {kafka: {condition: service_started}}
 
 volumes:
+  kafka:
   postgres:
   keys-public:
   keys-dispatch:
