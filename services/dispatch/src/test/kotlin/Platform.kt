@@ -34,6 +34,13 @@ object Platform {
             admin.deleteTopics(admin.listTopics().names().get()).all().get()
             val names = Topic.INPUTS + listOf(Topic.COMMANDS, Topic.VERIFIED, Topic.MANIFEST)
             admin.createTopics(names.map { NewTopic(it, 3, 1) }).all().get()
+            // The broker confirms a topic before it can answer for it.
+            while (runCatching { admin.describeTopics(names).allTopicNames().get() }.getOrNull()?.values?.all { t ->
+                    t.partitions().size == 3 && t.partitions().all { it.leader() != null }
+                } != true
+            ) {
+                Thread.sleep(50)
+            }
         }
     }
 }

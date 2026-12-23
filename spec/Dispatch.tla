@@ -4,8 +4,8 @@
 (* believe they may lead. The order book lives in a database; orders reach  *)
 (* the homes through a network that loses, repeats and reorders them.       *)
 (*                                                                          *)
-(* The actions Plan, Answer, Fail, Fault, Grant and End are the functions   *)
-(* of the same names in services/dispatch, file Saga.kt.                    *)
+(* The actions Plan, Answer, Withdraw, Fail, Fault, Grant and End are the   *)
+(* functions of the same names in services/dispatch, file Saga.kt.          *)
 (***************************************************************************)
 EXTENDS Integers, FiniteSets, TLC
 
@@ -15,7 +15,8 @@ CONSTANTS
     Target,          \* watts sold: what the leader tries to have confirmed
     Ceiling,         \* watts that may ever be out there, confirmed or not
     MaxEpoch,        \* how many leadership terms a run has
-    Unlucky,         \* the homes that may refuse, fall silent or break. The others always do what they are asked, sooner or later.
+    Unlucky,         \* the homes that may refuse or break
+    LastSilence,     \* the leader loses patience only with orders up to this version. It keeps the number of states finite.
     AnswersHeard,    \* TRUE: a leader learns what homes have accepted. FALSE: it never does.
     FencedDatabase,  \* TRUE: a write fails unless the writer holds the newest term
     EpochAtHome      \* TRUE: a home compares (epoch, version); FALSE: only the version
@@ -120,7 +121,13 @@ Answer(i, h) ==  \* the home confirmed the newest order, so nothing older can st
         /\ OrderOf(h, s) \in acks
         /\ Commit(i, [Mine(i) EXCEPT !.share[h] = [s EXCEPT !.held = s.asked, !.may = s.asked]], {})
 
-Fail(i, h) ==  \* it refused, or stayed silent past the deadline: back to what it confirmed, and never ask for more
+Withdraw(i, h) ==  \* it stayed silent past the deadline: back to what it confirmed. Once it answers that, it may be asked again.
+    /\ Leads(i, "arming")
+    /\ LET s == Mine(i).share[h] IN
+        /\ s.asked > s.held /\ s.version <= LastSilence
+        /\ Change(i, h, Ask(i, s, s.held, s.failed))
+
+Fail(i, h) ==  \* it refused: back to what it confirmed, and never ask for more
     /\ Leads(i, "arming") /\ h \in Unlucky
     /\ LET s == Mine(i).share[h] IN
         /\ ~s.failed /\ ~Answered(s)
@@ -129,8 +136,8 @@ Fail(i, h) ==  \* it refused, or stayed silent past the deadline: back to what i
 Fault(i, h) ==  \* the home reported itself broken: take everything back
     /\ Leads(i, "arming") /\ h \in Unlucky
     /\ LET s == Mine(i).share[h] IN
-        /\ s.asked > 0
-        /\ Change(i, h, Ask(i, s, 0, TRUE))
+        \/ s.asked > 0 /\ Change(i, h, Ask(i, s, 0, TRUE))
+        \/ s.asked = 0 /\ ~s.failed /\ Commit(i, [Mine(i) EXCEPT !.share[h].failed = TRUE], {})
 
 Grant(i, h, extra) ==  \* watts that another home lost move here, if there is room under the ceiling
     /\ Leads(i, "arming")
@@ -169,7 +176,8 @@ PeriodEnds ==
 Saga(i) ==
     \/ Plan(i)
     \/ End(i)
-    \/ \E h \in Homes : Answer(i, h) \/ Fail(i, h) \/ Fault(i, h) \/ \E extra \in 1..Capacity : Grant(i, h, extra)
+    \/ \E h \in Homes : Answer(i, h) \/ Withdraw(i, h) \/ Fail(i, h) \/ Fault(i, h)
+                      \/ \E extra \in 1..Capacity : Grant(i, h, extra)
 
 DuringThePeriod ==
     \/ \E i \in Instances : TakeOver(i) \/ StepDown(i) \/ Saga(i)
@@ -186,13 +194,11 @@ SomebodyLeads ==
 (* And that time passes. Nothing is assumed about the homes or the network: they may stay silent. *)
 Spec == Init /\ [][Next]_vars /\ SomebodyLeads /\ WF_vars(PeriodEnds)
 
-(* A period long enough for arming, in which orders to the homes that are not unlucky arrive in the end. An unlucky home
-   may still stay silent for ever; the leader then gives up on it, and moves its share as soon as the ceiling allows. *)
+(* A period long enough for arming, in which every home answers in the end, perhaps after the leader has lost patience with
+   all of them. A home that is silent for ever is not covered: what it may hold counts against the ceiling to the end. *)
 LongPeriod ==
     /\ Init /\ [][DuringThePeriod]_vars /\ SomebodyLeads
-    /\ \A h \in Homes \ Unlucky : WF_vars(Accept(h))
-    /\ \A i \in Instances, h \in Homes :
-        WF_vars(Fail(i, h)) /\ WF_vars(\E extra \in 1..Capacity : Grant(i, h, extra))
+    /\ \A h \in Homes : WF_vars(Accept(h)) /\ \A i \in Instances : WF_vars(\E extra \in 1..Capacity : Grant(i, h, extra))
 
 -----------------------------------------------------------------------------
 (* Safety *)

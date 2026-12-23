@@ -35,9 +35,13 @@ flowchart LR
 | `Leader.kt`, `Main.kt` | one step after another; any failure throws the leader away and starts from the database |
 
 **Arming.** Eligible homes are healthy and can give full power for 15 minutes without touching the household's floor. They get
-equal shares. An order that nobody answers is repeated after 5 and 15 seconds and given up after 35, but only when every
-acknowledgement in Kafka has been read: otherwise the slow one may be dispatch itself. A home that refuses, falls
-silent or reports a fault is ordered back to what it last confirmed, and its share moves to the homes with the most room.
+equal shares. An order that nobody answers is repeated after 5 and 15 seconds and withdrawn after 35: the home is ordered back to
+what it last confirmed, and its share moves to the homes with the most room. Once it answers that, it may be asked again. A home that
+refuses more, or reports a fault, stays out until the next award.
+
+**Silence says little about a home.** The slow one may be dispatch itself, so nothing is withdrawn before every acknowledgement in
+Kafka has been read. And the way to the homes may be broken: while more than half of them are silent, all are asked again every 20
+seconds and nobody is given up. When the way is back, they are armed for the same award.
 
 **Commitment.** An order whose fate is unknown counts as accepted. Everything that may be out there, added up, never passes a
 ceiling fixed in the snapshot: the award plus 5 %, or the capacity of the snapshot if that is less. The 5 % lets a silent home's
@@ -96,10 +100,11 @@ What this does not give:
 - **It protects against confusion, not theft.** Both instances sign with the same key. Whoever has the key can sign any epoch.
 
 `spec/Dispatch.tla` checks the protocol: homes, a network that loses, repeats and reorders, and leaders that crash or freeze. It
-is exhaustive for three homes, two instances and one change of leader, not for larger islands. That an award is always released
-at the end is checked with two homes. That it is really armed needs homes that answer: with three homes, of which one may refuse,
-break or stay silent for ever, and a period that is long enough, all that was sold is confirmed in the end, and stays so. TLC also
-has to refute three broken versions of the model. One result surprised us: behind the database fence, the epoch inside the order is
+is exhaustive for three homes, two instances and one change of leader, not for larger islands. Two more things are checked with two
+homes. When the period is over, every award is released. And if every home answers in the end, however late, and at most one of them
+refuses or breaks, all that was sold is confirmed in the end, and stays so, also when the leader has lost patience with the first order
+of each. Only this last check covers orders that are withdrawn because of silence. A home that is silent for ever is not covered: what
+it may hold counts against the ceiling until the period ends. TLC also has to refute three broken versions of the model. One result surprised us: behind the database fence, the epoch inside the order is
 redundant. The version alone is already safe, because every version comes from the same fenced rows. And the epoch at the home cannot
 replace the fence, since a home that has heard nothing from the new leader has nothing to compare with. We keep both; the epoch still
 protects homes if a version counter is ever wrong.
@@ -109,14 +114,14 @@ protects homes if a version counter is ever wrong.
         291,506 distinct states
     ok  Liveness: when the period is over, every award is released
         40,189 distinct states
-    ok  Arming: one home may fail and one leader may crash, and the award is still armed in the end
-        4,121 distinct states
+    ok  Arming: one home may refuse or break, all may be late, one leader may crash, and the award is still armed in the end
+        118,247 distinct states
     ok  NoAnswers: without the answers of the homes, nothing is ever armed
-        336 distinct states
+        2,444 distinct states
     ok  NoFence: without the fence in the database, the homes together hold more than the ceiling
-        433,407 distinct states
+        415,666 distinct states
     ok  NoEpochAnywhere: without any epoch, a home obeys the old leader over the new one
-        816 distinct states
+        838 distinct states
     ok  NoEpochAtHome: behind the fence, the version alone already protects a home
         291,506 distinct states
 

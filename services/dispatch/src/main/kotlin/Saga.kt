@@ -36,7 +36,7 @@ data class Share(
     val heldW: Int = 0,
     /** The most the home could be holding, whatever was lost on the way. This is what counts as committed. */
     val mayHoldW: Int = 0,
-    /** It refused, fell silent or broke: it is never asked for more. */
+    /** It refused or broke: it is never asked for more. */
     val failed: Boolean = false,
 ) {
     val answered get() = askedW == heldW && mayHoldW == heldW
@@ -45,8 +45,8 @@ data class Share(
 
 /**
  * One award on its way to the homes: a pure state machine. It reads no clock and sends nothing; the orders it wants sent
- * wait in [orders]. [answer], [fail], [fault], [grant] and [end] are the actions of the same names in spec/Dispatch.tla, and
- * SagaTest walks this class along paths exported from that model.
+ * wait in [orders]. [answer], [withdraw], [fail], [fault], [grant] and [end] are the actions of the same names in
+ * spec/Dispatch.tla, and SagaTest walks this class along paths exported from that model.
  *
  * Two numbers rule it. [targetW] is what was sold. [ceilingW] is the most that may be out there if every order whose fate is
  * unknown was accepted after all. The room between them is what lets a silent home's share move at once; once it is used up,
@@ -75,7 +75,14 @@ data class Saga(
         return with(device, share.copy(heldW = share.askedW, mayHoldW = share.askedW))
     }
 
-    /** It refused, or stayed silent past the deadline: order it back to what it last confirmed, which may be nothing. */
+    /** It stayed silent past the deadline: order it back to what it last confirmed. Once it answers that, it may be asked again. */
+    fun withdraw(device: String): Saga {
+        val share = shares[device]
+        if (share == null || share.askedW <= share.heldW) return this
+        return ask(device, share, share.heldW)
+    }
+
+    /** It refused: order it back to what it last confirmed, which may be nothing. */
     fun fail(device: String): Saga {
         val share = shares[device]
         if (share == null || share.failed || share.answered) return this
@@ -85,8 +92,9 @@ data class Saga(
     /** It says itself that it is broken: take everything back. */
     fun fault(device: String): Saga {
         val share = shares[device]
-        if (share == null || share.askedW == 0) return this
-        return ask(device, share.copy(failed = true), 0)
+        if (share == null || (share.failed && share.askedW == 0)) return this
+        val broken = share.copy(failed = true)
+        return if (share.askedW == 0) with(device, broken) else ask(device, broken, 0)
     }
 
     /** Asks one home for more, to make up for another. */
