@@ -24,10 +24,12 @@ module Members
         accounts = list(["member:#{device_id}", "held:#{device_id}"])
         postings = rows(connection, "select * from postings where account_id = any($1)", accounts) { posting(it) }
         deliveries = rows(connection, "select * from deliveries where device_id = $1 order by seq", device_id) { delivery(it) }
-        awards = awards(connection, (postings + deliveries).map(&:award_id))
+        award_ids = (postings + deliveries).map(&:award_id)
+        awards = awards(connection, award_ids)
+        manifests = manifests(connection, award_ids)
         grid_events = grid_events(connection, (postings + deliveries).filter_map(&:event_id))
         shares = connection.exec_params(SHARES, [accounts]).values.to_h
-        Statement.new(device_id:, postings:, deliveries:, awards:, grid_events:, shares:)
+        Statement.new(device_id:, postings:, deliveries:, awards:, manifests:, grid_events:, shares:)
       end
     end
 
@@ -55,6 +57,11 @@ module Members
 
     def awards(connection, ids)
       rows(connection, "select * from awards where award_id = any($1) order by seq", list(ids)) { Award.new(**it.except(:seq)) }
+    end
+
+    def manifests(connection, ids)
+      rows(connection, "select message_id, event_id, award_id, armed_w from manifests where award_id = any($1) order by seq",
+           list(ids)) { Manifest.new(**it) }
     end
 
     def grid_events(connection, ids)

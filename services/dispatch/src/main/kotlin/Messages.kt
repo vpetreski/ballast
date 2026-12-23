@@ -19,10 +19,21 @@ fun usable(
     if (!condition) throw Unusable(reason)
 }
 
-/** Ids come from outside and end up in keys and in the database, which refuses some characters that protobuf allows. */
+/**
+ * Ids come from outside and end up in the database, which refuses a NUL, and in the ids of what we publish. ledger and members
+ * accept this alphabet and 100 characters, and "verified-<event>-<device>" has to fit into them.
+ */
+private val ID = Regex("[A-Za-z0-9_.-]{1,45}")
+
 fun id(text: String): String {
-    usable(text.length in 1..200 && text.none(Char::isISOControl), "malformed id")
+    usable(ID.matches(text), "malformed id")
     return text
+}
+
+/** No home holds or moves a terajoule. Up to that, no sum over a fleet comes near 64 bits. */
+fun energy(joules: Long): Long {
+    usable(joules in 0..1_000_000_000_000, "impossible energy")
+    return joules
 }
 
 fun metaOf(

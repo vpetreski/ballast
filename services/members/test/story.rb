@@ -34,19 +34,19 @@ module Story
   end
 
   # What members would read from its tables for this home.
-  def statement(device_id, ledger, awards, postings: ledger.postings, grid_events: [])
+  def statement(device_id, ledger, awards, postings: ledger.postings, manifests: ledger.manifests, grid_events: [])
     entries = postings.group_by(&:entry_id).select { |_, sides| sides.sum { it.money.micros }.zero? }
     Members::Statement.new(
       device_id:, awards:, grid_events:,
       postings: postings.select { ["member:#{device_id}", "held:#{device_id}"].include?(it.account_id) },
-      deliveries: ledger.deliveries.select { it.device_id == device_id },
+      deliveries: ledger.deliveries.select { it.device_id == device_id }, manifests:,
       shares: entries.select { |_, sides| sides.first.kind == :availability }.transform_values { it.size - 1 }
     )
   end
 
   Island = Data.define(:award, :ledger, :devices, :grid_events) do
     def statement(device, **) = Story.statement(device, ledger, [award], grid_events:, **)
-    def records = [award, *grid_events, *ledger.deliveries, *ledger.postings]
+    def records = [award, *grid_events, *ledger.deliveries, *ledger.manifests, *ledger.postings]
   end
 
   # A random island: any number of homes, odd prices and energies, several events, some of them corrected.
@@ -60,8 +60,9 @@ module Story
     grid_events.each do |event|
       random.rand(1..3).times do
         homes = devices.map { random_home(it, random) }
-        ledger.settle(event.event_id, homes, at_us: event.closed_at_us)
+        ledger.settle(event.event_id, homes, at_us: event.closed_at_us, armed_w: random.rand(0..(award.awarded_w * 2)))
       end
+      ledger.confuse(event.event_id) if random.rand(3).zero?
     end
     Island.new(award:, ledger:, devices:, grid_events:)
   end

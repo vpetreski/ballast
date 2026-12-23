@@ -61,18 +61,22 @@ object Telemetry {
 
     fun setAside(reason: String) = setAside.add(1, Attributes.of(AttributeKey.stringKey("reason"), reason))
 
-    /** A new trace for a new step of the story, linked to the one that caused it. */
+    const val AWARD = "ballast.award_id"
+    const val EVENT = "ballast.event_id"
+
+    /** A new trace for a new step of the story about one award or event, linked to the one that caused it. */
     fun <T> step(
         name: String,
+        about: Pair<String, String>,
         cause: String?,
         work: () -> T,
     ): T {
-        val before = Span.fromContext(W3CTraceContextPropagator.getInstance().extract(Context.root(), cause, FromHeader))
         val span =
             tracer
                 .spanBuilder(name)
                 .setNoParent()
-                .addLink(before.spanContext)
+                .setAttribute(about.first, about.second)
+                .addLink(before(cause))
                 .startSpan()
         return try {
             span.makeCurrent().use { work() }
@@ -80,6 +84,17 @@ object Telemetry {
             span.end()
         }
     }
+
+    /** The current step turns out to be about this too. */
+    fun alsoAbout(
+        about: Pair<String, String>,
+        cause: String?,
+    ) {
+        Span.current().setAttribute(about.first, about.second).addLink(before(cause))
+    }
+
+    private fun before(cause: String?) =
+        Span.fromContext(W3CTraceContextPropagator.getInstance().extract(Context.root(), cause, FromHeader)).spanContext
 
     /** The current step as a W3C header value, for messages that leave later through the outbox. */
     fun traceparent(): String? =

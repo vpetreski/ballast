@@ -8,6 +8,7 @@ import java.security.KeyFactory
 import java.security.PrivateKey
 import java.security.PublicKey
 import java.security.Signature
+import java.security.SignatureException
 import java.security.spec.PKCS8EncodedKeySpec
 import java.security.spec.X509EncodedKeySpec
 import kotlin.io.path.readLines
@@ -39,10 +40,14 @@ class Keys(
         val hex = publicHex[keyId]
         if (envelope.keyId != keyId || hex == null || envelope.signature.size() != SIGNATURE_BYTES) return false
         val key = parsed.getOrPut(keyId) { ed25519.generatePublic(X509EncodedKeySpec((PUBLIC_HEADER + hex).hexToByteArray())) }
-        return Signature.getInstance("Ed25519").run {
-            initVerify(key)
-            update(envelope.payload.asReadOnlyByteBuffer())
-            verify(envelope.signature.toByteArray())
+        return try {
+            Signature.getInstance("Ed25519").run {
+                initVerify(key)
+                update(envelope.payload.asReadOnlyByteBuffer())
+                verify(envelope.signature.toByteArray())
+            }
+        } catch (_: SignatureException) {
+            false // 64 bytes that cannot be a signature at all
         }
     }
 

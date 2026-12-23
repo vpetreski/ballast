@@ -10,6 +10,7 @@ import io.vanja.ballast.contracts.common.v1.Signed
 import io.vanja.ballast.contracts.device.v1.evidence
 import io.vanja.ballast.contracts.device.v1.evidenceSample
 import io.vanja.ballast.contracts.device.v1.meterReading
+import io.vanja.ballast.contracts.dispatch.v1.DeliveryManifest
 import io.vanja.ballast.contracts.grid.v1.GridEventPhase
 import io.vanja.ballast.contracts.grid.v1.gridEvent
 import java.sql.Connection
@@ -28,7 +29,8 @@ private class Desk(
     private val public = raw.mapValues { it.value.publicHex }
     private val signers = raw.mapValues { Keys(public, it.value.seedHex) }
     val db: Connection = Platform.database(name).connect()
-    val settlement = Settlement(signers.getValue("dispatch"), { 0 }) { true }
+    var proofCaughtUp = true
+    val settlement = Settlement(signers.getValue("dispatch"), { 0 }) { proofCaughtUp }
 
     init {
         db.run("insert into awards values ('a', 0, ?, 12000, 'ARMING', 50000000, 15000, 500000, 12000, 12600)", 3600 * SECOND)
@@ -60,6 +62,7 @@ private class Desk(
         home: String,
         version: Long,
         fromS: Long,
+        toS: Long = fromS + 30,
     ) = settlement.evidence(
         db,
         signed(
@@ -72,7 +75,7 @@ private class Desk(
                 epoch = 1
                 this.version = version
                 fromUs = fromS * SECOND
-                toUs = (fromS + 30) * SECOND
+                toUs = toS * SECOND
                 deliveredJ = JOULES_IN_30_S
                 samples +=
                     evidenceSample {
@@ -119,6 +122,12 @@ private class Desk(
         }
 
     fun manifests() = db.query("select event_id from manifests order by 1") { getString(1) }
+
+    fun armedW() =
+        db
+            .query("select value from outbox where topic = '${Topic.MANIFEST}' order by id") {
+                DeliveryManifest.parseFrom(getBytes(1))
+            }.associate { it.eventId to it.armedW }
 
     override fun close() = db.close()
 }
@@ -180,8 +189,58 @@ class SettlementTest :
                 desk.evidence("h1", 1, 110)
                 desk.meter("h1", 110)
                 desk.settlement.tick(desk.db, 1200 * SECOND)
-                (desk.verdicts("e1") + desk.verdicts("e2")).sorted() shouldContainExactly
-                    listOf("h1 ABSENT 0", "h1 DELIVERED 120000")
+                // Its meter ran once through both, so there is no second proof to miss, and no verdict either.
+                desk.verdicts("e1") + desk.verdicts("e2") shouldContainExactly listOf("h1 DELIVERED 120000")
+                desk.manifests() shouldContainExactly listOf("e1", "e2")
+            }
+        }
+
+        "evidence that claims to cover two events excuses nobody whose meter counted them apart" {
+            Desk("claims_both").use { desk ->
+                desk.order("h1", 1, 4000, acceptedAtS = 0)
+                desk.event("e1", 100)
+                desk.event("e2", 300)
+                desk.evidence("h1", 1, 100, toS = 330)
+                desk.meter("h1", 100)
+                desk.meter("h1", 300)
+                desk.settlement.tick(desk.db, 1300 * SECOND)
+                desk.verdicts("e2") shouldContainExactly listOf("h1 ABSENT 0")
+            }
+        }
+
+        "an event is not closed while a proof may still be unread" {
+            Desk("unread").use { desk ->
+                desk.order("h1", 1, 4000, acceptedAtS = 0)
+                // Its state came first and says that it holds the order. Its acknowledgement and its evidence are not read yet.
+                desk.order("h2", 1, 4000, acceptedAtS = 200)
+                desk.proofCaughtUp = false
+                desk.event("e", 100)
+                desk.evidence("h1", 1, 100)
+                desk.meter("h1", 100)
+                desk.settlement.tick(desk.db, 210 * SECOND)
+                desk.manifests().shouldBeEmpty()
+
+                desk.evidence("h2", 1, 100)
+                desk.meter("h2", 100)
+                desk.settlement.tick(desk.db, 211 * SECOND)
+                desk.proofCaughtUp = true
+                desk.settlement.tick(desk.db, 212 * SECOND)
+                desk.verdicts("e") shouldContainExactly listOf("h1 DELIVERED 120000", "h2 DELIVERED 120000")
+                desk.manifests() shouldContainExactly listOf("e")
+            }
+        }
+
+        "the manifest says what the homes had confirmed when the event opened" {
+            Desk("armed").use { desk ->
+                desk.order("h1", 1, 3000, acceptedAtS = 0)
+                desk.order("h1", 2, 4000, acceptedAtS = 50)
+                desk.order("h2", 1, 4000, acceptedAtS = 0)
+                desk.order("h2", 2, 0, acceptedAtS = 250) // released between the two events
+                desk.order("h3", 1, 4000, acceptedAtS = 150) // too late for the first one
+                desk.event("e1", 100)
+                desk.event("e2", 300)
+                desk.settlement.tick(desk.db, 1300 * SECOND)
+                desk.armedW() shouldBe mapOf("e1" to 8000L, "e2" to 8000L)
             }
         }
 

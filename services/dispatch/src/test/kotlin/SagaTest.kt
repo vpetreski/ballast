@@ -38,12 +38,22 @@ class SagaTest :
         "a silent home's share moves at once while there is room under the ceiling, and waits for its release after that" {
             var saga = Saga.plan("a", 200_000, 1, fleet(List(50) { 5000 }))
             for (n in 5..50) saga = saga.answer("h$n", Rank(1, 1))
-            for (n in 1..4) saga = saga.fail("h$n") // 16 kW lost, and only 10 kW of room
+            for (n in 1..4) saga = saga.withdraw("h$n") // 16 kW lost, and only 10 kW of room
             saga = saga.balance()
             saga.mayHoldW shouldBe saga.ceilingW
             saga.askedW shouldBe 194_000
             saga = saga.answer("h1", Rank(1, 2)).answer("h2", Rank(1, 2)).balance()
             saga.askedW shouldBe 200_000
+        }
+
+        "homes that were all silent are asked again once they answer, and those that refused or broke are not" {
+            val homes = (1..50).map { "h$it" }
+            var saga = homes.fold(Saga.plan("a", 180_000, 1, fleet(List(50) { 5000 }))) { s, h -> s.withdraw(h) }.balance()
+            saga.askedW shouldBe 0
+            saga = saga.fault("h1").fail("h2") // the second refuses even its release
+            saga = homes.fold(saga) { s, h -> s.answer(h, s.shares.getValue(h).newest) }.balance()
+            saga.askedW shouldBe 180_000
+            listOf("h1", "h2").map { saga.shares.getValue(it).askedW } shouldBe listOf(0, 0)
         }
 
         "a home that refuses more keeps what it had" {
@@ -81,6 +91,8 @@ class SagaTest :
                     "Plan" -> saga = Saga.plan("a", 3, epoch, fleet(listOf(2, 2, 2))).copy(ceilingW = 4)
 
                     "Answer" -> saga = saga?.answer(home, lastOrder)
+
+                    "Withdraw" -> saga = saga?.withdraw(home)
 
                     "Fail" -> saga = saga?.fail(home)
 
@@ -139,7 +151,7 @@ class SagaTest :
                         }
 
                         17 -> {
-                            saga = saga.fail(home)
+                            saga = if (dice.nextInt(4) == 0) saga.fail(home) else saga.withdraw(home)
                         }
 
                         18 -> {

@@ -43,7 +43,12 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-jdbc")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
-    implementation("org.springframework.boot:spring-boot-starter-kafka")
+    implementation("org.springframework.boot:spring-boot-starter-kafka") {
+        // Every topic is compressed with gzip, which Java has itself.
+        exclude("at.yawk.lz4")
+        exclude("org.xerial.snappy")
+        exclude("com.github.luben")
+    }
     implementation("org.springframework.boot:spring-boot-starter-opentelemetry")
     implementation("io.opentelemetry.instrumentation:opentelemetry-logback-appender-1.0:2.34.0-alpha")
     runtimeOnly("org.flywaydb:flyway-database-postgresql")

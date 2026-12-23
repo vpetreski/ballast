@@ -29,8 +29,13 @@ module Members
     def disputed? = verdict == :disputed
     def missing_j = verdict == :short ? [owed_j - accepted_j, 0].max : 0
 
-    # A disputed home is weighed by its meter: a battery can exaggerate its own record, not its meter.
-    def paid_j = disputed? ? metered_j : accepted_j
+    # A disputed home is weighed by its meter, up to 5 % above what was owed: a battery can exaggerate its own record,
+    # not its meter.
+    def paid_j = disputed? ? [metered_j, owed_j * 105 / 100].min : accepted_j
+  end
+
+  # What the homes had confirmed when an event began. The rest of the message is for the ledger.
+  class Manifest < Data.define(:message_id, :event_id, :award_id, :armed_w)
   end
 
   # The moment the grid needed help.

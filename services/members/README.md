@@ -7,7 +7,7 @@ pocket calculator. The same statement is there as JSON, and both are copied from
 
 The work here is language: numbers, rules and exceptions have to end up in sentences that a home owner understands. Ruby reads close to
 that. `paid.standing.none?(&:follows_earning?)` is the rule and its explanation, records are one line of `Data.define`, and the decoder
-is a `case … in` over the four messages. `Rational` is in the language, so a price per kilowatt-hour is a fraction and never a float.
+is a `case … in` over the five messages. `Rational` is in the language, so a price per kilowatt-hour is a fraction and never a float.
 What the language does not check, others do: RBS signatures with Steep in its strictest setting, which works on Ruby 4.0, and RuboCop.
 
 **No Rails.** Rails is right for many pages, forms and people who log in. This service has one page, one JSON answer and no forms. What it
@@ -21,6 +21,7 @@ partitions, which is exactly what is done differently here, and it is LGPL while
 flowchart LR
   P[ledger.postings.v1] --> D[Decoder]
   V[delivery.verified.v1] --> D
+  M[delivery.manifest.v1] --> D
   G[grid.events.v1] --> D
   A[market.awards.v1] --> D
   D -->|record| T[(one transaction:<br/>rows and offsets)]
@@ -63,7 +64,7 @@ A statement can be wrong in three ways: it does not add up, it explains an amoun
    hours of standing ready are worth about 0.19), so rounding to two digits would hide them and break the sums. `Money#digits` is the one
    function that writes an amount, and two currencies cannot be added: that raises.
 2. **An explanation is shown only if it is true.** The ledger sends amounts, not reasons. [`Section#calculation`](lib/members/section.rb) works out
-   what the rules say from the energy, the prices and the number of homes, and compares the result with the amount that was booked. If they
+   what the rules say from the energy, the power that stood ready, the prices and the number of homes, and compares the result with the amount that was booked. If they
    differ by more than the one millionth that dividing among the homes can move, the page says that it cannot show the calculation. The amount stays: the ledger decides it.
    So a changed fee in the ledger makes this page silent about the reason, never wrong.
 3. **It says when it is not finished.** Topics keep no order between two postings, so a fee can arrive after the payment it belongs to, and a
@@ -74,7 +75,7 @@ The number of homes that shared a payment is in no message. It is counted from t
 to zero: an entry in double-entry books sums to zero only when all of it is here.
 
 **Corrections.** The ledger cancels an entry with a second one and books again. The page shows both, with the sums that led to them, which is why older
-versions of a delivery are kept. A posting that comes again with another amount under the same id is refused and counted: a booked amount is
+versions of a delivery and of a manifest are kept. A posting that comes again with another amount under the same id is refused and counted: a booked amount is
 corrected by a reversal or not at all.
 
 `test_every_amount_can_be_checked_by_hand` pays 2,000 random islands with a second implementation of the ledger's rules, reads every printed calculation the way a
@@ -108,9 +109,9 @@ On an Apple M4 Max, in Docker with 16 CPUs shared with other work, one run each.
 
 | What | Result | How |
 |---|---|---|
-| Reading 10,000 homes and four events from offset zero: 140,015 messages | 12.1 s, about 11,500 a second | `check load`, from "projecting" to "caught up" |
-| The page, 8 requests at a time, 4,000 in all | 12 ms in the middle, 24 ms at the 99th percentile | `check load` |
-| The most memory the container ever used in that run | 139 MB; in earlier runs up to 174 MB, so the limit is 256 MB | `check load` |
+| Reading 10,000 homes and four events from offset zero: 140,019 messages | 12.8 s, about 10,900 a second | `check load`, from "projecting" to "caught up" |
+| The page, 8 requests at a time, 4,000 in all | 12 ms in the middle, 22 ms at the 99th percentile | `check load` |
+| The most memory the container ever used in that run | 119 MB; in earlier runs up to 174 MB, so the limit is 256 MB | `check load` |
 | The image | 379 MB, runs as user 65532 on a read-only file system | `docker images`, `compose.yaml` |
 | Every service together: this statement, the ledger's own account and the physics | 0.169149 on the page and in the ledger for `home-00001` | `./ballast up && ./ballast test`, then `GET :7480/v1/accounts/member:home-00001` |
 
@@ -120,6 +121,8 @@ by hand, no test covers it.
 ## Decisions
 
 - **It also reads `market.awards.v1`.** The prices are nowhere else, and a payment without its price cannot be checked.
+- **It also reads `delivery.manifest.v1`,** for one number: the power that the homes had confirmed when an event began. Standing ready is paid for that or for
+  what was sold, whichever is less, and with several events the least counts. If it is less, the page says so.
 - **The fee and the penalty rate are written here a second time.** No message carries them. They are used to explain and never to pay, and point 2 above
   catches the day on which they differ from the ledger's.
 - **One process.** The web server and the projection share it, because one home reads its statement now and then. When the projection fails in a way it does not
@@ -132,7 +135,7 @@ by hand, no test covers it.
   members who sign in, a proof of which home belongs to whom, that check on every request and not only on a link, a record of who read what,
   TLS, and limits on how fast somebody can try out names. None of it is hinted at here, because a login that protects nothing is worse than none.
 - **Decide anything about money.** It never corrects the ledger, not even when a calculation does not fit.
-- **Explain for ever.** Postings are kept without limit, deliveries and awards for 90 days. A database rebuilt after that has every amount and the total, but
+- **Explain for ever.** Postings are kept without limit, deliveries, manifests and awards for 90 days. A database rebuilt after that has every amount and the total, but
   no calculation for the older ones, and the page says so.
 - **Split a long statement into pages.** Everything a home ever earned is on one page.
 - **Add up currencies.** The island has one. A home paid in two would get an error and not a sum.
