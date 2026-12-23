@@ -5,7 +5,7 @@ never comes from the service under test: it comes from the reference model, from
 reader of the same topic.
 
     ./ballast up
-    python3 -I failures/run          # all eight, about eight minutes; writes reports/chaos.json
+    python3 -I failures/run          # all eight, about twelve minutes; writes reports/chaos.json
     python3 -I failures/run 3 7      # only these; writes nothing
 
 Needs Docker and Python 3.11 or newer. `BALLAST_PROJECT` and `BALLAST_PORTS` choose the stack. **The run kills containers, empties
@@ -13,16 +13,16 @@ two databases and empties the live telemetry topic of that stack.** Do not point
 
 | | What we break | What must hold | What we saw |
 |---|---|---|---|
-| 1 | Kafka, the gateway and dispatch are stopped before the unit trips: once for seven seconds of the fall, once for all of it | The homes hold the frequency alone, and each is paid once | Seven seconds: the frequency stays within 0.002 Hz of the model, and 50 of 50 are paid. **With today's pulse the event often gets the wrong name.** The whole fall: 50 pieces of evidence arrive, **no event, nobody is paid** |
+| 1 | Kafka, the gateway and dispatch are stopped before the unit trips: once for seven seconds of the fall, once for all of it | The homes hold the frequency alone, and each is paid once | Seven seconds: the frequency stays within 0.002 Hz of the model, and 50 of 50 are paid. The whole fall: 50 pieces of evidence arrive, **no event, nobody is paid** |
 | 2 | The dispatch leader is killed between its orders and their answers, and again inside the transaction that settles an event | One successor; no home is ever ordered to give two powers; all orders together never pass what was sold; one manifest | 2,000 orders, no answer, a new leader: 2,000 homes with 2,000 powers, 7,820,000 W ordered and sold. One manifest after the second kill |
 | 3 | Kafka is killed while the event is open, and again when the homes hand in their evidence. Then it is away for a whole fall | One message of each home and each meter, one event, everybody paid once | 50 pieces of evidence, 50 meter readings, one event, 50 verdicts. The whole fall: **no event, nobody is paid** |
 | 4 | Every live reading comes late by up to 0.9 s, and once more up to 20 s later | The same event as without it, equal in every field | 7,500 readings told as 15,000, 6,941 of them overtaken by a newer one, and the same event |
-| 5 | Pulse and the ledger are frozen from just after the trip until the evidence is in | Homes and dispatch do not notice; both catch up to the same result | All evidence read while both are frozen. **Today's pulse sometimes loses readings when it wakes up** |
+| 5 | Pulse and the ledger are frozen from just after the trip until the evidence is in | Homes and dispatch do not notice; both catch up to the same result | All evidence read while both are frozen. Pulse then finds the event that a reader finds who was never frozen |
 | 6 | One home signs for half as much again as it delivered | It is named and not paid; the others are | One `DISPUTED`, 49 `DELIVERED`, and nothing on the liar's account |
 | 7 | One home's clock is 30 s ahead | The event keeps its time, and the home earns what the others earn | 50 of 50 paid the same 110,875 J |
-| 8 | The ledger loses its database, and nobody touches anything else | It reads the topics again and every balance is the same | **The ledger comes back empty and stays empty**: it asks Kafka where it was, and Kafka remembers |
+| 8 | The ledger loses its database, and nobody touches anything else | It reads the topics again and every balance is the same | 53 balances, none changed. The topic has 1,018 postings before and 1,832 after, and no id with two contents |
 
-The bold parts are red today. Cases 1, 3 and 8 ask for more than the services do yet, and are meant to turn green with them.
+The bold parts are red: nobody yet names an event that was not heard live.
 
 Every comparison with both values is in [`reports/chaos.json`](../reports/chaos.json), which only a full run writes.
 
@@ -93,10 +93,18 @@ in the code.
 | 5 | Kafka drops what pulse has not read when it wakes up | The depth: 49.389 Hz where the model has 49.125 |
 | 6 | The liar tells the truth | Nobody is named |
 | 7 | The clock is right | The evidence is dated 0 s ahead, not 30 |
-| 8 | Nothing: a ledger that keeps its place in Kafka is enough | No event is settled |
+| 8 | Nothing. The ledger of that day kept its place in Kafka, and came back empty | No event is settled |
 
 The fourth stayed green at first. We had written the readings back in one burst, pulse read them as one batch, and inside a batch the order does
 not matter. Now they are told at the pace of a run.
+
+## What they found
+
+- After five seconds in which nobody spoke, pulse followed the first partition it heard again and called the readings of the others late. The event
+  got another name or another depth. Cases 1 and 5 went red, sometimes. Pulse now gives every partition its time again.
+- The ledger kept its place in Kafka and its books in PostgreSQL. After the loss of one of them they disagreed, and it reported itself healthy with empty books.
+  It now keeps both in PostgreSQL.
+- Nobody names an event that was not heard live, so nobody is paid for it. That is still open.
 
 ## What this does not cover
 
@@ -106,6 +114,6 @@ not matter. Now they are told at the pace of a run.
 - **Two liars, or a lying meter.** Pulse needs most homes to be honest, and dispatch needs an honest meter.
 - **The live path under load.** It may lose readings by design. After Kafka was away, the gateway asks the homes to speak less often, and
   50 homes in fast motion are then too few for pulse for up to a minute. The cases run at three times life or slower, and restart the simulator after an
-  outage.
+  outage. On a machine that is busy with other work they can go red for that reason alone.
 - **The other databases.** Only the ledger's is thrown away. Pulse loses its own in case 4, but only as a means.
 - **The members' pages, the copilot and the control room.** Nothing here looks at them.
