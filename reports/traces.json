@@ -1,7 +1,7 @@
 {
- "commit": "721c074750a195f3482c2f95c50f442469025ac9",
+ "commit": "469e40403bae58d037c6f626c4d7dae4e3653763",
  "award": "award-1",
- "event": "6d8d8b0668e3f270",
+ "event": "a6942eeafcb4556d",
  "award_spans": 114,
  "event_spans": 17,
  "links": [
@@ -38,7 +38,7 @@
   {
    "step": "ledger settle",
    "caused_by": "dispatch settle event",
-   "count": 3
+   "count": 4
   },
   {
    "step": "members project batch",
