@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"strings"
 	"sync"
 	"testing"
 	"testing/synctest"
@@ -172,13 +173,13 @@ func TestLiveReadingsNeverMakeTheStreamWait(t *testing.T) {
 		if !newest["home-1"] || !newest["home-2"] {
 			t.Fatalf("the newest reading did not win: %v", newest)
 		}
-		// 2 s was asked while readings were shed; a later round without loss takes it back.
+		// No more than the round took was asked while readings were shed; a later round without loss takes it back.
 		w.up <- reading("home-1", 10_000)
 		synctest.Wait()
 		kafka.answer(10, nil)
 		synctest.Wait()
-		if len(c.slowDowns) < 2 || c.slowDowns[0] != 2000 || c.slowDowns[len(c.slowDowns)-1] != 0 {
-			t.Fatalf("SlowDown said %v, want 2000 first and 0 last", c.slowDowns)
+		if len(c.slowDowns) < 2 || c.slowDowns[0] != 1600 || c.slowDowns[len(c.slowDowns)-1] != 0 {
+			t.Fatalf("SlowDown said %v, want 1600 first and 0 last", c.slowDowns)
 		}
 	})
 }
@@ -296,6 +297,26 @@ func TestWhatIsNotProvenIsNotKept(t *testing.T) {
 	})
 }
 
+func TestAHostileConcentratorCannotFillTheLog(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var lines bytes.Buffer
+		g := testGateway(t, &fakeKafka{open: true}, "home-1")
+		g.log = slog.New(slog.NewTextHandler(&lines, nil))
+		long := strings.Repeat("x", 1<<19)
+		again := hello("home-1", long)
+		again.GetHello().ConcentratorId = long
+		w := plug(g, func(*gatewayv1.ConnectResponse) {}, again)
+		defer w.cancel()
+		for range 100 {
+			w.up <- again
+		}
+		synctest.Wait()
+		if lines.Len() > 5000 || strings.Count(lines.String(), "concentrator connected") != 1 {
+			t.Fatalf("101 hellos wrote %d bytes, %d of them connected", lines.Len(), strings.Count(lines.String(), "concentrator connected"))
+		}
+	})
+}
+
 func TestStoppingConfirmsWhatWasAcceptedAndAcceptsNothingMore(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		kafka := &fakeKafka{}
@@ -363,6 +384,7 @@ func FuzzFrames(f *testing.F) {
 	homes := []string{"home-1", "home-2"}
 	for _, frame := range []*gatewayv1.ConnectRequest{
 		hello(homes...), reading("home-1", 1), state("home-1", "s"), ack("home-2", "a"), testFleet.evidence("home-1", "e"), testFleet.meter("home-2", "m"),
+		{Frame: &gatewayv1.ConnectRequest_Evidence{Evidence: testFleet.meter("home-1", "a meter's word as evidence").GetMeter()}},
 	} {
 		f.Add(must(hello("home-1")), must(frame))
 	}
@@ -390,15 +412,12 @@ func FuzzFrames(f *testing.F) {
 		}
 		for _, r := range kafka.stored() {
 			signed := &commonv1.Signed{}
-			switch r.Topic {
-			case "device.evidence.v1", "meter.readings.v1":
-				if proto.Unmarshal(r.Value, signed) != nil || keys.verify(signed, signed.GetKeyId()) != nil {
-					t.Fatalf("kept something unproven on %s", r.Topic)
-				}
-			default:
-				if !s.homes[string(r.Key)] {
-					t.Fatalf("kept %s of %q, which this stream does not serve", r.Topic, r.Key)
-				}
+			signer, isSigned := map[string]string{"device.evidence.v1": "device:", "meter.readings.v1": "meter:"}[r.Topic]
+			if isSigned && (proto.Unmarshal(r.Value, signed) != nil || keys.verify(signed, signer+string(r.Key)) != nil) {
+				t.Fatalf("kept a record on %s that %s%s did not sign", r.Topic, signer, r.Key)
+			}
+			if !isSigned && !s.homes[string(r.Key)] {
+				t.Fatalf("kept %s of %q, which this stream does not serve", r.Topic, r.Key)
 			}
 		}
 	})

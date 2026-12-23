@@ -64,6 +64,14 @@ impl Messages {
         self.homes.capacity_kwh * 3.6e6
     }
 
+    fn floor_j(&self) -> f64 {
+        self.capacity_j() * self.homes.household_floor
+    }
+
+    pub fn can_sell(&self, stored_j: f64) -> bool {
+        stored_j > self.floor_j()
+    }
+
     #[allow(clippy::cast_possible_truncation)] // joules of one battery
     pub fn state(&self, home: usize, now_us: i64, stored_j: f64, held: Option<&Command>) -> Frame {
         let device_id = home::device_id(home);
@@ -75,7 +83,7 @@ impl Messages {
             rated_power_w: self.homes.rated_power_w,
             capacity_j: self.capacity_j() as i64,
             stored_j: stored_j as i64,
-            household_floor_j: (self.capacity_j() * self.homes.household_floor) as i64,
+            household_floor_j: self.floor_j() as i64,
             health: DeviceHealth::Ok.into(),
             armed_epoch,
             armed_version,
@@ -97,9 +105,10 @@ impl Messages {
         let claim = |truth: i64| if lying { truth * 3 / 2 } else { truth };
 
         let homes = r.acting.len();
-        let mine = r.power_w.iter().skip(home).step_by(homes);
-        let samples = r
-            .samples
+        let since = r.since[home];
+        let from_us = r.samples[since].0;
+        let mine = r.power_w.iter().skip(since * homes + home).step_by(homes);
+        let samples = r.samples[since..]
             .iter()
             .zip(mine)
             .map(|((at_us, frequency_uhz), power_w)| EvidenceSample {
@@ -107,7 +116,7 @@ impl Messages {
                 frequency_uhz: *frequency_uhz,
                 power_w: i32::try_from(claim(i64::from(*power_w))).unwrap_or(i32::MAX),
             });
-        let message_id = format!("evidence-{device_id}-{}", r.from_us);
+        let message_id = format!("evidence-{device_id}-{from_us}");
         let meta = meta(message_id.clone(), r.to_us + skew_us);
         let evidence = Evidence {
             meta: Some(meta.clone()),
@@ -116,7 +125,7 @@ impl Messages {
             award_id: order.award_id.clone(),
             epoch: order.epoch,
             version: order.version,
-            from_us: r.from_us + skew_us,
+            from_us: from_us + skew_us,
             to_us: r.to_us + skew_us,
             delivered_j: claim(r.logged_j[home]),
             samples: samples.collect(),
@@ -131,16 +140,17 @@ impl Messages {
         })
     }
 
-    /// The meter's account of the same time. It has its own key, its own clock and no idea of orders.
+    /// The meter's account of the same time. It has its own key, its own clock and no idea of what was ordered.
     pub fn meter(&self, home: usize, r: &Recording) -> Frame {
         let device_id = home::device_id(home);
-        let message_id = format!("meter-{device_id}-{}", r.from_us);
+        let from_us = r.samples[r.since[home]].0;
+        let message_id = format!("meter-{device_id}-{from_us}");
         let meta = meta(message_id.clone(), r.to_us);
         let reading = MeterReading {
             meta: Some(meta.clone()),
             device_id: device_id.clone(),
             meter_id: format!("meter-{device_id}"),
-            from_us: r.from_us,
+            from_us,
             to_us: r.to_us,
             exported_j: r.metered_j[home],
         };

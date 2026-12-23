@@ -1,8 +1,10 @@
 # gateway
 
 The front door for the homes: every concentrator holds one gRPC stream over mutual TLS, and the gateway carries what
-comes up into Kafka and what dispatch orders back down. It keeps no database and is trusted with nothing: orders and
-evidence are signed end to end.
+comes up into Kafka and what dispatch orders back down. It keeps no database. It cannot forge or change an order, evidence or
+a meter reading, because those are signed end to end. It is trusted with the rest: to say `Durable` only when Kafka has the
+frame, because the home then deletes it; to pass on live readings, device states and acknowledgements unchanged, because those
+are not signed; and to hold nothing back.
 
 ## Why Go
 
@@ -70,6 +72,11 @@ Three details decide whether this is true:
 - **Nobody who fills an outbox ever waits** ([outbox.go](outbox.go)). It holds one order per home, one confirmation per
   window place and one `SlowDown`, so the loop that routes orders cannot be held up by a dead concentrator.
 
+**When Kafka itself was replaced,** its topics have the old names and are others. The client refuses them for as long as it lives, on purpose: its
+sequence numbers belong to the old ones. So the gateway compares the ids of its topics every two seconds. While one is missing, `/healthz` says 503 and which;
+when one was replaced, the process ends with an error, and Docker starts a new one ([kafka.go](kafka.go), `check`). The homes send again what was
+not confirmed. What the old Kafka had confirmed is gone with it.
+
 What the tests show:
 
 | Claim | Test |
@@ -77,6 +84,7 @@ What the tests show:
 | Whatever the interleaving of connections, cuts, kills, lag, late answers, forged and repeated orders: a home holds its newest order unless it expired, no evidence is lost, nothing is `Durable` before Kafka has it | `TestNothingIsLostWhateverHappens` (rapid, fake clock) |
 | Killed with SIGKILL three times in the middle of a burst: nothing lost | `TestStackKilledInTheMiddleOfABurstLosesNothing` |
 | Kafka stopped for 20 s under load: evidence waits, live drops, health says 503, memory stays flat | `TestStackKafkaGoneAndBack` |
+| After a topic was replaced, health says why, the process ends, and the next one serves | `TestStackAReplacedTopicEndsTheProcessAndANewOneServes` |
 | An instance started without Kafka says 503 and serves when Kafka is there | `TestStackKafkaGoneAndBack` |
 | A stream that never reads does not slow its neighbour, even on the same TCP connection | `TestStackAStuckStreamDoesNotSlowItsNeighbourOnTheSameConnection` |
 | SIGTERM confirms what was accepted and accepts nothing more | `TestStoppingConfirmsWhatWasAcceptedAndAcceptsNothingMore`, `TestStackSIGTERMConfirmsWhatItTookAndExits` |
