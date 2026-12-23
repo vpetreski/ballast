@@ -557,8 +557,24 @@ input[type="radio"] {
 .statement {
   max-width: 28rem;
 }
-.statement tbody th::first-letter {
+.statement caption {
+  position: static;
+  clip-path: none;
+  text-align: left;
+  color: var(--quiet);
+  font-size: 0.86rem;
+  padding-bottom: 0.4rem;
+}
+.statement td {
+  white-space: nowrap;
+}
+.statement th::first-letter {
   text-transform: uppercase;
+}
+.statement .part > * {
+  border: 0;
+  padding-top: 0;
+  color: var(--quiet);
 }
 .decide {
   display: flex;

@@ -1,0 +1,191 @@
+{{- range $name, $s := .Values.services }}
+{{- $labels := dict "name" $name "root" $ }}
+{{- $replicas := int ($s.replicas | default 1) }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  labels: {{- include "ballast.labels" $labels | nindent 4 }}
+  {{- with $s.accountAnnotations }}
+  annotations: {{- toYaml . | nindent 4 }}
+  {{- end }}
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels: {{- include "ballast.labels" $labels | nindent 4 }}
+spec:
+  selector: {app.kubernetes.io/name: {{ $name }}}
+  ports:
+    - {name: http, port: {{ $s.port }}, targetPort: http}
+    {{- range $port, $number := $s.ports }}
+    - {name: {{ $port }}, port: {{ $number }}, targetPort: {{ $port }}}
+    {{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels: {{- include "ballast.labels" $labels | nindent 4 }}
+spec:
+  replicas: {{ $replicas }}
+  selector: {matchLabels: {app.kubernetes.io/name: {{ $name }}}}
+  strategy:
+    {{- if $s.recreate }}
+    type: Recreate
+    {{- else }}
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+    {{- end }}
+  template:
+    metadata:
+      labels:
+        {{- include "ballast.labels" $labels | nindent 8 }}
+        {{- with $s.podLabels }}{{- toYaml . | nindent 8 }}{{- end }}
+      {{- if $s.files }}
+      annotations:
+        ballast/files: {{ $.Values.files | toJson | sha256sum }} # a changed file restarts its readers
+      {{- end }}
+    spec:
+      serviceAccountName: {{ $name }}
+      automountServiceAccountToken: false
+      # Otherwise Kubernetes sets DISPATCH_PORT=tcp://… and the like, and dispatch reads a variable of that name.
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      securityContext: {{- include "ballast.podSecurity" $s.user | nindent 8 }}
+      {{- if gt $replicas 1 }}
+      topologySpreadConstraints:
+        {{- range list "topology.kubernetes.io/zone" "kubernetes.io/hostname" }}
+        - topologyKey: {{ . }}
+          maxSkew: 1
+          whenUnsatisfiable: ScheduleAnyway # a second one in the same zone is better than none
+          labelSelector: {matchLabels: {app.kubernetes.io/name: {{ $name }}}}
+          matchLabelKeys: [pod-template-hash]
+        {{- end }}
+      {{- end }}
+      containers:
+        - name: {{ $name }}
+          image: {{ $.Values.image.registry }}/{{ $s.image | default $name }}{{ if $s.digest }}@{{ $s.digest }}{{ else }}:{{ $.Values.image.tag }}{{ end }}
+          {{- with $s.args }}
+          args: {{- toYaml . | nindent 12 }}
+          {{- end }}
+          ports:
+            - {name: http, containerPort: {{ $s.port }}}
+            {{- range $port, $number := $s.ports }}
+            - {name: {{ $port }}, containerPort: {{ $number }}}
+            {{- end }}
+          env:
+            {{- if has "kafka" $s.uses }}
+            - {name: KAFKA_BROKERS, value: {{ $.Values.kafka.brokers | quote }}}
+            {{- end }}
+            {{- range $variable, $value := $s.env }}
+            - {name: {{ $variable }}, value: {{ tpl $value $ | quote }}}
+            {{- end }}
+            {{- range $variable, $secret := $s.secrets }}
+            - {name: {{ $variable }}, valueFrom: {secretKeyRef: {name: {{ $secret }}, key: password}}}
+            {{- end }}
+            {{- with $.Values.telemetry.endpoint }}
+            - {name: OTEL_EXPORTER_OTLP_ENDPOINT, value: {{ . | quote }}}
+            {{- end }}
+          resources:
+            requests: {cpu: {{ $s.cpu | default "50m" }}, memory: {{ $s.memory }}}
+            limits: {memory: {{ $s.memory }}}
+          securityContext: {{- include "ballast.containerSecurity" $ | nindent 12 }}
+          # /healthz says 503 while Kafka is away. That must take a pod out of its Service but never restart it: a restart brings no
+          # Kafka back and throws away what the pod has read. So only a port that no longer answers restarts a pod.
+          startupProbe: {tcpSocket: {port: http}, periodSeconds: 2, failureThreshold: 60}
+          livenessProbe: {tcpSocket: {port: http}, periodSeconds: 10, timeoutSeconds: 3, failureThreshold: 3}
+          readinessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 5, timeoutSeconds: 4, failureThreshold: 3}
+          # Stopping and leaving the Service happen at the same moment. These seconds let the callers notice before SIGTERM arrives.
+          lifecycle: {preStop: {sleep: {seconds: 5}}}
+          volumeMounts:
+            {{- range $s.keys }}
+            - {name: keys-{{ . }}, mountPath: /keys/{{ . }}, readOnly: true}
+            {{- end }}
+            {{- range $file, $path := $s.files }}
+            - {name: files, mountPath: {{ $path }}, subPath: {{ $file }}, readOnly: true}
+            {{- end }}
+            {{- range $i, $path := $s.writable }}
+            - {name: writable-{{ $i }}, mountPath: {{ $path }}}
+            {{- end }}
+            {{- with $s.disk }}
+            - {name: disk, mountPath: {{ .path }}}
+            {{- end }}
+      volumes:
+        {{- range $s.keys }}
+        {{- if eq . "public" }}
+        - {name: keys-public, configMap: {name: keys-public}}
+        {{- else }}
+        - {name: keys-{{ . }}, secret: {secretName: keys-{{ . }}}}
+        {{- end }}
+        {{- end }}
+        {{- if $s.files }}
+        - {name: files, configMap: {name: ballast-files}}
+        {{- end }}
+        {{- range $i, $path := $s.writable }}
+        - {name: writable-{{ $i }}, emptyDir: {sizeLimit: 256Mi}}
+        {{- end }}
+        {{- if $s.disk }}
+        - {name: disk, persistentVolumeClaim: {claimName: {{ $name }}}}
+        {{- end }}
+{{- if gt $replicas 1 }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $name }}
+  labels: {{- include "ballast.labels" $labels | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  unhealthyPodEvictionPolicy: AlwaysAllow
+  selector: {matchLabels: {app.kubernetes.io/name: {{ $name }}}}
+{{- end }}
+{{- with $s.disk }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $name }}
+  labels: {{- include "ballast.labels" $labels | nindent 4 }}
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with $.Values.disk.storageClass }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources: {requests: {storage: {{ .size }}}}
+{{- end }}
+{{- end }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ballast-files
+  labels: {{- include "ballast.labels" (dict "name" "ballast-files" "root" $) | nindent 4 }}
+data:
+  {{- range $file := list "island.toml" "nginx.conf" }}
+  {{ $file }}: |
+    {{- index $.Values.files $file | nindent 4 }}
+  {{- end }}
+{{- if .Values.devices.enabled }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway-devices
+  labels: {{- include "ballast.labels" (dict "name" "gateway-devices" "root" $) | nindent 4 }}
+  {{- with .Values.devices.annotations }}
+  annotations: {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: LoadBalancer
+  {{- with .Values.devices.class }}
+  loadBalancerClass: {{ . }}
+  {{- end }}
+  externalTrafficPolicy: Local # keeps the address of the home
+  loadBalancerSourceRanges: {{- toYaml .Values.devices.sources | nindent 4 }}
+  selector: {app.kubernetes.io/name: gateway}
+  ports: [{name: devices, port: 443, targetPort: devices}]
+{{- end }}

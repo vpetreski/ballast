@@ -13,7 +13,7 @@ that reads just as well. Checking its numbers is not enough: "the frequency *ros
   which order, and whether a change is worth proposing. It never phrases a fact.
 - Each claim cites the question it answers and the hash of the answer. The checker asks again and compares.
 - What a model leaves out, such as homes that lied, is added by code.
-- The model can only read. Its process has no password and no way to Kafka. Only a person who has signed in can approve a change, and
+- The model can only read. Its process has no password, and Kafka is not in its network. Only a person who has signed in can approve a change, and
   `dispatch` still refuses one outside fixed limits.
 - Everything works without a model. Fixed rules write the explanation, and that is the default.
 

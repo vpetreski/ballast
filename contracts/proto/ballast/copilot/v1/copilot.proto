@@ -20,7 +20,8 @@ message Claim {
   repeated Citation citations = 2;
 }
 
-// Topic copilot.proposals.v1, key proposal_id. The copilot proposes. It holds no credential that can act.
+// Topic copilot.proposals.v1, key proposal_id. The copilot proposes, and a person decides. The process that talks to a
+// model holds no password.
 message Proposal {
   ballast.common.v1.Meta meta = 1;
   string proposal_id = 2;

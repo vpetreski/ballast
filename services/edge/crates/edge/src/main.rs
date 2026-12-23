@@ -63,6 +63,11 @@ impl News for Wires {
     }
 
     // The keeper is gone only while the process stops; the run is on disk and will be told after the start.
+    fn in_force(&mut self, home: usize, order: &Command, from_us: i64) {
+        let rank = (order.epoch, order.version);
+        drop(self.keeper.send(Ask::InForce { home, rank, from_us }));
+    }
+
     fn recorded(&mut self, recording: Recording) {
         drop(self.keeper.send(Ask::Recorded(recording)));
     }
@@ -84,17 +89,16 @@ async fn main() -> ExitCode {
 }
 
 /// Starts one task per hundred homes. Returns the way in for frames that must arrive, and one for each task's readings.
-fn start_concentrators(
-    held: &[Option<Arc<Command>>],
-    shared: &Shared,
-) -> (impl Fn(Frame) + use<>, Vec<mpsc::Sender<Vec<Reading>>>) {
+fn start_concentrators(keeper: &Keeper, shared: &Shared) -> (impl Fn(Frame) + use<>, Vec<mpsc::Sender<Vec<Reading>>>) {
     let (mut frames, mut readings) = (Vec::new(), Vec::new());
-    for (number, held) in held.chunks(PER_CONCENTRATOR).enumerate() {
+    let homes = keeper.held().chunks(PER_CONCENTRATOR);
+    for (number, (held, can_sell)) in homes.zip(keeper.can_sell().chunks(PER_CONCENTRATOR)).enumerate() {
         let (frame, frames_in) = mpsc::unbounded_channel::<Frame>();
         let (reading, readings_in) = mpsc::channel(MOMENTS);
         frames.push(frame);
         readings.push(reading);
-        tokio::spawn(Concentrator::new(number, held.to_vec(), shared.clone(), frames_in, readings_in).run());
+        let homes = (held.to_vec(), can_sell.to_vec());
+        tokio::spawn(Concentrator::new(number, homes, shared.clone(), frames_in, readings_in).run());
     }
     (
         move |frame: Frame| drop(frames[frame.home / PER_CONCENTRATOR].send(frame)),
@@ -132,7 +136,7 @@ async fn run() -> Result<(), Box<dyn Error>> {
         rated_power_w: config.scenario.homes.rated_power_w,
         districts: config.scenario.homes.districts,
     };
-    let (send, readings) = start_concentrators(keeper.held(), &shared);
+    let (send, readings) = start_concentrators(&keeper, &shared);
     keeper.unsaid()?.into_iter().for_each(&send);
 
     let resumed = island.borrow().clone();

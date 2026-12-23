@@ -1,0 +1,12 @@
+# Values for one kind node. kind.sh adds the files.
+mode: kind
+image: {registry: ballast-kind, tag: "0"}
+kafka: {brokers: "kafka:9092"}
+postgres: {host: postgres, tls: false}
+outside:
+  kafka: {port: 9092, peers: [{podSelector: {matchLabels: {app.kubernetes.io/name: kafka}}}]}
+  postgres: {port: 5432, peers: [{podSelector: {matchLabels: {app.kubernetes.io/name: postgres}}}]}
+services:
+  control-room: {replicas: 1}
+  gateway: {replicas: 1}
+  dispatch: {replicas: 1}

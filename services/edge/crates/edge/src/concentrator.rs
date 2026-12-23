@@ -25,6 +25,7 @@ use contracts::{
 };
 use ed25519_dalek::VerifyingKey;
 use futures_util::{StreamExt, TryStreamExt, stream};
+use opentelemetry::KeyValue;
 use sha2::{Digest, Sha256};
 use tokio::{
     sync::{mpsc, watch},
@@ -51,9 +52,7 @@ const WINDOW: usize = home::PER_CONCENTRATOR;
 const PATIENCE: Duration = Duration::from_secs(10);
 const FIRST_RETRY: Duration = Duration::from_millis(200);
 const LONGEST_RETRY: Duration = Duration::from_secs(10);
-/// One home never reports faster than this, however fast scenario time runs.
-const SHORTEST_INTERVAL: Duration = Duration::from_millis(100);
-/// Without a new request to slow down, the interval halves this often until it is back to the shortest.
+/// Without a new request to slow down, the interval halves this often until it means nothing any more.
 const RECOVERY: Duration = Duration::from_secs(10);
 
 /// What all concentrators together are doing, for `/v1/state` and the metrics.
@@ -96,13 +95,12 @@ pub struct Concentrator {
     /// The same frames by the time of their next offer.
     offers: BTreeSet<(Instant, String)>,
     interval: Interval,
-    last_reading: Vec<Option<Instant>>,
 }
 
 impl Concentrator {
     pub fn new(
         number: usize,
-        held: Vec<Option<Arc<Command>>>,
+        (held, can_sell): (Vec<Option<Arc<Command>>>, Vec<bool>),
         shared: Shared,
         frames: mpsc::UnboundedReceiver<Frame>,
         readings: mpsc::Receiver<Vec<Reading>>,
@@ -111,9 +109,8 @@ impl Concentrator {
         Self {
             id: format!("concentrator-{:03}", number + 1),
             homes: first..first + held.len(),
-            can_sell: vec![false; held.len()],
-            last_reading: vec![None; held.len()],
             held,
+            can_sell,
             shared,
             frames,
             readings,
@@ -171,6 +168,7 @@ impl Concentrator {
 
         let _connected = Counted::new(&self.shared.links);
         while self.readings.try_recv().is_ok() {} // from before the stream was there
+        self.interval = Interval::new(); // and so is what the last gateway asked for
         self.offer_everything_again();
 
         loop {
@@ -257,6 +255,11 @@ impl Concentrator {
         };
         let order = verdict.is_new.then(|| Arc::new(verdict.order));
         if let Some(order) = &order {
+            // The stream to a home carries no trace context, so this step is found by the award it is about.
+            telemetry::traceparent(
+                "accept order",
+                vec![KeyValue::new("ballast.award_id", order.award_id.clone())],
+            );
             self.held[mine] = Some(Arc::clone(order));
         }
         self.ask(Ask::Judged { home, order, ack })
@@ -323,10 +326,9 @@ impl Concentrator {
     }
 
     fn pass_on(&mut self, reading: &Reading, out: &mpsc::Sender<ConnectRequest>) {
-        let now = Instant::now();
-        let last = &mut self.last_reading[reading.home - self.homes.start];
-        let too_soon = last.is_some_and(|last| now - last < self.interval.now(now));
-        let sent = !too_soon
+        let speed_milli = self.shared.island.borrow().anchor.speed_milli;
+        let nth = one_in(self.interval.now(Instant::now()), speed_milli, self.homes.len());
+        let sent = is_its_turn(reading, nth)
             && out.try_reserve().is_ok_and(|room| {
                 room.send(ConnectRequest {
                     frame: Some(messages::reading(reading, self.shared.districts)),
@@ -334,7 +336,6 @@ impl Concentrator {
                 true
             });
         if sent {
-            *last = Some(now);
             self.shared.links.readings_sent.fetch_add(1, Relaxed);
         } else {
             self.shared.links.readings_dropped.fetch_add(1, Relaxed);
@@ -342,7 +343,22 @@ impl Concentrator {
     }
 }
 
-/// The time a home must let pass between two readings.
+/// Which share of its readings a home sends to keep this interval: one in so many. The homes take turns, so a slower
+/// stream shows fewer homes each second and not silence. At least one of them speaks in every second of the island.
+fn one_in(interval: Duration, speed_milli: i64, homes: usize) -> i64 {
+    let island_ms = i64::try_from(interval.as_millis())
+        .unwrap_or(i64::MAX)
+        .saturating_mul(speed_milli)
+        / 1000;
+    (island_ms.saturating_add(999) / 1000).clamp(1, i64::try_from(homes).unwrap_or(i64::MAX).max(1))
+}
+
+/// A home has one reading per second, so the second and its number say whose turn it is.
+fn is_its_turn(reading: &Reading, nth: i64) -> bool {
+    (reading.sequence / 1000 + i64::try_from(reading.home).unwrap_or(0)) % nth == 0
+}
+
+/// The time a home must let pass between two readings: none, unless the gateway asks for it.
 struct Interval {
     asked: Duration,
     since: Instant,
@@ -351,16 +367,18 @@ struct Interval {
 impl Interval {
     fn new() -> Self {
         Self {
-            asked: SHORTEST_INTERVAL,
+            asked: Duration::ZERO,
             since: Instant::now(),
         }
     }
 
     fn slow_down(&mut self, min_interval_ms: i32, now: Instant) {
         let asked = Duration::from_millis(u64::try_from(min_interval_ms).unwrap_or(0));
-        // The gateway may ask for less than what is still in force; the slower one wins until it has decayed.
+        // The gateway may ask for less than what is still in force; the slower one wins until it has decayed. Zero is
+        // no request but the end of one.
+        let still = if asked.is_zero() { asked } else { self.now(now) };
         *self = Self {
-            asked: asked.max(self.now(now)).min(Duration::from_mins(1)),
+            asked: asked.max(still).min(Duration::from_mins(1)),
             since: now,
         };
     }
@@ -370,7 +388,6 @@ impl Interval {
         self.asked
             .checked_div(1_u32.checked_shl(halvings).unwrap_or(0))
             .unwrap_or_default()
-            .max(SHORTEST_INTERVAL)
     }
 }
 
@@ -402,6 +419,40 @@ impl Drop for Counted {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{clock::Anchor, home::tests as orders, world::Faults};
+
+    #[tokio::test]
+    async fn an_order_that_comes_before_anything_else_is_judged_by_what_the_battery_holds() {
+        let island = Island {
+            anchor: Anchor::first(clock::wall_us()),
+            trip: None,
+            faults: Faults::default(),
+        };
+        let (keeper, asked) = blocking::channel();
+        let shared = Shared {
+            endpoint: Endpoint::from_static("https://nowhere"),
+            dispatch: orders::key().verifying_key(),
+            island: watch::channel(island).1,
+            keeper,
+            links: Arc::default(),
+            rated_power_w: 5000,
+            districts: 20,
+        };
+        let homes = (vec![None, None], vec![true, false]);
+        let (frames, readings) = (mpsc::unbounded_channel().1, mpsc::channel(1).1);
+        let mut concentrator = Concentrator::new(0, homes, shared, frames, readings);
+        for home in 0..2 {
+            concentrator.judge(&orders::signed(&orders::arm(home, 1, 1))).unwrap();
+        }
+        let outcomes: Vec<_> = asked
+            .try_iter()
+            .map(|ask| match ask {
+                Ask::Judged { ack, .. } => ack.outcome(),
+                _ => AckOutcome::Unspecified,
+            })
+            .collect();
+        assert_eq!(outcomes, [AckOutcome::Accepted, AckOutcome::RejectedCapacity]);
+    }
 
     #[tokio::test]
     async fn slowing_down_wears_off() {
@@ -417,7 +468,55 @@ mod tests {
             Duration::from_secs(2),
             "a milder request does not speed homes up"
         );
-        assert_eq!(interval.now(after(1000)), SHORTEST_INTERVAL);
+        assert_eq!(interval.now(after(1000)), Duration::ZERO);
+        interval.slow_down(4000, after(1000));
+        interval.slow_down(0, after(1009));
+        assert_eq!(
+            interval.now(after(1009)),
+            Duration::ZERO,
+            "zero means that the gateway keeps up again"
+        );
+    }
+
+    #[test]
+    fn a_slower_stream_shows_fewer_homes_and_is_never_silent() {
+        let spoken = |interval_ms, speed_milli, second: i64| -> Vec<usize> {
+            let nth = one_in(Duration::from_millis(interval_ms), speed_milli, 50);
+            (100..150)
+                .filter(|&home| {
+                    let reading = Reading {
+                        home,
+                        at_us: 0,
+                        sequence: second * 1000 + 7,
+                        frequency_uhz: 0,
+                        power_w: 0,
+                        stored_j: 0,
+                    };
+                    is_its_turn(&reading, nth)
+                })
+                .collect()
+        };
+        // Asked for one reading in this many milliseconds, at this speed: so many of the 50 homes speak each second.
+        for (interval_ms, speed_milli, homes) in [
+            (0, 10_000, 50),
+            (100, 10_000, 50),
+            (200, 10_000, 25),
+            (1000, 10_000, 5),
+            (2000, 1000, 25),
+            (60_000, 10_000, 1),
+        ] {
+            let mut all = BTreeSet::new();
+            for second in 0..50 {
+                let now = spoken(interval_ms, speed_milli, second);
+                assert_eq!(
+                    now.len(),
+                    homes,
+                    "{interval_ms} ms at speed {speed_milli}, second {second}"
+                );
+                all.extend(now);
+            }
+            assert_eq!(all.len(), 50, "every home has its turn");
+        }
     }
 
     #[test]

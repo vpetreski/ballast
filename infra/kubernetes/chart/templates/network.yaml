@@ -1,0 +1,52 @@
+# Nothing may talk to anything, except what follows from the list of services.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: nothing
+  labels: {{- include "ballast.labels" (dict "name" "nothing" "root" $) | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+{{- range $name, $s := .Values.services }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}
+  labels: {{- include "ballast.labels" (dict "name" $name "root" $) | nindent 4 }}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: {{ $name }}}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    {{- range $caller, $c := $.Values.services }}
+    {{- with get ($c.calls | default dict) $name }}
+    - from: [{podSelector: {matchLabels: {app.kubernetes.io/name: {{ $caller }}}}}]
+      ports: [{port: {{ . }}}]
+    {{- end }}
+    {{- end }}
+    {{- with $s.from }}
+    - from: {{- toYaml . | nindent 8 }}
+      ports: [{port: {{ $s.port }}}]
+    {{- end }}
+    {{- if and $.Values.devices.enabled (eq $name "gateway") }}
+    - from:
+        {{- range $.Values.devices.sources }}
+        - ipBlock: {cidr: {{ . }}}
+        {{- end }}
+      ports: [{port: {{ $s.ports.devices }}}]
+    {{- end }}
+  egress:
+    {{- range $callee, $port := $s.calls }}
+    {{- if not (hasKey $.Values.services $callee) }}{{ fail (printf "%s calls %s, which is not in the list" $name $callee) }}{{ end }}
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: {{ $callee }}}}}]
+      ports: [{port: {{ $port }}}]
+    {{- end }}
+    {{- range $what := concat (list "dns" "identity" "telemetry") ($s.uses | default list) }}
+    {{- with index $.Values.outside $what }}
+    {{- if .peers }}
+    - to: {{- toYaml .peers | nindent 8 }}
+      ports: [{port: {{ .port }}}{{ if eq $what "dns" }}, {port: {{ .port }}, protocol: UDP}{{ end }}]
+    {{- end }}
+    {{- end }}
+    {{- end }}
+{{- end }}

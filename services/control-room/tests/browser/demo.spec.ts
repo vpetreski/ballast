@@ -110,6 +110,20 @@ test("the map becomes exact, agrees with the islands, and sets the controls", as
   await moveTo(page, "Cloud round trip", 0.65);
   await expect(island(page, "C").locator(".out dd")).toHaveText(/^500 /);
 
+  // Between two rows of the map, where a neighbour's result would be wrong.
+  const kept = async () => (await island(page, "C").locator(".out dd").textContent())?.startsWith("0 ");
+  for (const inertia of [2.5, 3.1, 4.7]) {
+    await moveTo(page, "Inertia", inertia);
+    const sentence = page.locator(".boundary p[aria-live]");
+    await expect(sentence).toContainText(`With an inertia of ${inertia} s`);
+    const text = await sentence.textContent();
+    const longest = Number(/up to a round trip of (\S+) s/.exec(text ?? "")?.[1]);
+    await moveTo(page, "Cloud round trip", longest);
+    expect(await kept(), `${text}`).toBe(true);
+    await moveTo(page, "Cloud round trip", longest + 0.05);
+    expect(await kept(), `${text}`).toBe(false);
+  }
+
   await map.scrollIntoViewIfNeeded();
   const box = await map.boundingBox();
   if (!box) throw new Error("the map is not on the page");

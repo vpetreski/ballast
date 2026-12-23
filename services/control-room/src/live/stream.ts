@@ -17,19 +17,34 @@ export function extend(history: History, next: Picture): History {
 export const interrupt = (history: History): History =>
   history.length === 0 || history.at(-1) === null ? history : [...history, null];
 
-export type Link = "connecting" | "live" | "interrupted";
+export type Link = "connecting" | "live" | "quiet" | "interrupted";
 
 const FIRST_WAIT_MS = 1_000;
 const LONGEST_WAIT_MS = 15_000;
+/**
+ * Pulse sends up to ten pictures a second, and waits five seconds itself for a partition that is silent. After that, the last
+ * picture is not "now".
+ */
+const FRESH_MS = 5_000;
 
 export function useGridStream(): { link: Link; history: History } {
-  const [link, setLink] = useState<Link>("connecting");
+  const [silence, setSilence] = useState<Exclude<Link, "live">>("connecting");
   const [history, setHistory] = useState<History>([]);
 
   useEffect(() => {
     let source: EventSource | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let wait = FIRST_WAIT_MS;
+    let known: History = [];
+
+    const show = (next: History) => {
+      known = next;
+      setHistory(next);
+    };
+    const breakOff = (why: "quiet" | "interrupted") => {
+      setSilence(why);
+      show(interrupt(known));
+    };
 
     const connect = () => {
       const opened = new EventSource("/api/pulse/v1/grid/stream");
@@ -38,15 +53,18 @@ export function useGridStream(): { link: Link; history: History } {
         const read = picture.safeParse(parsed(data));
         if (!read.success) return;
         wait = FIRST_WAIT_MS;
-        setLink("live");
-        setHistory((history) => extend(history, read.data));
+        const next = extend(known, read.data);
+        if (next === known) return;
+        show(next);
+        clearTimeout(timer);
+        timer = setTimeout(() => breakOff("quiet"), FRESH_MS);
       };
       opened.onerror = () => {
-        setLink("interrupted");
-        setHistory(interrupt);
+        breakOff("interrupted");
         // A browser reconnects by itself when a connection breaks, but gives up for good when a server answers with an
         // error, which is exactly what happens while pulse restarts. So the waiting is done here, for both.
         opened.close();
+        clearTimeout(timer);
         timer = setTimeout(connect, wait);
         wait = Math.min(wait * 2, LONGEST_WAIT_MS);
       };
@@ -58,7 +76,8 @@ export function useGridStream(): { link: Link; history: History } {
     };
   }, []);
 
-  return { link, history };
+  // Live means that the newest entry is a picture and not a hole, so the line and the words cannot disagree.
+  return { link: history.at(-1) ? "live" : silence, history };
 }
 
 function parsed(text: string): unknown {

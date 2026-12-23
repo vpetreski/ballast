@@ -1,10 +1,11 @@
-// The map: how much demand is cut on island C for every pair of cloud round trip and inertia.
+// The map: how much demand is cut on island C for every pair of cloud round trip and inertia. And its answers in numbers, which
+// are not read from the map but computed for the exact place of the sliders, so they agree with island C above.
 import { outcomeOf, type Settings, simulate } from "./run.ts";
 
 export const COLUMNS = 61;
 export const ROWS = 46;
-export const ROUND_TRIP = { min: 0, max: 3 } as const;
-export const INERTIA = { min: 1, max: 10 } as const;
+export const ROUND_TRIP = { min: 0, max: 3, step: 0.05 } as const;
+export const INERTIA = { min: 1, max: 10, step: 0.1 } as const;
 
 export const roundTripOf = (column: number): number => (column * ROUND_TRIP.max) / (COLUMNS - 1);
 export const inertiaOf = (row: number): number =>
@@ -41,26 +42,37 @@ export function fill(cells: Cells, { column, row, size }: Block, cutMw: number) 
 
 export const cutThroughCloud = (settings: Settings): number => outcomeOf(simulate("C", settings)).cutMw;
 
-/** The longest round trip up to which no light goes out at this inertia; null if even the shortest is too long. */
-export function longestGoodRoundTrip(cells: Cells, row: number): number | null {
-  const line = cells.subarray(row * COLUMNS, (row + 1) * COLUMNS);
-  const firstBad = line.findIndex((cutMw) => cutMw > 0);
-  if (firstBad === 0) return null;
-  return roundTripOf(firstBad === -1 ? COLUMNS - 1 : firstBad - 1);
+/** Every place where a slider can stand, as the slider itself writes it. */
+export const positions = ({ min, max, step }: { min: number; max: number; step: number }): number[] =>
+  Array.from({ length: Math.round((max - min) / step) + 1 }, (_, n) => Number((min + n * step).toFixed(2)));
+
+/**
+ * The first place from which on something holds, or undefined. It halves the range seven times instead of trying every place,
+ * because a longer round trip never saves a light that a shorter one loses, and more inertia never loses one.
+ */
+function firstWhere(places: number[], holds: (place: number) => boolean): number | undefined {
+  let [from, to] = [0, places.length];
+  while (from < to) {
+    const middle = (from + to) >> 1;
+    if (holds(places[middle] as number)) to = middle;
+    else from = middle + 1;
+  }
+  return places[from];
+}
+
+/** The longest round trip up to which no light goes out; null if even the shortest is too long. */
+export function longestGoodRoundTrip(homesMw: number, inertiaS: number): number | null {
+  const places = positions(ROUND_TRIP);
+  const tooLong = firstWhere(places, (roundTripS) => cutThroughCloud({ homesMw, inertiaS, roundTripS }) > 0);
+  return (tooLong === undefined ? places.at(-1) : places[places.indexOf(tooLong) - 1]) ?? null;
 }
 
 /** The lowest inertia from which on the cloud is good enough at every round trip on the map. */
-export function inertiaWhereCloudAlwaysWorks(cells: Cells): number | null {
-  let from: number | null = null;
-  for (let row = ROWS - 1; row >= 0; row--) {
-    if (longestGoodRoundTrip(cells, row) !== ROUND_TRIP.max) break;
-    from = inertiaOf(row);
-  }
-  return from;
-}
-
-export const rowOf = (inertiaS: number): number =>
-  Math.round(((inertiaS - INERTIA.min) / (INERTIA.max - INERTIA.min)) * (ROWS - 1));
+export const inertiaWhereCloudAlwaysWorks = (homesMw: number): number | null =>
+  firstWhere(
+    positions(INERTIA),
+    (inertiaS) => cutThroughCloud({ homesMw, inertiaS, roundTripS: ROUND_TRIP.max }) === 0,
+  ) ?? null;
 
 export interface Question {
   homesMw: number;
