@@ -194,13 +194,7 @@ def lag(group: str, topic: str) -> int:
         consumer.close()
 
 
-def forget_group(group: str) -> None:
-    """Its next member begins where the topics begin."""
-    admin = AdminClient(KAFKA)  # must outlive the answer
-    patiently(lambda: admin.delete_consumer_groups([group])[group].result(PATIENCE_S))
-
-
-ORDERS = {f.__name__: f for f in (read, listen, readings, take, forget_readings, replay, lag, forget_group)}
+ORDERS = {f.__name__: f for f in (read, listen, readings, take, forget_readings, replay, lag)}
 for line in sys.stdin:
     name, arguments = json.loads(line)
     try:

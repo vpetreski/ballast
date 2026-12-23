@@ -13,14 +13,14 @@ two databases and empties the live telemetry topic of that stack.** Do not point
 
 | | What we break | What must hold | What we saw |
 |---|---|---|---|
-| 1 | Kafka, the gateway and dispatch are stopped before the unit trips | The homes hold the frequency alone, and each is paid once | SEEN1 |
+| 1 | Kafka, the gateway and dispatch are stopped before the unit trips: once for seven seconds of the fall, once for all of it | The homes hold the frequency alone, and each is paid once | SEEN1 |
 | 2 | The dispatch leader is killed between its orders and their answers, and again inside the transaction that settles an event | One successor; no home is ever ordered to give two powers; all orders together never pass what was sold; one manifest | SEEN2 |
-| 3 | Kafka is killed while the event is open, and again when the homes hand in their evidence | One message of each home and each meter, one event, everybody paid once | SEEN3 |
+| 3 | Kafka is killed while the event is open, and again when the homes hand in their evidence. Then it is away for a whole fall | One message of each home and each meter, one event, everybody paid once | SEEN3 |
 | 4 | Every live reading comes late by up to 0.9 s, and once more up to 20 s later | The same event as without it, equal in every field | SEEN4 |
 | 5 | Pulse and the ledger are frozen from just after the trip until the evidence is in | Homes and dispatch do not notice; both catch up to the same result | SEEN5 |
 | 6 | One home signs for half as much again as it delivered | It is named and not paid; the others are | SEEN6 |
 | 7 | One home's clock is 30 s ahead | The event keeps its time, and the home earns what the others earn | SEEN7 |
-| 8 | The ledger loses its database | It reads the topics again and every balance is the same | SEEN8 |
+| 8 | The ledger loses its database, and nobody touches anything else | It reads the topics again and every balance is the same | SEEN8 |
 
 Every comparison with both values is in [`reports/chaos.json`](../reports/chaos.json), which only a full run writes.
 
@@ -43,8 +43,9 @@ Four expectations are worked out in [`expected.py`](expected.py):
 
 **1. The cloud is dead.** An armed home needs nobody: it holds a signed order on disk and follows the frequency it measures
 ([`world.rs`](../services/edge/crates/edge/src/world.rs)). Its evidence stays in its outbox until the gateway confirms Kafka's answer
-([`keeper.rs`](../services/edge/crates/edge/src/keeper.rs)). Pulse did not hear the beginning, so it opens the event late. The money does
-not depend on that, because the evidence covers the whole fall. **It does depend on pulse hearing the end of it**: see below.
+([`keeper.rs`](../services/edge/crates/edge/src/keeper.rs)). After seven seconds pulse did not hear the beginning, so it opens the event late.
+The money does not depend on that, because the evidence covers the whole fall. When the cloud is away for all of it, no live reading of the fall ever reaches Kafka,
+and the case checks that. The only witnesses are what homes and meters have signed, and the event must be named from that.
 
 **2. The leader is killed.** Every transaction of dispatch first renews the lease for its own epoch, and orders and verdicts leave only through
 an outbox written in the same transaction ([`Database.kt`](../services/dispatch/src/main/kotlin/Database.kt)). So a half-done step
@@ -72,8 +73,8 @@ evidence and meter ([`Settlement.kt`](../services/dispatch/src/main/kotlin/Settl
 
 **8. The ledger is rebuilt.** It does not remember what it did. It works out what the books should say from the facts it holds
 ([`Ledger.java`](../services/ledger/src/main/java/io/vanja/ballast/ledger/domain/Ledger.java)), and the id of an entry follows from its content
-([`Entry.java`](../services/ledger/src/main/java/io/vanja/ballast/ledger/domain/Entry.java)). **Emptying the database is not enough**: the
-ledger keeps its place in Kafka, so the run also deletes its consumer group.
+([`Entry.java`](../services/ledger/src/main/java/io/vanja/ballast/ledger/domain/Entry.java)). The case empties the database and starts the service. It moves no
+offset, because whoever loses a database at night will not think of that either.
 
 ## Can they fail?
 
@@ -90,17 +91,13 @@ in the code.
 | 5 | Kafka drops what pulse has not read when it wakes up | RED5 |
 | 6 | The liar tells the truth | RED6 |
 | 7 | The clock is right | RED7 |
-| 8 | The ledger keeps its place in Kafka while its database is emptied | RED8 |
+| 8 | Nothing: a ledger that keeps its place in Kafka is enough | RED8 |
 
 The fourth stayed green at first. We had written the readings back in one burst, pulse read them as one batch, and inside a batch the order does
 not matter. Now they are told at the pace of a run.
 
 ## What this does not cover
 
-- **A cloud that is away for the whole fall.** Then nobody is paid. Only pulse names events, and it hears only the live path, so
-  a fall that is over before Kafka is back never becomes an event. The signed evidence of all homes arrives, and dispatch keeps it, but settles nothing
-  and says nothing. With the trip of these cases that takes an outage until 36 s after it. Case 1 brings the cloud back after seven seconds, and is red on a
-  machine on which Kafka needs too long to start.
 - **A lost disk.** There is one Kafka broker and one PostgreSQL. Here they crash and come back with their files.
 - **A clock that is wrong by more than the event is long.** Its evidence would not overlap the event, and the home would count as absent. The simulator
   offers 30 s and nothing else.

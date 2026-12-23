@@ -202,6 +202,39 @@ def books(case: Case, stack: Stack) -> None:
     case.check("the books balance", (0, 0, []), (b["sum_micros"], b["unbalanced_entries"], b["parked_events"]))
 
 
+def heard_by_nobody(case: Case, stack: Stack, away: tuple[str, ...]) -> None:
+    """These are away from before the trip until every home has written its evidence. Everybody is paid all the same.
+
+    No live reading of this fall ever reaches Kafka, so the only witnesses are the homes and the meters, and what they signed.
+    They measure ten times a second while the frequency moves, so here the model itself knows the name of the event.
+    """
+    trip = Trip(stack, SPEED, just_before=lambda: stack.each("stop", *away))
+    waiting = trip.watch(150, enough=lambda s: s["gateway"]["unconfirmed"] >= 2 * trip.homes)
+    dead = {service: stack.state(service) for service in away}
+    case.check(f"{' and '.join(away)} away for the whole fall: homes and meters keep what they have signed",
+               (dict.fromkeys(away, "exited"), 2 * trip.homes), (dead, waiting[-1]["gateway"]["unconfirmed"]))  # fmt: skip
+    as_the_model(case, trip, waiting)
+    stack.each("start", *away)
+    until("the homes to hand it in", lambda: quiet(stack), 120)
+    signed = {m["device_id"] for m in stack.topic(EVIDENCE) if trip.began_us <= m["inner"]["from_us"] < trip.ends_us}
+    case.check("all of the evidence arrives", trip.homes, len(signed))
+    live = stack.kafka("readings", from_us=trip.began_us, to_us=trip.opens_us + round(trip.fall.above_again_s * US))
+    case.check("and no live reading of the fall ever does", 0, len(live))
+
+    def over():
+        return [e for told in named(stack, trip).values() for e in told if e["phase"] == "CLOSED"]
+
+    try:
+        until("the event to be named", over, 120)
+    except Failed:
+        pass  # the comparison says it better
+    name = island.event_id("island", trip.opens_us)
+    case.check("the event is named all the same, once, after the second in which the model falls below 49.8 Hz", [name], sorted(named(stack, trip)))
+    as_deep(case, trip, over()[0])
+    paid(case, stack, trip, name)
+    talk_freely(stack)
+
+
 def rest(stack: Stack) -> None:
     """Whatever a case did or left undone: everything runs, nothing lies, the island is quiet."""
     for service in SERVICES:
@@ -230,8 +263,15 @@ def talk_freely(stack: Stack) -> None:
 # 1
 
 
+CLOUD = ("kafka", "gateway", "dispatch")
+
+
 def cloud_dead(case: Case, stack: Stack) -> None:
-    cloud = ("kafka", "gateway", "dispatch")
+    away_at_the_trip(case, stack, CLOUD)
+    heard_by_nobody(case, stack, CLOUD)
+
+
+def away_at_the_trip(case: Case, stack: Stack, cloud: tuple[str, ...]) -> None:
     trip = Trip(stack, speed=1, just_before=lambda: stack.each("stop", *cloud))
     states = trip.watch(5 + 7)
     dead = {service: stack.state(service) for service in cloud}
@@ -344,6 +384,11 @@ def killed_while_settling(case: Case, stack: Stack) -> None:
 
 
 def kafka_restarted(case: Case, stack: Stack) -> None:
+    killed_twice(case, stack)
+    heard_by_nobody(case, stack, ("kafka",))
+
+
+def killed_twice(case: Case, stack: Stack) -> None:
     trip = Trip(stack, speed=2)
     trip.watch(11)
     until("the event to be open", lambda: named(stack, trip), 30)
@@ -474,13 +519,9 @@ def ledger_rebuilt(case: Case, stack: Stack) -> None:
     before = books_of(stack, wanted_books(stack))
     told = len(stack.topic(POSTINGS))
     stack.each("stop", "ledger")
-    # The ledger keeps its place in Kafka, not in its database. Whoever empties one must rewind the other.
-    stack.kafka("forget_group", group="ledger")
-    stack.empty_database("ledger")
+    stack.empty_database("ledger")  # and nothing else: no offset is touched, no topic, no other service
     stack.each("start", "ledger")
     stack.get("80/healthz")
-    until("the ledger to have read everything again",
-          lambda: not sum(stack.kafka("lag", group="ledger", topic=t) for t in (AWARDS, VERDICTS, MANIFESTS)), 90)  # fmt: skip
     books(case, stack)
     after = books_of(stack, before)
     changed = [a for a in before if before[a] != after[a]]
