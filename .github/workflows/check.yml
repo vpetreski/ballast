@@ -24,7 +24,7 @@
 # the same as in the Dockerfile and the README of their module.
 #
 # A new service needs three things: a job, its name in `needs` of verdict, and its name in checks/ci.sh. Without them the
-# plan is red. Places for work that is not merged yet are marked PLUG.
+# plan is red.
 name: check
 run-name: ${{ inputs.only && format('check {0}', inputs.only) || '' }}
 
@@ -75,7 +75,8 @@ jobs:
       - run: python3 checks/clocks.py
       - run: python3 checks/topics.py
       - run: python3 checks/links.py
-      # PLUG claims, arsenal: one line each, `- run: python3 checks/NAME.py`
+      - run: python3 checks/claims.py
+      - run: python3 checks/arsenal.py
       - name: No secret in any commit
         run: checks/ci.sh tool gitleaks && "$RUNNER_TEMP/bin/gitleaks" git --no-banner --redact .
       - name: The workflows themselves

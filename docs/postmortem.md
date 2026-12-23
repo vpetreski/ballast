@@ -75,6 +75,10 @@ the homes. Each has a test now.
 
 **We ran it on a small machine.** Two of our checks asked for four processors. The machines of GitHub have two, and refused.
 
+**We believed a test that failed now and then.** One test of `pulse` failed on GitHub, and on our side in 16 of 90 runs when we gave it little processor time. It would have been easy to run it again. It
+was right: Kafka still counted a `pulse` that had been killed while it joined, and had given it half of the partitions. The next one waited five seconds for them and then wrote down 88 seconds of
+history with half of the homes. Now every `pulse` joins under the same name, so the successor takes the place of the dead one.
+
 ## What is still open
 
 An outage that reaches over the end of a period leaves the homes with orders that ran out in the middle of the event. They are paid for what they proved, and still judged
