@@ -7,6 +7,12 @@ const WORDS: Record<NoAnswer["why"], string> = {
   empty: "has nothing for this yet.",
   unreadable: "answered in a form this page does not understand.",
 };
+/** The same reasons, after the service had already said something. */
+const NOW: Record<NoAnswer["why"], string> = {
+  away: "has stopped answering",
+  empty: "has nothing for this any more",
+  unreadable: "now answers in a form this page does not understand",
+};
 
 /** Shows what one service said. Its trouble stays inside this panel. */
 export function Panel<T>({
@@ -22,8 +28,10 @@ export function Panel<T>({
     return (
       <div className="panel" data-service={service}>
         {children(answer.data)}
-        {answer.error?.why === "away" && (
-          <p className="calm">The {service} service has stopped answering. This is what it said last.</p>
+        {answer.error && (
+          <p className="calm">
+            The {service} service {NOW[answer.error.why]}. This is what it said last.
+          </p>
         )}
       </div>
     );
@@ -34,7 +42,7 @@ export function Panel<T>({
         {answer.error
           ? `The ${service} service ${WORDS[answer.error.why]}`
           : answer.fetchStatus === "idle"
-            ? "Waiting for the first event."
+            ? `Nothing to ask the ${service} service yet.`
             : `Asking the ${service} service.`}
       </p>
     </div>
