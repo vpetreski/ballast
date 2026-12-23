@@ -206,6 +206,12 @@ func (c *concentrator) waiting() int {
 	return len(c.unconfirmed)
 }
 
+func (c *concentrator) confirmations() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return len(c.confirmed)
+}
+
 func (c *concentrator) holds(home string) (epoch, version int64) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
