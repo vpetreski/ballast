@@ -12,7 +12,6 @@ import tomllib
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from functools import partial
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -60,29 +59,42 @@ def eventually[T](what: str, ask: Callable[[], T | None]) -> T:
     pytest.fail(f"waited {PATIENCE_S:.0f} s for {what}")
 
 
-@pytest.fixture(autouse=True)
-def _new_world() -> None:
-    """Every test starts with empty topics and an empty database."""
-    with psycopg.connect(DSN, autocommit=True) as db:
-        db.execute("drop schema public cascade")
-        db.execute("create schema public")
+def delete(topics: list[str]) -> None:
     admin = AdminClient({"bootstrap.servers": BROKERS})
-    names = [CLOCK, EVENTS, VERIFIED, MANIFESTS, PROPOSALS, DECISIONS]
-    for f in admin.delete_topics(names).values():
+    for f in admin.delete_topics(topics).values():
         with contextlib.suppress(KafkaException):
             f.result(30)
+
+
+def create(topic: str) -> None:
+    admin = AdminClient({"bootstrap.servers": BROKERS})
     contract = tomllib.loads((ROOT / "contracts/topics.toml").read_text())
     config = {"compression.type": contract["defaults"]["compression"]}
+    wanted = NewTopic(topic, contract["topics"][topic].get("partitions", 6), 1, config=config)
 
-    def create(name: str) -> bool | None:
-        partitions = contract["topics"][name].get("partitions", 6)
+    def created() -> bool | None:
         with contextlib.suppress(KafkaException):  # the old one is still being deleted
-            admin.create_topics([NewTopic(name, partitions, 1, config=config)])[name].result(30)
+            admin.create_topics([wanted])[topic].result(30)
             return True
         return None
 
+    eventually(f"topic {topic}", created)
+
+
+def empty_the_database() -> None:
+    with psycopg.connect(DSN, autocommit=True) as db:
+        db.execute("drop schema public cascade")
+        db.execute("create schema public")
+
+
+@pytest.fixture(autouse=True)
+def _new_world() -> None:
+    """Every test starts with empty topics and an empty database."""
+    empty_the_database()
+    names = [CLOCK, EVENTS, VERIFIED, MANIFESTS, PROPOSALS, DECISIONS]
+    delete(names)
     for name in names:
-        eventually(f"topic {name}", partial(create, name))
+        create(name)
 
 
 def send(messages: list[Sent]) -> None:
@@ -208,6 +220,14 @@ class Process:
         self.process.kill()
         self.process.wait()
 
+    def stop(self) -> None:
+        """Politely, so that it leaves its group and the next test need not wait until Kafka misses it."""
+        self.process.terminate()
+        try:
+            self.process.wait(20)
+        except subprocess.TimeoutExpired:
+            self.kill()
+
 
 @pytest.fixture
 def run() -> Iterator[Callable[..., Process]]:
@@ -219,7 +239,7 @@ def run() -> Iterator[Callable[..., Process]]:
 
     yield start
     for p in started:
-        p.kill()
+        p.stop()
 
 
 def published(topic: str) -> list[bytes]:
@@ -356,6 +376,38 @@ def test_a_taken_over_writer_cannot_stop_the_explanations(run: Callable[..., Pro
         p = run(claude=writer)
         send([clock(), *story.told(), *Story("event-2", story.verdicts, story.opened_at_us + 200 * US).told()])
         assert [(x["event_id"], x["writer"]) for x in p.proposals(2)] == [("event-2", "rules"), ("event-1", "rules")]
+
+
+def test_after_losing_its_database_it_says_and_decides_nothing_twice(run: Callable[..., Process], pulse: str) -> None:
+    homes = [good(n) for n in range(1, 11)]
+    p = run(pulse=pulse)
+    send([clock(), *Story("event-1", homes).told()])
+    path = f"/v1/proposals/{p.proposals()[0]['proposal_id']}/decision"
+    assert p.ask(path, {"outcome": "REJECTED"}, p.sign_in())[0] == 200
+    eventually("an empty outbox", nothing_left)
+    p.kill()
+    empty_the_database()
+
+    again = run(pulse=pulse)
+    send([clock(), *Story("event-2", homes, 5_400_000 + 200 * US).told()])
+    assert [x["event_id"] for x in again.proposals()] == ["event-2"]
+    assert again.ask(path, {"outcome": "APPROVED"}, again.sign_in())[0] == 404
+    eventually("an empty outbox", nothing_left)
+    assert [Proposal.FromString(raw).event_id for raw in published(PROPOSALS)] == ["event-1", "event-2"]
+    assert len(published(DECISIONS)) == 1
+
+
+def test_a_topic_that_comes_later_is_read_too(run: Callable[..., Process]) -> None:
+    delete([MANIFESTS])
+    p = run()
+    eventually("an answer", p.answers)
+    story = Story("event-1", [good(1)])
+    send([clock(), story.event(), *story.deliveries()])
+    with psycopg.connect(DSN, autocommit=True) as db:
+        eventually("a verdict", lambda: db.execute("select 1 from verdicts").fetchone())  # so it has subscribed
+    create(MANIFESTS)
+    send([story.manifest()])
+    assert p.proposals()[0]["event_id"] == "event-1"
 
 
 def test_there_is_nothing_to_decide_without_a_change(run: Callable[..., Process]) -> None:

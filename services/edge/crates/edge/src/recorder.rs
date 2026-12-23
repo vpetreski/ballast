@@ -29,11 +29,14 @@ pub struct Recording {
     pub samples: Vec<(i64, i64)>,
     /// Watts per sample and home: `power_w[sample * homes + home]`.
     pub power_w: Vec<i32>,
-    /// What each battery's controller counted.
-    pub logged_j: Vec<i64>,
-    /// What passed through each meter.
-    pub metered_j: Vec<i64>,
+    /// The order each home tells about. A home without one has only its meter to speak for it.
     pub acting: Acting,
+    /// The sample at which each home's own part begins: the first one after its order took force.
+    pub since: Vec<usize>,
+    /// What each battery's controller counted from there on.
+    pub logged_j: Vec<i64>,
+    /// What passed through each meter from there on.
+    pub metered_j: Vec<i64>,
 }
 
 pub struct Recorder {
@@ -47,6 +50,8 @@ struct Open {
     logged_mj: Vec<i64>,
     stored_j: Vec<f64>,
     calm_since_us: Option<i64>,
+    /// Homes whose order took force since the last sample.
+    joining: Vec<(usize, Arc<Command>)>,
 }
 
 impl Recorder {
@@ -58,43 +63,37 @@ impl Recorder {
         }
     }
 
+    /// An order has taken force at this home.
+    pub fn joins(&mut self, home: usize, order: &Arc<Command>) {
+        if let Some(open) = &mut self.open {
+            open.joining.push((home, Arc::clone(order)));
+        }
+    }
+
     /// Looks at the grid once per step. Returns the recording when the disturbance is over.
     pub fn observe(&mut self, now_us: i64, measured_uhz: i64, fleet: &Fleet, acting: &Acting) -> Option<Recording> {
         let disturbed = measured_uhz < self.open_below_uhz;
-        if self.open.is_none() {
+        let Some(open) = &mut self.open else {
             if disturbed {
                 let mut open = Open::new(now_us, fleet, acting);
                 open.sample(now_us, measured_uhz, fleet);
                 self.open = Some(open);
             }
             return None;
-        }
-        let open = self.open.as_mut()?;
-        open.sample_if_due(now_us, measured_uhz, fleet);
-        // A home armed in the middle takes part from then on.
-        for (first, now) in open.recording.acting.iter_mut().zip(acting) {
-            if first.is_none() && now.is_some() {
-                first.clone_from(now);
-            }
-        }
+        };
         if disturbed {
             open.calm_since_us = None;
-            return None;
+        } else if now_us - *open.calm_since_us.get_or_insert(now_us) >= CALM_US {
+            return self.close(now_us, measured_uhz, fleet);
         }
-        let calm_since = *open.calm_since_us.get_or_insert(now_us);
-        if now_us - calm_since < CALM_US {
-            None
-        } else {
-            self.close(now_us, measured_uhz, fleet)
-        }
+        open.sample_if_due(now_us, measured_uhz, fleet);
+        None
     }
 
     /// Ends an open recording now.
     pub fn close(&mut self, now_us: i64, measured_uhz: i64, fleet: &Fleet) -> Option<Recording> {
         let mut open = self.open.take()?;
-        if open.recording.samples.last().is_some_and(|(at, _)| *at < now_us) {
-            open.sample(now_us, measured_uhz, fleet);
-        }
+        open.sample(now_us, measured_uhz, fleet);
         let mut recording = open.recording;
         recording.to_us = now_us;
         for home in 0..fleet.len() {
@@ -121,10 +120,12 @@ impl Open {
                 logged_j: Vec::with_capacity(fleet.len()),
                 metered_j: Vec::with_capacity(fleet.len()),
                 acting: acting.clone(),
+                since: vec![0; fleet.len()],
             },
             logged_mj: (0..fleet.len()).map(|h| fleet.logged_mj(h)).collect(),
             stored_j: (0..fleet.len()).map(|h| fleet.stored_j(h)).collect(),
             calm_since_us: None,
+            joining: Vec::new(),
         }
     }
 
@@ -133,8 +134,28 @@ impl Open {
             return;
         };
         let (waited, moved) = (now_us - at, (measured_uhz - frequency).abs());
-        if waited >= LONGEST_US || (waited >= SHORTEST_US && moved >= MOVED_UHZ) {
+        let news = moved >= MOVED_UHZ || (self.calm_since_us.is_none() && !self.joining.is_empty());
+        if waited >= LONGEST_US || (waited >= SHORTEST_US && news) {
             self.sample(now_us, measured_uhz, fleet);
+            self.let_in(fleet);
+        }
+    }
+
+    /// Homes with a new order begin their part at the sample just taken, and what they did under an older one is not told.
+    /// Two orders change nothing: one of another award, because a disturbance belongs to the award it began in, and in
+    /// calm one that replaces another, because nothing is owed then.
+    fn let_in(&mut self, fleet: &Fleet) {
+        for (home, order) in std::mem::take(&mut self.joining) {
+            match &self.recording.acting[home] {
+                Some(told) if told.award_id != order.award_id => {}
+                Some(_) if self.calm_since_us.is_some() => self.joining.push((home, order)),
+                _ => {
+                    self.recording.acting[home] = Some(order);
+                    self.recording.since[home] = self.recording.samples.len() - 1;
+                    self.logged_mj[home] = fleet.logged_mj(home);
+                    self.stored_j[home] = fleet.stored_j(home);
+                }
+            }
         }
     }
 

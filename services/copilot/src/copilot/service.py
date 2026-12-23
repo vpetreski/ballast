@@ -66,7 +66,14 @@ class Service:
 
     def _inbox(self, db: store.Db) -> None:
         consumer = Consumer(
-            self.kafka | {"group.id": "copilot", "enable.auto.commit": False, "auto.offset.reset": "earliest"}
+            self.kafka
+            | {
+                "group.id": "copilot",
+                "enable.auto.commit": False,
+                "auto.offset.reset": "earliest",
+                # A topic that was not there yet is found at the next look. By default that is five minutes away.
+                "topic.metadata.refresh.interval.ms": 10_000,
+            }
         )
         try:
             consumer.subscribe(list(inbox.READ))

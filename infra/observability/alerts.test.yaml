@@ -1,0 +1,86 @@
+# promtool test rules alerts.test.yaml
+rule_files: [alerts.yaml]
+evaluation_interval: 5s
+tests:
+  - name: a home that never answers its order breaks one promise, fast
+    interval: 5s
+    input_series:
+      - {series: 'dispatch_committed_watts{job="dispatch"}', values: "190000x240"}
+      - {series: 'dispatch_confirmed_watts{job="dispatch"}', values: "190000x60 186200x180"} # minute 5: 3.8 kW are open
+    promql_expr_test:
+      - {expr: "ballast:objective_broken:bool", eval_time: 5m, exp_samples: [{labels: 'ballast:objective_broken:bool{objective="orders-answered"}', value: 0}]}
+      - {expr: "ballast:objective_broken:bool", eval_time: 6m, exp_samples: [{labels: 'ballast:objective_broken:bool{objective="orders-answered"}', value: 1}]}
+    alert_rule_test:
+      - {alertname: PromiseBreakingFast, eval_time: 5m, exp_alerts: []}
+      - alertname: PromiseBreakingFast
+        eval_time: 10m
+        exp_alerts:
+          - exp_labels: {severity: page, objective: orders-answered}
+            exp_annotations:
+              summary: "orders-answered: broken in 47.93% of the cases, 1 % is allowed"
+              runbook: infra/observability/runbooks/orders-answered.md
+
+  - name: orders that are answered within ten seconds break nothing
+    interval: 5s
+    input_series:
+      - {series: 'dispatch_committed_watts{job="dispatch"}', values: "0x10 190000x230"}
+      - {series: 'dispatch_confirmed_watts{job="dispatch"}', values: "0x11 190000x229"} # one sample later
+    alert_rule_test:
+      - {alertname: PromiseBreakingFast, eval_time: 10m, exp_alerts: []}
+      - {alertname: PromiseBreakingSlowly, eval_time: 10m, exp_alerts: []}
+
+  - name: an incident that is over stops paging although the hour still remembers it
+    interval: 5s
+    input_series:
+      - {series: 'kafka_consumer_group_lag_ratio{group="ledger", topic="delivery.verified.v1", partition="0"}', values: "0x60 9x240 0x120"}
+    alert_rule_test:
+      - alertname: PromiseBreakingFast
+        eval_time: 25m
+        exp_alerts:
+          - exp_labels: {severity: page, objective: verdicts-paid}
+            exp_annotations:
+              summary: "verdicts-paid: broken in 79.07% of the cases, 1 % is allowed"
+              runbook: infra/observability/runbooks/verdicts-paid.md
+      - {alertname: PromiseBreakingFast, eval_time: 33m, exp_alerts: []}
+
+  - name: one frame in ten that is slow into Kafka
+    interval: 5s
+    input_series:
+      - {series: 'ballast_gateway_evidence_duration_seconds_bucket{topic="device.evidence.v1", le="1"}', values: "0+9x240"}
+      - {series: 'ballast_gateway_evidence_duration_seconds_count{topic="device.evidence.v1"}', values: "0+10x240"}
+    promql_expr_test:
+      - expr: round(ballast:objective_broken:ratio_1h, 0.001)
+        eval_time: 10m
+        exp_samples: [{labels: '{objective="evidence-kept"}', value: 0.1}]
+    alert_rule_test: # ten times the allowance: a ticket, not a page
+      - {alertname: PromiseBreakingFast, eval_time: 10m, exp_alerts: []}
+      - alertname: PromiseBreakingSlowly
+        eval_time: 10m
+        exp_alerts:
+          - exp_labels: {severity: ticket, objective: evidence-kept}
+            exp_annotations:
+              summary: "evidence-kept: broken in 10% of the cases, 1 % is allowed"
+              runbook: infra/observability/runbooks/evidence-kept.md
+
+  - name: the first message a service ever refuses, and accepted ones that must not count
+    interval: 5s
+    input_series:
+      - {series: 'target_info{job="market"}', values: "1x240"}
+      - {series: 'target_info{job="pulse"}', values: "1x240"}
+      - {series: 'market_inputs_set_aside_total{job="market", reason="late"}', values: "_x60 1x180"}
+      - {series: 'pulse_readings_total{job="pulse", outcome="accepted"}', values: "0+50x240"}
+    promql_expr_test:
+      - expr: ballast:messages_refused:total
+        eval_time: 6m
+        exp_samples:
+          - {labels: 'ballast:messages_refused:total{job="market"}', value: 1}
+          - {labels: 'ballast:messages_refused:total{job="pulse"}', value: 0}
+    alert_rule_test:
+      - {alertname: MessageRefused, eval_time: 4m55s, exp_alerts: []}
+      - alertname: MessageRefused
+        eval_time: 5m30s
+        exp_alerts:
+          - exp_labels: {severity: ticket, job: market}
+            exp_annotations:
+              summary: "market refused 1 messages in five minutes; none is expected"
+              runbook: infra/observability/runbooks/message-refused.md

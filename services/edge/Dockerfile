@@ -16,9 +16,10 @@ COPY services/edge .
 
 FROM source AS build
 ARG TARGETARCH
+# Cargo trusts the time of a file, and the cache may hold a newer build of other sources. Touched files are compiled again.
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/target,id=ballast-edge-$TARGETARCH \
-    cargo build --locked --release -p edge && cp /target/release/edge /edge && strip /edge && mkdir /data
+    find crates -name '*.rs' -exec touch {} + && cargo build --locked --release -p edge && cp /target/release/edge /edge && strip /edge && mkdir /data
 
 FROM source AS wasm-build
 RUN apt-get update && apt-get install -y --no-install-recommends binaryen nodejs && rm -rf /var/lib/apt/lists/* \

@@ -404,14 +404,22 @@ func TestStackKilledInTheMiddleOfABurstLosesNothing(t *testing.T) {
 	homes := homeNames(101, 200)
 	u := connect(t, dial(t, "7421", clientTLS(t)), f, homes...)
 	for round := range 3 {
+		var burst []*gatewayv1.ConnectRequest
 		for n := range 20 {
 			for _, home := range homes {
-				u.keep(f.evidence(home, fmt.Sprintf("kill-%d-%s-%d-%d", started, home, round, n)))
+				burst = append(burst, f.evidence(home, fmt.Sprintf("kill-%d-%s-%d-%d", started, home, round, n)))
 			}
 		}
-		eventually(t, 10*time.Second, "the burst has begun", func() bool { return u.waiting() < 1900 })
-		left := u.waiting()
+		before := u.confirmations()
+		for _, frame := range burst { // signed already, so nothing but the gateway decides how long the burst takes
+			u.keep(frame)
+		}
+		eventually(t, 10*time.Second, "the burst has begun", func() bool { return u.confirmations() > before })
 		p.kill()
+		left := u.waiting()
+		if left == 0 {
+			t.Fatal("the burst was over before the kill")
+		}
 		t.Logf("killed with %d frames unconfirmed", left)
 		p = startGateway(t)
 	}
@@ -424,10 +432,14 @@ func TestStackSIGTERMConfirmsWhatItTookAndExits(t *testing.T) {
 	p := startGateway(t)
 	home := "home-00003"
 	u := connect(t, dial(t, "7421", clientTLS(t)), f, home)
+	var burst []*gatewayv1.ConnectRequest
 	for n := range 5000 {
-		u.keep(f.evidence(home, fmt.Sprintf("term-%d-%d", started, n)))
+		burst = append(burst, f.evidence(home, fmt.Sprintf("term-%d-%d", started, n)))
 	}
-	eventually(t, 10*time.Second, "the burst has begun", func() bool { return u.waiting() < 4900 })
+	for _, frame := range burst {
+		u.keep(frame)
+	}
+	eventually(t, 10*time.Second, "the burst has begun", func() bool { return u.confirmations() > 0 })
 	began := time.Now()
 	p.Process.Signal(syscall.SIGTERM)
 	select {
@@ -439,6 +451,22 @@ func TestStackSIGTERMConfirmsWhatItTookAndExits(t *testing.T) {
 		t.Fatal("still running after 10 s")
 	}
 	t.Logf("stopped in %s with %d frames left to the home", time.Since(began).Round(time.Millisecond), u.waiting())
+	if u.waiting() == 0 {
+		t.Fatal("the burst was over before the signal")
+	}
+	eventually(t, 5*time.Second, "the home has read all it was told", func() bool {
+		u.mu.Lock()
+		defer u.mu.Unlock()
+		return len(u.ends) > 0
+	})
+	stored := idsInKafka(t)
+	u.mu.Lock()
+	for id := range u.unconfirmed {
+		if stored[id] > 0 {
+			t.Errorf("%s is in Kafka and the home was not told", id)
+		}
+	}
+	u.mu.Unlock()
 	startGateway(t)
 	eventually(t, 60*time.Second, "everything is confirmed", func() bool { return u.waiting() == 0 })
 	checkNothingLost(t, u)
@@ -532,6 +560,39 @@ func (p *process) cpuSeconds(t testing.TB) float64 {
 	user, _ := strconv.Atoi(fields[11])
 	system, _ := strconv.Atoi(fields[12])
 	return float64(user+system) / 100
+}
+
+// A topic of the same name that is another one, as after a new Kafka: the client would refuse every record for ever.
+func TestStackAReplacedTopicEndsTheProcessAndANewOneServes(t *testing.T) {
+	const topic = "telemetry.readings.v1" // nobody misses it
+	p := startGateway(t)
+	time.Sleep(3 * time.Second) // it has looked at its topics at least once
+	ctx, admin := context.Background(), kadm.NewClient(kafkaClient(t))
+	before, err := admin.ListTopics(ctx, topic)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := admin.DeleteTopic(ctx, topic); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, 10*time.Second, "health says no without the topic", func() bool { return health("7420") == http.StatusServiceUnavailable })
+	eventually(t, 10*time.Second, "the topic is there again", func() bool {
+		_, err := admin.CreateTopic(ctx, int32(len(before[topic].Partitions)), 1, nil, topic)
+		return err == nil
+	})
+	select {
+	case <-p.exited:
+		if p.err == nil {
+			t.Fatal("it stopped as if it had been asked to")
+		}
+	case <-time.After(20 * time.Second):
+		t.Fatal("it goes on with a topic that is gone")
+	}
+	u := connect(t, dial(t, "7421", clientTLS(t)), realFleet(t), "home-00006")
+	u.keep(realFleet(t).evidence("home-00006", fmt.Sprintf("replaced-%d", started)))
+	startGateway(t)
+	eventually(t, 10*time.Second, "evidence is confirmed", func() bool { return u.waiting() == 0 })
+	checkNothingLost(t, u)
 }
 
 // The broker stops for 20 seconds under load. Evidence waits, live readings are dropped, memory stays flat, and when the
