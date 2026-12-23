@@ -283,7 +283,7 @@ def dispatch() -> None:
                     metered_j=metered, accepted_j=accepted[d], verdict=dispatch_v1.DELIVERY_VERDICT_DELIVERED if agree else dispatch_v1.DELIVERY_VERDICT_DISPUTED))
             bus.send("delivery.manifest.v1", closed.event_id, dispatch_v1.DeliveryManifest(
                 meta=meta(f"manifest-{closed.event_id}", closed.closed_at_us), event_id=closed.event_id, award_id=award.award_id,
-                deliveries=len(accepted), accepted_j=sum(accepted.values()), deliveries_sha256=island.manifest_sha256(accepted)))
+                deliveries=len(accepted), accepted_j=sum(accepted.values()), deliveries_sha256=island.manifest_sha256(accepted), armed_w=limit * HOMES))
             bus.flush()
 
 
@@ -343,7 +343,7 @@ def ledger() -> None:
                 raise RuntimeError(f"manifest of {event} does not match what arrived")
             a = awards[m.award_id]
             hours = (a.period_end_us - a.period_start_us) // 3_600_000_000
-            ready = a.awarded_w * hours * a.availability_price_micros_per_mw_h // 1_000_000 // len(got)
+            ready = min(a.awarded_w, m.armed_w) * hours * a.availability_price_micros_per_mw_h // 1_000_000 // len(got)
             for d, v in sorted(got.items()):
                 energy = v.accepted_j * a.utilisation_price_micros_per_mwh // 3_600_000_000  # joules in a megawatt hour
                 for what, owner, amount in (("AVAILABILITY", "", ready), ("UTILISATION", event, energy)):
