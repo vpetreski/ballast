@@ -71,12 +71,12 @@ log driver replaces an agent that would need the Docker socket, which is as good
 ## What it costs
 
 `./ballast memory` reads the kernel's own numbers. The sum of all peaks, file cache included, against a target of 3,072 MiB: three quarters of what
-Docker Desktop takes by default on a laptop with 8 GB.
+Docker Desktop takes by default on a laptop with 8 GB. Rounded to hundreds; the exact numbers of the last run are in `reports/`.
 
 | | 50 homes | 10,000 homes |
 |---|---:|---:|
-| `./ballast up` | @PLAIN50@ MiB | @PLAIN10K@ MiB |
-| `./ballast up --observe` | @OBS50@ MiB | @OBS10K@ MiB, **over the target** |
+| `./ballast up` | 1,500 MiB | 2,900 MiB |
+| `./ballast up --observe` | 2,400 MiB | 3,900 MiB, **over the target** |
 
 `python3 checks/traces.py` fails if a service that handles an award or an event is missing from the traces, or a link is.
 
