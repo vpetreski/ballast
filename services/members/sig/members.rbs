@@ -85,6 +85,7 @@ module Members
   end
 
   class Award < Data
+    def self.members: () -> Array[Symbol]
     attr_reader message_id: String
     attr_reader award_id: String
     attr_reader period_start_us: Integer
@@ -98,6 +99,7 @@ module Members
   end
 
   class Delivery < Data
+    def self.members: () -> Array[Symbol]
     attr_reader message_id: String
     attr_reader event_id: String
     attr_reader award_id: String
@@ -118,6 +120,7 @@ module Members
   end
 
   class Manifest < Data
+    def self.members: () -> Array[Symbol]
     attr_reader message_id: String
     attr_reader event_id: String
     attr_reader award_id: String
@@ -271,6 +274,7 @@ module Members
     AWARD: String
     DELIVERY: String
     MANIFEST: String
+    private def self.append: (String table, Array[Symbol] key, Array[Symbol] columns) -> String
     GRID_EVENT: String
     REJECT: String
     ADVANCE: String

@@ -19,6 +19,12 @@ class Ledger
     @revision = Hash.new(0)
   end
 
+  # A wrong manifest parks the event, so nothing is booked. Then the right one comes again, word for word.
+  def confuse(event_id)
+    right = @manifests.rfind { it.event_id == event_id }
+    @manifests.push(right.with(message_id: "wrong-#{event_id}", armed_w: right.armed_w / 2), right)
+  end
+
   # Books an event. Called again for the same event, it cancels what it booked before and books the correction.
   def settle(event_id, homes, at_us:, armed_w: @award.awarded_w)
     @revision[event_id] += 1

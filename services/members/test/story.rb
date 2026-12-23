@@ -62,6 +62,7 @@ module Story
         homes = devices.map { random_home(it, random) }
         ledger.settle(event.event_id, homes, at_us: event.closed_at_us, armed_w: random.rand(0..(award.awarded_w * 2)))
       end
+      ledger.confuse(event.event_id) if random.rand(3).zero?
     end
     Island.new(award:, ledger:, devices:, grid_events:)
   end

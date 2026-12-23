@@ -21,19 +21,24 @@ module Members
               (excluded.entry_id, excluded.account_id, excluded.kind, excluded.amount_micros, excluded.currency,
                excluded.award_id, excluded.event_id, excluded.reverses_entry_id)
     SQL
-    AWARD = <<~SQL
-      insert into awards (message_id, award_id, period_start_us, period_end_us, awarded_w, availability_micros_per_mw_h,
-                          utilisation_micros_per_mwh, currency)
-      values ($1, $2, $3, $4, $5, $6, $7, $8) on conflict do nothing
-    SQL
-    DELIVERY = <<~SQL
-      insert into deliveries (message_id, event_id, award_id, device_id, from_us, to_us, owed_j, evidence_j, metered_j,
-                              accepted_j, verdict)
-      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) on conflict do nothing
-    SQL
-    MANIFEST = <<~SQL
-      insert into manifests (message_id, event_id, award_id, armed_w) values ($1, $2, $3, $4) on conflict do nothing
-    SQL
+    # Appends a row, unless it says the same as the newest one about the same thing.
+    def self.append(table, key, columns)
+      values = columns.each_with_index.to_h do |name, index|
+        [name, "$#{index + 1}::#{name.match?(/_(us|w|j|mwh|mw_h)\z/) ? 'bigint' : 'text'}"]
+      end
+      same = key.map { "#{it} = #{values.fetch(it)}" }.join(" and ")
+      <<~SQL
+        insert into #{table} (#{columns.join(', ')})
+        select #{values.values.join(', ')}
+         where row(#{values.values.join(', ')}) is distinct from
+               (select row(#{columns.join(', ')}) from #{table} where #{same} order by seq desc limit 1)
+      SQL
+    end
+    private_class_method :append
+
+    AWARD = append("awards", %i[award_id], Award.members)
+    DELIVERY = append("deliveries", %i[device_id event_id], Delivery.members)
+    MANIFEST = append("manifests", %i[event_id], Manifest.members)
     # A closed event stays closed when its opening arrives again.
     GRID_EVENT = <<~SQL
       insert into grid_events as e (event_id, opened_at_us, closed_at_us, nadir_uhz) values ($1, $2, $3, $4)
