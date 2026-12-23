@@ -24,5 +24,6 @@ ENV LANG=C.UTF-8 RELEASE_DISTRIBUTION=none RELEASE_TMP=/tmp
 USER 10001
 EXPOSE 7440
 # Schedulers that find nothing to do go to sleep at once instead of burning the processor time of the container.
-ENV ERL_FLAGS="+S 4:4 +sbwt none +sbwtdcpu none +sbwtdio none"
+# Erlang makes its port table as large as the limit for open files. Where there is none, that takes over a gigabyte: hence +Q.
+ENV ERL_FLAGS="+S 4:4 +sbwt none +sbwtdcpu none +sbwtdio none +Q 65536"
 ENTRYPOINT ["/app/bin/pulse", "start"]

@@ -18,7 +18,6 @@ defmodule Pulse.Instance do
       readings_topic: readings_topic,
       events_topic: events_topic,
       group: readings_topic,
-      group_session_s: 6,
       http_port: http_port
     ]
 

@@ -3,7 +3,7 @@ defmodule Pulse.IntegrationTest do
 
   use ExUnit.Case
 
-  alias Pulse.{Broker, Detector, Instance, Island, Question, Repo}
+  alias Pulse.{Broker, Detector, District, Instance, Island, Question, Repo}
 
   @moduletag :integration
   @moduletag timeout: 300_000
@@ -66,7 +66,7 @@ defmodule Pulse.IntegrationTest do
 
     for scope <- ["grid", "district-03"], metric <- ["frequency_median_uhz", "homes_power_w", "reporting"] do
       question = %{"scope" => scope, "metric" => metric, "from_us" => "0", "to_us" => "#{to_s}000000", "step" => "1"}
-      {:ok, question} = Question.parse(question)
+      {:ok, question} = Question.parse(question, Island.scenario().districts)
       Broker.patiently(fn -> match?({:ok, _}, Instance.call(instance, Question, :answer, [question])) end)
       {:ok, answer} = Instance.call(instance, Question, :answer, [question])
       assert length(answer.rows) == to_s
@@ -132,6 +132,32 @@ defmodule Pulse.IntegrationTest do
     assert_told(topics, trip())
   end
 
+  test "killed while the homes go on talking, before the grid falls: nobody is missing in the history, and the event has its name",
+       topics do
+    # The next pulse is at work at once, like one that starts again within a second. Kafka lets it in up to ten seconds
+    # after the kill.
+    [first, next] = [start(topics), start(topics, 17_442)]
+    Broker.patiently(fn -> Instance.on_duty?(first) end)
+
+    # The trip as it happens, four times as fast.
+    homes =
+      Task.async(fn ->
+        for second <- 0..150 do
+          :ok = Broker.send_readings(topics.readings, trip() |> between(second, second + 1))
+          Process.sleep(250)
+        end
+      end)
+
+    Broker.patiently(fn -> match?(%{status: 200}, get("/v1/grid")) end)
+    Instance.kill(first)
+
+    [_median, _power, reporting | _] = history(next, 140)
+    said = trip() |> Enum.frequencies_by(&District.second(&1.at_us)) |> Enum.sort() |> Enum.take(140)
+    assert reporting.rows == Enum.map(said, &Tuple.to_list/1)
+    assert_told(topics, trip())
+    Task.await(homes, 120_000)
+  end
+
   test "a second pulse waits, and takes over in the middle of an event", topics do
     first = start(topics)
     Broker.patiently(fn -> Instance.on_duty?(first) end)
@@ -147,19 +173,48 @@ defmodule Pulse.IntegrationTest do
   end
 
   test "loses the database in the middle of an event, and goes on when it is back", topics do
-    instance = start(topics)
+    start(topics)
     :ok = Broker.send_readings(topics.readings, trip() |> between(0, 12))
     Broker.patiently(fn -> length(Broker.told(topics.events)) == 1 end)
-    work = Instance.call(instance, Process, :whereis, [Pulse.Work])
+    assert get("/v1/grid").status == 200
+    {:ok, stream} = :gen_tcp.connect(~c"localhost", 17_441, [:binary, active: false])
+    :ok = :gen_tcp.send(stream, "GET /v1/grid/stream HTTP/1.1\r\nhost: pulse\r\n\r\n")
 
-    Repo.query!("""
-    select pg_terminate_backend(pid) from pg_stat_activity
-    where datname = current_database() and pid <> pg_backend_pid()
-    """)
+    Repo.checkout(fn ->
+      Repo.query!("""
+      select pg_terminate_backend(pid) from pg_stat_activity
+      where datname = current_database() and pid <> pg_backend_pid()
+      """)
 
-    Broker.patiently(fn -> Instance.call(instance, Process, :whereis, [Pulse.Work]) not in [nil, work] end)
+      # Somebody else is faster, so this pulse stays off duty for as long as this connection lasts.
+      Repo.query!("select pg_advisory_lock(hashtext('pulse on duty'))")
+      assert read_to_the_end(stream) =~ ~s(data: {)
+      assert get("/v1/grid").status == 503
+      assert get("/healthz").status == 503
+      Repo.query!("select pg_advisory_unlock(hashtext('pulse on duty'))")
+    end)
+
+    Broker.patiently(fn -> get("/healthz").status == 200 end)
     :ok = Broker.send_readings(topics.readings, trip() |> between(12, 151))
     assert_told(topics, trip())
+  end
+
+  defp get(path) do
+    {:ok, _} = Application.ensure_all_started(:inets)
+    url = String.to_charlist("http://localhost:17441" <> path)
+
+    with {:ok, {{_, status, _}, _headers, _body}} <- :httpc.request(:get, {url, []}, [timeout: 5_000], []),
+         do: %{status: status}
+  end
+
+  # A chunked answer ends with an empty chunk.
+  defp read_to_the_end(socket, text \\ "") do
+    if String.ends_with?(text, "\r\n0\r\n\r\n") do
+      text
+    else
+      {:ok, more} = :gen_tcp.recv(socket, 0, 10_000)
+      read_to_the_end(socket, text <> more)
+    end
   end
 
   test "a district that crashes comes back by itself, and the others never notice", topics do
