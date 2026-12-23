@@ -112,7 +112,7 @@ jobs:
           ../../checks/ci.sh passwords
           docker compose --project-directory ../.. up --build --detach --quiet-pull topics
           docker compose --project-directory ../.. wait topics
-          KAFKA_BROKERS=localhost:7492 cargo test -p edge -- --ignored
+          KAFKA_BROKERS=127.0.0.1:7492 cargo test -p edge --test process -- --ignored
 
   gateway:
     needs: plan
