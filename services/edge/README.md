@@ -96,7 +96,7 @@ It writes a clock of its own into that Kafka, which confuses the services that r
 
 ```sh
 ../../ballast up
-KAFKA_BROKERS=localhost:7492 cargo test -p edge --test process -- --ignored
+KAFKA_BROKERS=127.0.0.1:7492 cargo test -p edge --test process -- --ignored
 ../../ballast down
 ```
 
