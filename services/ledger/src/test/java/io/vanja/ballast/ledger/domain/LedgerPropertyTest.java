@@ -1,8 +1,10 @@
 package io.vanja.ballast.ledger.domain;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -101,18 +103,59 @@ class LedgerPropertyTest {
     });
   }
 
+  /**
+   * An award of 4 kW for an hour at 1 a megawatt and hour is worth 4,000 if all of it was armed.
+   */
+  @Test
+  void standingReadyIsPaidForTheLeastThatWasArmedInAnyEventWhateverComesFirst() {
+    forEachStory(random -> {
+      List<Fact> facts = new ArrayList<>();
+      facts.add(new Award("m", "award", 0, 3_600_000_000L, 4_000, 1_000_000, 0, "ISL"));
+      long least = 4_000;
+      for (int e = random.nextInt(4); e >= 0; e--) {
+        String event = "event-" + e;
+        Delivery home = new Delivery("d" + e, event, "award", "home-1", 9, 9, 9, Verdict.DELIVERED);
+        facts.add(home);
+        long armed = 0;
+        for (int version = random.nextInt(3); version >= 0; version--) { // the last one counts
+          armed = random.nextInt(6_000);
+          facts.add(Story.manifest("m" + e + "-" + version, event, "award", List.of(home), armed));
+        }
+        least = Math.min(least, armed);
+      }
+      long paid =
+          Story.balances(settle(random, facts).journal.values()).getOrDefault("operator", 0L);
+      assertEquals(-least, paid);
+    });
+  }
+
+  @Test
+  void theRightManifestSentAgainRepairsAParkedEvent() {
+    var home = new Delivery("d", "event", "award", "home-1", 100, 100, 100, Verdict.DELIVERED);
+    var right = Story.manifest("m", "event", "award", List.of(home), 4_000);
+    var wrong = new Manifest("m2", "event", "award", 0, 1, 101, right.sha256(), 4_000);
+    var store = new MemoryStore();
+    var ledger = new Ledger(store);
+    ledger.accept(List.of(home, wrong, right, wrong));
+    assertInstanceOf(Outcome.Waiting.class, store.outcomes.get("event"));
+    ledger.accept(List.of(new Award("a", "award", 0, 3_600_000_000L, 4_000, 1, 1, "ISL")));
+    assertInstanceOf(Outcome.Parked.class, store.outcomes.get("event"));
+    ledger.accept(List.of(right));
+    assertInstanceOf(Outcome.Settled.class, store.outcomes.get("event"));
+  }
+
   @Test
   void aManifestThatDoesNotMatchPaysNobody() {
     forEachStory(random -> {
       Delivery honest =
           new Delivery("m1", "event", "award", "home-1", 100, 100, 100, Verdict.DELIVERED);
-      Manifest good = Story.manifest("m2", "event", "award", List.of(honest));
+      Manifest good = Story.manifest("m2", "event", "award", List.of(honest), 4_000);
       Manifest bad =
           switch (random.nextInt(4)) {
-            case 0 -> new Manifest("m2", "event", "award", 0, 0, 100, good.sha256());
-            case 1 -> new Manifest("m2", "event", "award", 0, 1, 101, good.sha256());
-            case 2 -> new Manifest("m2", "event", "award", 0, 1, 100, "0".repeat(64));
-            default -> new Manifest("m2", "event", "other", 0, 1, 100, good.sha256());
+            case 0 -> new Manifest("m2", "event", "award", 0, 0, 100, good.sha256(), 4_000);
+            case 1 -> new Manifest("m2", "event", "award", 0, 1, 101, good.sha256(), 4_000);
+            case 2 -> new Manifest("m2", "event", "award", 0, 1, 100, "0".repeat(64), 4_000);
+            default -> new Manifest("m2", "event", "other", 0, 1, 100, good.sha256(), 4_000);
           };
       MemoryStore books = new MemoryStore();
       Ledger ledger = new Ledger(books);
@@ -125,7 +168,7 @@ class LedgerPropertyTest {
       assertTrue(books.outcomes.get("event") instanceof Outcome.Parked);
       assertTrue(books.journal.isEmpty());
 
-      ledger.accept(List.of(Story.manifest("m5", "event", "award", List.of(honest))));
+      ledger.accept(List.of(Story.manifest("m5", "event", "award", List.of(honest), 4_000)));
       assertEquals(new Outcome.Settled(), books.outcomes.get("event"));
     });
   }

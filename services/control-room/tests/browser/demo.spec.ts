@@ -3,6 +3,7 @@ import {
   expect,
   island,
   landOutsideItsMap,
+  mapIsExact,
   moveTo,
   namesCutOff,
   overflow,
@@ -101,7 +102,7 @@ test("the controls compute a new island at once, and the page admits when the cl
 test("the map becomes exact, agrees with the islands, and sets the controls", async ({ page, demo }) => {
   await page.goto(demo.url);
   const map = page.locator(".paper");
-  await expect(map).toHaveAttribute("data-exact", "true");
+  await mapIsExact(page);
   await expect(page.locator(".boundary")).toContainText(
     "With an inertia of 3.0 s, the cloud is good enough up to a round trip of 0.60 s",
   );
@@ -109,6 +110,20 @@ test("the map becomes exact, agrees with the islands, and sets the controls", as
   await expect(island(page, "C").locator(".out dd")).toHaveText(/^0 /);
   await moveTo(page, "Cloud round trip", 0.65);
   await expect(island(page, "C").locator(".out dd")).toHaveText(/^500 /);
+
+  // Between two rows of the map, where a neighbour's result would be wrong.
+  const kept = async () => (await island(page, "C").locator(".out dd").textContent())?.startsWith("0 ");
+  for (const inertia of [2.5, 3.1, 4.7]) {
+    await moveTo(page, "Inertia", inertia);
+    const sentence = page.locator(".boundary p[aria-live]");
+    await expect(sentence).toContainText(`With an inertia of ${inertia} s`);
+    const text = await sentence.textContent();
+    const longest = Number(/up to a round trip of (\S+) s/.exec(text ?? "")?.[1]);
+    await moveTo(page, "Cloud round trip", longest);
+    expect(await kept(), `${text}`).toBe(true);
+    await moveTo(page, "Cloud round trip", longest + 0.05);
+    expect(await kept(), `${text}`).toBe(false);
+  }
 
   await map.scrollIntoViewIfNeeded();
   const box = await map.boundingBox();
@@ -292,7 +307,7 @@ for (const width of [320, 390, 1024, 1440, 2560]) {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(demo.url);
-    await expect(page.locator(".paper")).toHaveAttribute("data-exact", "true");
+    await mapIsExact(page);
     expect(await seriousFindings(page)).toEqual([]);
     expect(await overflow(page)).toBe(0);
     expect(await landOutsideItsMap(page)).toEqual([]);

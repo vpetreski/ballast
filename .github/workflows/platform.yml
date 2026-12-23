@@ -1,0 +1,44 @@
+# The platform: what is checked without a cloud, and without anything that could reach one.
+#   static  formats, Terraform tests with mocked providers, policies, chart. About a minute, most of it for building the image with
+#           the tools. check.yml calls it when checks/ci.sh finds that a change touches the platform, and its verdict covers it.
+#   kind    only when somebody starts this file by hand and asks for it: the whole system on a real cluster inside the runner.
+# Neither job has a secret or a cloud credential, and nothing here can apply anything.
+name: platform
+
+on:
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      kind: {type: boolean, default: false, description: Also the whole system on a real cluster (up to an hour)}
+
+permissions: {}
+
+concurrency:
+  group: platform-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  static:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions: {contents: read}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - run: infra/policy/check.sh
+
+  kind:
+    if: inputs.kind # a call from check.yml has no such input, so this is false there, also when check.yml was started by hand
+    needs: static
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    permissions: {contents: read}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      # The runner has Docker, kubectl and Python. Only kind is pinned here, by hand and by its checksum.
+      - run: |
+          curl --fail --silent --show-error --location --output kind https://kind.sigs.k8s.io/dl/v0.33.0/kind-linux-amd64
+          echo "aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d  kind" | sha256sum --check
+          sudo install kind /usr/local/bin/kind && rm kind
+      - run: infra/kubernetes/kind.sh

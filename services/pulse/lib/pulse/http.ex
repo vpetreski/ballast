@@ -1,10 +1,10 @@
 defmodule Pulse.Http do
   @moduledoc "The HTTP interface: README.md, section HTTP."
 
-  use Plug.Router
+  use Plug.Router, copy_opts_to_assign: :districts
   use Plug.ErrorHandler
 
-  alias Pulse.{Live, Question, Store}
+  alias Pulse.{Live, Question, Scenario, Store}
 
   # Up to ten pictures a second.
   @picture_ms 100
@@ -18,12 +18,12 @@ defmodule Pulse.Http do
 
   def child_spec(_) do
     Bandit.child_spec(
-      plug: __MODULE__,
+      plug: {__MODULE__, Scenario.load(Application.fetch_env!(:pulse, :scenario_file)).districts},
       port: Application.fetch_env!(:pulse, :http_port),
       startup_log: false,
       thousand_island_options: [
         num_acceptors: 4,
-        # Streams never end by themselves, so there is nothing to wait for.
+        # Streams do not end by themselves on duty, so there is nothing to wait for.
         shutdown_timeout: 1_000,
         # Little room between pulse and a slow browser: what waits in a socket is already old.
         transport_options: [sndbuf: 4_096, send_timeout: 10_000]
@@ -39,7 +39,7 @@ defmodule Pulse.Http do
 
   get "/v1/grid" do
     case Live.newest() do
-      nil -> json(conn, 503, %{error: "no reading yet"})
+      nil -> json(conn, 503, %{error: "no picture at the moment"})
       picture -> conn |> put_resp_content_type("application/json") |> send_resp(200, picture)
     end
   end
@@ -57,7 +57,7 @@ defmodule Pulse.Http do
   end
 
   get "/v1/telemetry/query" do
-    with {:ok, question} <- Question.parse(conn.query_params),
+    with {:ok, question} <- Question.parse(conn.query_params, conn.assigns.districts),
          {:ok, answer} <- Question.answer(question) do
       json(conn, 200, answer)
     else
@@ -81,6 +81,8 @@ defmodule Pulse.Http do
     newest = Live.newest()
 
     cond do
+      # Off duty. The end tells the browser that what it shows is old. It asks again, and waits for the next picture.
+      shown != nil and newest == nil -> conn
       newest != shown -> send_on(conn, "data: #{newest}\n\n", newest)
       quiet_ms >= @quiet_ms -> send_on(conn, ": still here\n\n", newest)
       true -> pause(conn, newest, quiet_ms + @picture_ms)

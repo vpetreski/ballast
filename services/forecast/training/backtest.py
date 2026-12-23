@@ -100,7 +100,7 @@ def features(history: History, periods: np.ndarray) -> Floats:
 
 def boosted(history: History, kept: Floats, origin: int, test: np.ndarray) -> Floats:
     """Gradient boosting, one model per quantile, on the fleet's kept share."""
-    past = np.arange(origin - WINDOW * PERIODS_PER_DAY, origin)
+    past = np.arange(origin - WINDOW * PERIODS_PER_DAY, origin - 1)  # the last one is still running
     known, asked = features(history, past), features(history, test)
     out = [
         HistGradientBoostingRegressor(

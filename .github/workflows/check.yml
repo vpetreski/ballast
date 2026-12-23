@@ -1,0 +1,383 @@
+# Every pull request, every push to main, and once more in full from nightly.yml.
+#
+#   plan        reads the changed paths and decides which jobs run (checks/ci.sh, which has its own tests)
+#   repository  clocks, topics, links, secrets, and these workflows; always runs, about a minute
+#   SERVICE     one job for each directory in services/, with the command its README gives
+#   contracts   linted, and the generated code is what the messages give today
+#   model       the TLA+ design holds, and each version that was broken on purpose is refuted
+#   island      the browser module in services/control-room/vendor is what services/edge builds
+#   platform    the clouds, the chart and the policies, without a cloud: platform.yml
+#   stack       ./ballast up && ./ballast test && ./ballast down, on both processor types; on one also with traces and alerts
+#   verdict     the only check that a branch rule should require
+#
+# A change of contracts/, scenario/, conformance/, the platform or the workflows runs everything; so does any path that
+# checks/ci.sh does not know. `verdict` is red when a job failed or was cancelled, and also when one was skipped that the
+# plan wanted. So a filter that is wrong cannot look like success.
+#
+# While the repository is private, minutes cost money: a push or a pull request then runs plan, repository and verdict on
+# the smallest runner. The rest is started by hand, all of it or some jobs by name. Nothing has to change to go public.
+#
+# Nothing here needs a secret. Every job gets the right to read the code and no other, every action is pinned to a commit,
+# and text from outside reaches a script through the environment only.
+#
+# Dependabot moves the actions here and nothing else. The versions of Rust, Node, Java and the images in `docker run` are by hand,
+# the same as in the Dockerfile and the README of their module.
+#
+# A new service needs three things: a job, its name in `needs` of verdict, and its name in checks/ci.sh. Without them the
+# plan is red. Places for work that is not merged yet are marked PLUG.
+name: check
+run-name: ${{ inputs.only && format('check {0}', inputs.only) || '' }}
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Jobs, separated by spaces (edge gateway model stack ...). Empty: all"
+
+permissions: {}
+
+# A newer push to a pull request replaces the older run. On main every commit is checked to the end.
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions: {contents: read}
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {fetch-depth: 0, persist-credentials: false}
+      - run: checks/ci.sh test
+      - id: plan
+        run: checks/ci.sh plan | tee -a "$GITHUB_OUTPUT"
+        env:
+          EVENT: ${{ github.event_name }}
+          PRIVATE: ${{ github.event.repository.private }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          ONLY: ${{ inputs.only }}
+
+  repository:
+    needs: plan
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions: {contents: read}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {fetch-depth: 0, persist-credentials: false} # secrets are looked for in the whole history
+      - run: python3 checks/clocks.py
+      - run: python3 checks/topics.py
+      - run: python3 checks/links.py
+      # PLUG claims, arsenal: one line each, `- run: python3 checks/NAME.py`
+      - name: No secret in any commit
+        run: checks/ci.sh tool gitleaks && "$RUNNER_TEMP/bin/gitleaks" git --no-banner --redact .
+      - name: The workflows themselves
+        run: |
+          checks/ci.sh tool actionlint && "$RUNNER_TEMP/bin/actionlint"
+          checks/ci.sh tool zizmor && "$RUNNER_TEMP/bin/zizmor" --offline .github
+
+  edge:
+    needs: plan
+    if: fromJSON(needs.plan.outputs.run).edge
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    permissions: {contents: read}
+    defaults: {run: {working-directory: services/edge}}
+    env: {RUST: 1.100.1} # by hand, together with services/edge/Dockerfile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - name: Rust and protoc
+        run: |
+          rustup toolchain install "$RUST" --profile minimal --component clippy,rustfmt && rustup default "$RUST"
+          sudo apt-get update --quiet=2 && sudo apt-get install --quiet=2 --no-install-recommends cmake g++ libprotobuf-dev protobuf-compiler
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            services/edge/target
+          key: edge-${{ runner.os }}-${{ runner.arch }}-${{ env.RUST }}-${{ hashFiles('services/edge/Cargo.lock', 'services/edge/Cargo.toml') }}
+      - run: cargo test
+      - run: cargo clippy --all-targets -- -D warnings && cargo fmt --check
+      - run: ../../checks/ci.sh tool cargo-deny && PATH="$RUNNER_TEMP/bin:$PATH" cargo deny check
+      - name: The clock, against a real Kafka
+        run: |
+          ../../checks/ci.sh passwords
+          docker compose --project-directory ../.. up --build --detach --quiet-pull topics
+          docker compose --project-directory ../.. wait topics
+          KAFKA_BROKERS=127.0.0.1:7492 cargo test -p edge --test process -- --ignored
+
+  gateway:
+    needs: plan
+    if: fromJSON(needs.plan.outputs.run).gateway
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    permissions: {contents: read}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ballast
+          key: gateway-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('services/gateway/go.sum', 'services/gateway/check') }}
+      - run: checks/ci.sh volume ballast-gateway-mod && checks/ci.sh volume ballast-gateway-build
+      - run: services/gateway/check
+      - run: sudo chown -R "$USER" ~/.cache/ballast # written by root in the containers, read by the cache
+
+  pulse:
+    needs: plan
+    if: fromJSON(needs.plan.outputs.run).pulse
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    permissions: {contents: read}
+    env: {BALLAST_PORTS: 175}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            services/pulse/deps
+            services/pulse/_build
+          key: pulse-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('services/pulse/mix.lock', 'services/pulse/mix.exs', 'services/pulse/README.md') }}
+      - name: Elixir in a container
+        run: |
+          docker run --name ballast-pulse-dev --detach --volume "$PWD":/ballast --volume "$PWD/scenario":/scenario:ro --workdir /ballast/services/pulse elixir:1.20.5-otp-29-slim sleep infinity
+          docker exec ballast-pulse-dev sh -c 'apt-get update && apt-get install -y --no-install-recommends ca-certificates git cmake make g++ && mix local.hex --force && mix local.rebar --force && mix deps.get'
+      - name: Kafka and PostgreSQL
+        run: |
+          checks/ci.sh passwords
+          docker compose --project-name ballast-pulse-dev up --detach --quiet-pull --wait kafka postgres
+          docker compose --project-name ballast-pulse-dev run --rm topics
+          docker network connect ballast-pulse-dev_default ballast-pulse-dev
+          docker compose --project-name ballast-pulse-dev exec postgres createdb --username postgres --owner pulse pulse_test
+      - run: docker exec --env-file .env ballast-pulse-dev mix check
+      - run: sudo chown -R "$USER" services/pulse # written by root in the container, read by the cache
+
+  dispatch:
+    needs: plan
+    if: fromJSON(needs.plan.outputs.run).dispatch
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    permissions: {contents: read}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: gradle
+          cache-dependency-path: |
+            services/dispatch/**/*.gradle.kts
+            services/dispatch/gradle/wrapper/gradle-wrapper.properties
+      - run: cd services/dispatch && ./gradlew check
+
+  forecast:
+    needs: plan
+    if: fromJSON(needs.plan.outputs.run).forecast
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    permissions: {contents: read}
+    env: {UV_PYTHON: 3.14.11}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: {version: 0.14.0, enable-cache: true, cache-dependency-glob: services/forecast/uv.lock, cache-suffix: forecast}
+      - run: services/forecast/check
+
+  copilot:
+    needs: plan
+    if: fromJSON(needs.plan.outputs.run).copilot
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    permissions: {contents: read}
+    env: {UV_PYTHON: 3.14.11}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: {version: 0.14.0, enable-cache: true, cache-dependency-glob: services/copilot/uv.lock, cache-suffix: copilot}
+      - run: services/copilot/check
+
+  market:
+    needs: plan
+    if: fromJSON(needs.plan.outputs.run).market
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    permissions: {contents: read}
+    defaults: {run: {working-directory: services/market}}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ballast
+          key: market-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('services/market/**/packages.lock.json') }}
+      - run: ../../checks/ci.sh volume ballast-market-nuget
+      - name: Tests, with real Kafka and PostgreSQL
+        run: |
+          docker run --rm -v "$PWD/../..":/ballast -w /ballast/services/market -v ballast-market-nuget:/root/.nuget/packages \
+            -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal \
+            --add-host host.docker.internal:host-gateway mcr.microsoft.com/dotnet/sdk:11.0.101-resolute dotnet test --project tests
+      - name: Format
+        run: |
+          docker run --rm -v "$PWD/../..":/ballast -w /ballast/services/market -v ballast-market-nuget:/root/.nuget/packages \
+            mcr.microsoft.com/dotnet/sdk:11.0.101-resolute dotnet format --verify-no-changes
+      - run: sudo chown -R "$USER" ~/.cache/ballast
+
+  ledger:
+    needs: plan
+    if: fromJSON(needs.plan.outputs.run).ledger
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    permissions: {contents: read}
+    defaults: {run: {working-directory: services/ledger}}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ballast
+          key: ledger-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('services/ledger/*.gradle.kts') }}
+      - run: ../../checks/ci.sh volume ballast-ledger-gradle
+      - name: Format, compiler checks and all tests, with real Kafka and PostgreSQL
+        run: |
+          docker run --rm -v "$PWD/../..":/ballast -w /ballast/services/ledger -v ballast-ledger-gradle:/home/gradle/.gradle \
+            -v /var/run/docker.sock:/var/run/docker.sock -e GRADLE_USER_HOME=/home/gradle/.gradle \
+            -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal --add-host host.docker.internal:host-gateway \
+            gradle:9.8.1-jdk25 gradle check
+      - run: sudo chown -R "$USER" ~/.cache/ballast
+
+  members:
+    needs: plan
+    if: fromJSON(needs.plan.outputs.run).members
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    permissions: {contents: read}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: {node-version: 26.15.1, cache: npm, cache-dependency-path: services/members/browser/package-lock.json}
+      - run: cd services/members/browser && npm ci && npx playwright install-deps chromium
+      - run: services/members/check
+
+  control-room:
+    needs: plan
+    if: fromJSON(needs.plan.outputs.run).control-room
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    permissions: {contents: read}
+    defaults: {run: {working-directory: services/control-room}}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: {node-version: 26.15.1, cache: npm, cache-dependency-path: services/control-room/package-lock.json}
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build && npm run budget
+      - run: npx playwright install-deps chromium webkit
+      - run: npx playwright install chromium webkit && npm run test:browser
+      - run: npm run test:door
+
+  contracts:
+    needs: plan
+    if: fromJSON(needs.plan.outputs.run).contracts
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions: {contents: read}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - run: checks/ci.sh tool buf && "$RUNNER_TEMP/bin/buf" lint contracts
+      - name: The generated code is up to date
+        run: |
+          rm -r contracts/gen
+          ./ballast contracts
+          git add --all contracts/gen && git diff --cached --stat --exit-code
+
+  model:
+    needs: plan
+    if: fromJSON(needs.plan.outputs.run).model
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions: {contents: read}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - run: spec/check.sh
+
+  island:
+    needs: plan
+    if: fromJSON(needs.plan.outputs.run).island
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    permissions: {contents: read}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: {node-version: 26.15.1, package-manager-cache: false}
+      - run: cd services/control-room && npm run island:check
+
+  platform:
+    needs: plan
+    if: fromJSON(needs.plan.outputs.run).platform
+    permissions: {contents: read}
+    uses: ./.github/workflows/platform.yml # zizmor: ignore[self-repository] actionlint does not know the new "$/" yet
+
+  stack:
+    needs: plan
+    if: fromJSON(needs.plan.outputs.run).stack
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-26.04, ubuntu-26.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions: {contents: read}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - run: ./ballast up && ./ballast test && ./ballast down
+      - name: Once more, watched, and every service has said what it did
+        if: matrix.runner == 'ubuntu-26.04'
+        run: ./ballast up --observe && ./ballast test && python3 checks/traces.py && ./ballast down
+      - name: The alerts fire when they should
+        if: matrix.runner == 'ubuntu-26.04'
+        run: docker run --rm -v "$PWD/infra/observability:/o:ro" -w /o --entrypoint promtool prom/prometheus:v3.17.0 test rules alerts.test.yaml
+      - if: failure()
+        run: ./ballast status; ./ballast logs --tail 200
+
+  code-scanning:
+    needs: plan
+    if: fromJSON(needs.plan.outputs.run).code-scanning
+    permissions: {contents: read, security-events: write}
+    uses: ./.github/workflows/codeql.yml # zizmor: ignore[self-repository] actionlint does not know the new "$/" yet
+
+  verdict:
+    # Started by hand it has another name, so that a run of two jobs cannot satisfy the branch rule.
+    name: ${{ github.event_name == 'workflow_dispatch' && 'verdict (by hand)' || 'verdict' }}
+    needs:
+      [plan, repository, edge, gateway, pulse, dispatch, forecast, copilot, market, ledger, members, control-room, contracts, model, island, platform, stack, code-scanning]
+    if: always()
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions: {contents: read}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - run: checks/ci.sh verdict
+        env:
+          NEEDS: ${{ toJSON(needs) }}

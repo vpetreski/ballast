@@ -40,8 +40,9 @@ test("the story is told in sentences that change only with the facts", () => {
   expect(narrate(2, { A: 80, B: 0, C: 0 })).toMatch(/B and C keep every light on/);
 });
 
-test("the map in words", () => {
-  expect(boundary(3, 0.65, 9)).toMatch(/up to a round trip of 0\.65 s/);
-  expect(boundary(9.2, 3, 9)).toMatch(/every round trip on this map/);
-  expect(boundary(1, null, null)).toMatch(/even a cloud without any delay is too late/);
+test("the map in words, and never a cloud that is to blame for what the homes cannot do", () => {
+  expect(boundary(3, 40, 0.6)).toMatch(/3\.0 s, the cloud is good enough up to a round trip of 0\.60 s/);
+  expect(boundary(9.2, 40, 3)).toMatch(/every round trip on this map/);
+  expect(boundary(1, 40, null)).toMatch(/lights go out even where every home acts by itself/);
+  expect(boundary(3, 0, null)).toBe("No home has sold any power, so the cloud has nothing to command.");
 });

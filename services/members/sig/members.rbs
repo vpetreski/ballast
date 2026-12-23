@@ -1,0 +1,425 @@
+# The promises between the parts of this service. Steep checks the code in lib against them.
+module Members
+  LOG: Logger
+
+  module Decimal
+    def self?.exact: (Integer | Rational number, ?places: Integer) -> String
+    def self?.finite?: (Integer | Rational number) -> bool
+  end
+
+  class Money < Data
+    attr_reader micros: Integer
+    attr_reader currency: String
+    def self.new: (micros: Integer, currency: String) -> instance
+    def with: (?micros: Integer, ?currency: String) -> Money
+    def to_h: () -> { micros: Integer, currency: String }
+    def +: (Money other) -> Money
+    def abs: () -> Money
+    def zero?: () -> bool
+    def negative?: () -> bool
+    def digits: () -> String
+  end
+
+  class Factor < Data
+    attr_reader number: Rational
+    attr_reader text: String
+    attr_reader divides: bool
+    def self.new: (number: Rational, text: String, divides: bool) -> instance
+    def self.times: (Integer | Rational number, String unit) -> Factor
+    def self.over: (Integer | Rational number, String unit) -> Factor
+    def self.percent: (Integer number) -> Factor
+    def self.price: (Rational number, String unit) -> Factor
+    def self.money: (Money money) -> Factor
+    def with: (?number: Rational, ?text: String, ?divides: bool) -> Factor
+  end
+
+  class Calculation < Data
+    attr_reader currency: String
+    attr_reader factors: Array[Factor]
+    def self.new: (currency: String, factors: Array[Factor]) -> instance
+    def self.of: (String currency, *Factor factors) -> Calculation
+    def result: () -> Money
+    def explains?: (Money money) -> bool
+  end
+
+  module Clock
+    def self.monotonic: () -> Float
+  end
+
+  module Tariff
+    FEE_PERCENT: Integer
+    SHORTFALL_PERCENT: Integer
+    JOULES_PER_KWH: Integer
+    US_PER_HOUR: Integer
+    def self?.standing_ready: (Award award, Integer armed_w, Integer homes) -> Calculation
+    def self?.energy: (Award award, Integer joules, *Factor factors) -> Calculation
+    def self?.shortfall: (Award award, Integer joules) -> Calculation
+    def self?.fee: (Money earned) -> Calculation
+    def self?.taken_back: (Money earned) -> Calculation
+    def self?.hours: (Integer microseconds) -> Array[Factor]
+  end
+
+  type kind = :availability | :utilisation | :penalty | :fee | :reversal
+  type verdict = :delivered | :short | :absent | :disputed
+  # What the money is for: [award_id, event_id], or [award_id, nil] for standing ready.
+  type reason = [String, String?]
+
+  class Posting < Data
+    attr_reader posting_id: String
+    attr_reader entry_id: String
+    attr_reader account_id: String
+    attr_reader kind: kind
+    attr_reader money: Money
+    attr_reader award_id: String
+    attr_reader event_id: String?
+    attr_reader reverses_entry_id: String?
+    attr_reader event_time_us: Integer
+    def self.new: (posting_id: String, entry_id: String, account_id: String, kind: kind, money: Money, award_id: String,
+                   event_id: String?, reverses_entry_id: String?, event_time_us: Integer) -> instance
+                | (**untyped) -> instance
+    def to_h: () -> Hash[Symbol, untyped]
+    def reason: () -> reason
+    def reversal?: () -> bool
+    def earning?: () -> bool
+    def follows_earning?: () -> bool
+  end
+
+  class Award < Data
+    def self.members: () -> Array[Symbol]
+    attr_reader message_id: String
+    attr_reader award_id: String
+    attr_reader period_start_us: Integer
+    attr_reader period_end_us: Integer
+    attr_reader awarded_w: Integer
+    attr_reader availability_micros_per_mw_h: Integer
+    attr_reader utilisation_micros_per_mwh: Integer
+    attr_reader currency: String
+    def self.new: (**untyped) -> instance
+    def to_h: () -> Hash[Symbol, untyped]
+  end
+
+  class Delivery < Data
+    def self.members: () -> Array[Symbol]
+    attr_reader message_id: String
+    attr_reader event_id: String
+    attr_reader award_id: String
+    attr_reader device_id: String
+    attr_reader from_us: Integer
+    attr_reader to_us: Integer
+    attr_reader owed_j: Integer
+    attr_reader evidence_j: Integer
+    attr_reader metered_j: Integer
+    attr_reader accepted_j: Integer
+    attr_reader verdict: verdict
+    def self.new: (**untyped) -> instance
+    def to_h: () -> Hash[Symbol, untyped]
+    def reason: () -> reason
+    def disputed?: () -> bool
+    def missing_j: () -> Integer
+    def paid_j: () -> Integer
+  end
+
+  class Manifest < Data
+    def self.members: () -> Array[Symbol]
+    attr_reader message_id: String
+    attr_reader event_id: String
+    attr_reader award_id: String
+    attr_reader armed_w: Integer
+    def self.new: (**untyped) -> instance
+    def to_h: () -> Hash[Symbol, untyped]
+  end
+
+  class GridEvent < Data
+    attr_reader event_id: String
+    attr_reader opened_at_us: Integer
+    attr_reader closed_at_us: Integer?
+    attr_reader nadir_uhz: Integer
+    def self.new: (**untyped) -> instance
+    def to_h: () -> Hash[Symbol, untyped]
+    def closed?: () -> bool
+  end
+
+  class Account
+    ORDER: Hash[kind, Integer]
+    @currency: String
+    @cancelling: Hash[String?, Posting]
+    attr_reader postings: Array[Posting]
+    def initialize: (Array[Posting] postings, String currency) -> void
+    def empty?: () -> bool
+    def total: () -> Money
+    def sum: (Array[Posting] some) -> Money
+    def standing: () -> Array[Posting]
+    def corrections: () -> Array[[Posting, Posting]]
+    def cancelled?: (Posting posting) -> bool
+    def early: () -> Array[Posting]
+    def by_reason: () -> Hash[reason, Account]
+    def none: () -> Account
+  end
+
+  class Due < Data
+    attr_reader account: Account
+    attr_reader kind: kind
+    attr_reader calculation: Calculation
+    def self.new: (account: Account, kind: kind, calculation: Calculation) -> instance
+    def booked?: () -> bool
+  end
+
+  class Section
+    @awards: Array[Award]
+    @deliveries: Array[Delivery]
+    @manifests: Array[Manifest]
+    @shares: Hash[String, Integer]
+    attr_reader paid: Account
+    attr_reader held: Account
+    attr_reader grid_event: GridEvent?
+    def initialize: (paid: Account, held: Account, awards: Array[Award], deliveries: Array[Delivery],
+                     manifests: Array[Manifest], grid_event: GridEvent?, shares: Hash[String, Integer]) -> void
+    def award: () -> Award?
+    def delivery: () -> Delivery?
+    def event_id: () -> String?
+    def began_us: () -> Integer
+    def postings: () -> Array[Posting]
+    def armed_w: () -> Integer?
+    def homes: (Posting posting) -> Integer?
+    def calculation: (Posting posting) -> Calculation?
+    def complete?: () -> bool
+    def earned?: () -> bool
+
+    private
+
+    def candidates: (Posting posting) -> Array[Calculation]
+    def awards: () -> Array[Award]
+    def readiness: (Integer? homes) -> Array[Calculation]
+    def energies: () -> Array[[Award, Delivery]]
+    def earnings: (Posting posting) -> Array[Posting]
+    def dues: () -> Array[Due]
+    def due: (Account account, kind kind, Calculation calculation) -> Due
+    def taken_back?: () -> bool
+  end
+
+  class Statement
+    class Period < Data
+      attr_reader ready: Section
+      attr_reader events: Array[Section]
+      def self.new: (ready: Section, events: Array[Section]) -> instance
+      def sections: () -> Array[Section]
+      def award: () -> Award?
+      def complete?: () -> bool
+      def unpaid?: () -> bool
+    end
+
+    @awards: Hash[String, Array[Award]]
+    @deliveries: Hash[String?, Array[Delivery]]
+    @manifests: Hash[String, Array[Manifest]]
+    @grid_events: Hash[String?, GridEvent]
+    @shares: Hash[String, Integer]
+    @periods: Array[Period]
+    @sections: Hash[reason, Section]
+    attr_reader device_id: String
+    attr_reader paid: Account
+    attr_reader held: Account
+    def initialize: (device_id: String, postings: Array[Posting], ?awards: Array[Award], ?deliveries: Array[Delivery],
+                     ?manifests: Array[Manifest], ?grid_events: Array[GridEvent], ?shares: Hash[String, Integer]) -> void
+    def empty?: () -> bool
+    def total: () -> Money
+    def complete?: () -> bool
+    def periods: () -> Array[Period]
+    def to_h: () -> Hash[Symbol, untyped]
+
+    private
+
+    def sections: () -> Hash[reason, Section]
+    def section: (reason reason, Account paid, Account held) -> Section
+    def lines: (Account account) -> Array[Hash[Symbol, untyped]]
+  end
+
+  class Unusable < StandardError
+  end
+
+  type record = Posting | Award | Delivery | Manifest | GridEvent
+
+  module Decoder
+    ID: Regexp
+    LONG_ID: Regexp
+    ACCOUNT: Regexp
+    CURRENCY: Regexp
+    MESSAGES: Hash[String, untyped]
+    TOPICS: Array[String]
+    def self.decode: (String topic, String? payload) -> record
+
+    # Messages are untyped: the generated classes describe themselves only at run time.
+    private def self.posting: (untyped message) -> Posting
+    private def self.delivery: (untyped message) -> Delivery
+    private def self.manifest: (untyped message) -> Manifest
+    private def self.grid_event: (untyped message) -> GridEvent
+    private def self.award: (untyped message) -> Award
+    private def self.message_id: (untyped message) -> String
+    private def self.time: (untyped message) -> Integer
+    private def self.optional: (String what, String value, Regexp pattern) -> String?
+    private def self.text: (String what, String value, Regexp pattern) -> String
+    private def self.name: (String what, Symbol | Integer value, String prefix) -> untyped
+    private def self.require!: (boolish holds, String otherwise) -> void
+  end
+
+  module Database
+    MIGRATIONS: String
+    MIGRATION_LOCK: Integer
+    def self?.connect: () -> PG::Connection
+    def self?.migrate: (PG::Connection connection) -> void
+  end
+
+  class Projection
+    WRITER_LOCK: Integer
+    POSTING: String
+    AWARD: String
+    DELIVERY: String
+    MANIFEST: String
+    private def self.append: (String table, Array[Symbol] key, Array[Symbol] columns) -> String
+    GRID_EVENT: String
+    REJECT: String
+    ADVANCE: String
+    STATEMENTS: Hash[Symbol, String]
+    @connection: PG::Connection
+    def initialize: (PG::Connection connection) -> void
+    def claim: () -> bool
+    def transaction: [T] () { (PG::Connection) -> T } -> T
+    def offsets: () -> Hash[[String, Integer], Integer]
+    def keep: (record record) -> void
+    def reject: (Rdkafka::Consumer::Message message, String reason) -> void
+    def advance: (String topic, Integer partition, Integer next_offset) -> void
+
+    private
+
+    def run: (Symbol name, Array[untyped] values) -> Integer
+  end
+
+  interface _Closable
+    def close: () -> void
+  end
+
+  class Projector
+    BATCH: Integer
+    POLL_MS: Integer
+    CONSUMER: Hash[Symbol, untyped]
+    @stopping: bool
+    @caught_up: bool
+    @beat: Float?
+    @consumer: Rdkafka::Consumer?
+    def initialize: () -> void
+    def stop: () -> void
+    def run: () -> void
+    def ready?: () -> bool
+
+    private
+
+    def session: () -> void
+    def closing: [R < _Closable, T] (R resource) { (R) -> T } -> T
+    def assign: (Rdkafka::Consumer consumer, Hash[[String, Integer], Integer] offsets) -> Integer
+    def follow: (Rdkafka::Consumer consumer, Projection projection, Integer partitions) -> void
+    def ends: (Array[Rdkafka::RdkafkaError] errors) -> Integer
+    def project: (Projection projection, Array[Rdkafka::Consumer::Message] messages) -> void
+    def keep: (Projection projection, Rdkafka::Consumer::Message message) -> bool
+    def caught_up: () -> void
+    def pause: () -> void
+  end
+
+  class Reader
+    SHARES: String
+    @pool: ConnectionPool
+    def initialize: (Integer size) -> void
+    def statement: (String device_id) -> Statement
+    def rejected: () -> Integer
+
+    private
+
+    def snapshot: [T] (?again: bool) { (PG::Connection) -> T } -> T
+    def rows: [T] (PG::Connection connection, String sql, String value) { (Hash[Symbol, untyped]) -> T } -> Array[T]
+    def awards: (PG::Connection connection, Array[String] ids) -> Array[Award]
+    def manifests: (PG::Connection connection, Array[String] ids) -> Array[Manifest]
+    def grid_events: (PG::Connection connection, Array[String] ids) -> Array[GridEvent]
+    def posting: (Hash[Symbol, untyped] row) -> Posting
+    def delivery: (Hash[Symbol, untyped] row) -> Delivery
+    def list: (Array[String] values) -> String
+  end
+
+  module IslandTime
+    SECOND: Integer
+    DAY: Integer
+    def self?.moment: (Integer at_us) -> String
+    def self?.span: (Integer from_us, Integer to_us) -> String
+    def self?.duration: (Integer microseconds) -> String
+    def self?.day: (Integer at_us) -> Integer
+    def self?.clock: (Integer at_us) -> String
+  end
+
+  class Page
+    VIEWS: String
+    LAMP_W: Integer
+    LABELS: Hash[Symbol, String]
+    VERDICTS: Hash[Symbol, String]
+    @device_id: String
+    @statement: Statement
+    @content: String
+    @section: Section
+    @account: Account
+    @name: String
+    def self.template: (Symbol name) -> void
+    def self.of: (Statement statement) -> String
+    def self.missing: (String device_id) -> String
+    def self.unavailable: (String device_id) -> String
+    def initialize: (Statement statement) -> void
+    def render: (Symbol view) -> String
+
+    private
+
+    # Defined by the templates in views/.
+    def layout: () -> String
+    def entries: () -> String
+
+    def headline: () -> String
+    def summary: () -> Hash[String, Money]
+    def label: (Posting posting) -> String
+    def sum: (Calculation calculation) -> String
+    def table: (Section section, Account account, String name) -> String
+    def energies: (Delivery? delivery) -> Array[[String, Rational, Integer]]
+    def kwh: (Integer joules) -> String
+    def lamp: (Integer joules) -> String
+    def hertz: (Integer microhertz) -> String
+    def kilowatts: (Integer watts) -> String
+  end
+
+  module Telemetry
+    TRACE_CONTEXT: untyped
+    @messages: untyped
+    self.@messages: untyped
+    def self?.start: () -> void
+    def self?.stop: () -> void
+    def self?.batch: [T] (Array[Rdkafka::Consumer::Message] messages) { () -> T } -> T
+    def self?.request: [T] (Hash[String, untyped] env, String route) { () -> T } -> T
+    def self?.count: (String outcome, Integer messages) -> void
+    def self?.link: (untyped traceparent) -> untyped
+    def self?.tracer: () -> untyped
+  end
+
+  class Web
+    type answer = [Integer, Hash[String, String], untyped]
+    PUBLIC: String
+    HTML: Hash[String, String]
+    JSON_TYPE: Hash[String, String]
+    HEADERS: Hash[String, String]
+    @reader: Reader
+    @projector: Projector
+    @files: untyped
+    def self.broken: (Exception error) -> answer
+    def initialize: (Reader reader, Projector projector) -> void
+    def call: (Hash[String, untyped] env) -> answer
+
+    private
+
+    def answer: (Hash[String, untyped] env) -> answer
+    def health: () -> answer
+    def data: (String device) -> answer
+    def page: (String device) -> answer
+    def json: (Integer status, **untyped body) -> answer
+  end
+end

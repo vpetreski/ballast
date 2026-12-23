@@ -1,0 +1,135 @@
+# The small part of each gem that this service uses, as far as their own signatures are missing.
+module Ballast
+  module Ledger
+    module V1
+      Posting: untyped
+    end
+  end
+  module Dispatch
+    module V1
+      DeliveryManifest: untyped
+      DeliveryVerified: untyped
+    end
+  end
+  module Grid
+    module V1
+      GridEvent: untyped
+    end
+  end
+  module Market
+    module V1
+      Award: untyped
+    end
+  end
+end
+
+module Google
+  module Protobuf
+    class ParseError < StandardError
+    end
+  end
+end
+
+module PG
+  class Error < StandardError
+  end
+
+  class Result
+    def values: () -> Array[Array[untyped]]
+    def column_values: (Integer column) -> Array[untyped]
+    def getvalue: (Integer row, Integer column) -> untyped
+    def each_row: () -> Enumerator[untyped, void]
+    def cmd_tuples: () -> Integer
+    def map: [T] () { (Hash[String, untyped]) -> T } -> Array[T]
+  end
+
+  class Connection
+    attr_writer type_map_for_results: BasicTypeMapForResults
+    def exec: (String sql) -> Result
+    def exec_params: (String sql, Array[untyped] values) -> Result
+    def prepare: (String name, String sql) -> Result
+    def exec_prepared: (String name, Array[untyped] values) -> Result
+    def transaction: [T] () { (Connection) -> T } -> T
+    def close: () -> void
+  end
+
+  class BasicTypeMapForResults
+    def initialize: (Connection connection) -> void
+  end
+
+  module TextEncoder
+    class Array
+      def encode: (::Array[untyped] values) -> String
+    end
+  end
+
+  def self.connect: (**untyped) -> Connection
+end
+
+class ConnectionPool
+  class TimeoutError < StandardError
+  end
+  def initialize: (size: Integer, timeout: Integer) { () -> PG::Connection } -> void
+  def with: [T] () { (PG::Connection) -> T } -> T
+  def reload: () { (PG::Connection) -> void } -> void
+end
+
+module Rdkafka
+  class BaseError < StandardError
+  end
+
+  class RdkafkaError < BaseError
+    def is_partition_eof?: () -> bool
+  end
+
+  class Config
+    def self.logger=: (Logger logger) -> void
+    def initialize: (Hash[Symbol, untyped] settings) -> void
+    def consumer: () -> Consumer
+  end
+
+  class Consumer
+    class Message
+      attr_reader topic: String
+      attr_reader partition: Integer
+      attr_reader offset: Integer
+      attr_reader payload: String?
+      attr_reader headers: Hash[String, untyped]
+    end
+
+    class TopicPartitionList
+      def add_topic_and_partitions_with_offsets: (String topic, Hash[Integer, Integer] offsets) -> void
+      def count: () -> Integer
+    end
+
+    def metadata: (String topic) -> untyped
+    def assign: (TopicPartitionList list) -> void
+    # Messages and errors, mixed.
+    def poll_batch: (Integer timeout_ms, max_items: Integer) -> Array[untyped]
+    def query_watermark_offsets: (String topic, Integer partition, Integer timeout_ms) -> [Integer, Integer]
+    def close: () -> void
+  end
+end
+
+module OpenTelemetry
+  Trace: untyped
+  Context: untyped
+  SDK: untyped
+  def self.logger=: (Logger logger) -> void
+  def self.tracer_provider: () -> untyped
+  def self.meter_provider: () -> untyped
+end
+
+module Erubi
+  class Engine
+    def initialize: (String source, **untyped options) -> void
+    def src: () -> String
+  end
+end
+
+module Rack
+  class Files
+    def initialize: (String root, Hash[String, String] headers) -> void
+    def call: (Hash[String, untyped] env) -> Members::Web::answer
+  end
+end

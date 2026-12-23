@@ -15,6 +15,7 @@
     "check": "tsc && biome check --error-on-warnings .",
     "test": "vitest run",
     "test:browser": "playwright test",
+    "test:door": "node --test tests/door.test.ts",
     "budget": "node scripts/budget.ts",
     "island": "node scripts/island.ts",
     "island:check": "node scripts/island.ts --check"

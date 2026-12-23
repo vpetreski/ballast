@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
-import { COLUMNS, fill, longestGoodRoundTrip, order, ROWS } from "../../src/physics/sweep.ts";
+import { COLUMNS, fill, order, ROWS } from "../../src/physics/sweep.ts";
 import { ASPECT, LIGHTS, LIGHTS_PER_FEEDER, lights, lightsOut } from "../../src/stage/island.ts";
 import { darkness, progress } from "../../src/stage/lights.ts";
 import { advance, Player } from "../../src/stage/player.ts";
@@ -94,13 +94,4 @@ test("the map computes every cell exactly once, and is full from the first pass 
   }
   expect(seen.size).toBe(ROWS * COLUMNS);
   expect([...cells]).toEqual(Array.from(cells.keys()));
-});
-
-test("the longest good round trip ends before the first cell with a cut", () => {
-  const cells = new Float32Array(ROWS * COLUMNS);
-  expect(longestGoodRoundTrip(cells, 3)).toBe(3);
-  cells[3 * COLUMNS + 14] = 20;
-  expect(longestGoodRoundTrip(cells, 3)).toBeCloseTo(0.65);
-  cells[3 * COLUMNS] = 20;
-  expect(longestGoodRoundTrip(cells, 3)).toBeNull();
 });

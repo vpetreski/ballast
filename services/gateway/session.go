@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"sync"
@@ -23,6 +24,8 @@ const (
 	evidenceWindow = 64       // evidence one stream may have between "received" and "Durable sent"
 	evidenceBudget = 64 << 20 // bytes of evidence all streams together may have waiting for Kafka
 	recordOverhead = 512      // charged per record on top of its bytes, for the client's own bookkeeping
+
+	slowDownStep = 100 * time.Millisecond // SlowDown is rounded up to this
 )
 
 // bus is Kafka as a stream sees it. done is called exactly once, from any goroutine.
@@ -65,7 +68,7 @@ type session struct {
 	live    *live
 	window  chan struct{}   // one entry per evidence frame not yet confirmed to the concentrator
 	refused chan error      // Kafka said no for good
-	homes   map[string]bool // from the last Hello; only read touches it
+	homes   map[string]bool // from the last Hello, nil before the first; only read touches it
 	rejects int64           // only read touches it
 }
 
@@ -172,10 +175,12 @@ func (s *session) hello(h *gatewayv1.Hello) {
 		}
 		homes[device] = true
 	}
+	if s.homes == nil { // once per stream
+		s.log.Info("concentrator connected", "concentrator", short(h.GetConcentratorId()), "homes", len(homes))
+	}
 	s.board.detach(s.out, s.homes)
 	s.homes = homes
 	s.board.attach(s.out, homes)
-	s.log.Info("concentrator connected", "concentrator", h.GetConcentratorId(), "homes", len(homes))
 }
 
 // message is what every frame of a home has in common.
@@ -234,11 +239,14 @@ func (s *session) keep(ctx context.Context, topic string, m message, received ti
 	return nil
 }
 
-// reject logs the 1st, 2nd, 4th, 8th... of a stream: a hostile concentrator must not be able to write our log.
+// short is for names a stranger chose. A hostile concentrator must not be able to fill our log.
+func short(name string) string { return fmt.Sprintf("%.64s", name) }
+
+// reject logs the 1st, 2nd, 4th, 8th... of a stream, for the same reason.
 func (s *session) reject(why error, device string) {
 	s.metrics.rejected(why)
 	if s.rejects++; s.rejects&(s.rejects-1) == 0 {
-		s.log.Warn("frame rejected", "reason", why.Error(), "device", device, "rejected_on_this_stream", s.rejects)
+		s.log.Warn("frame rejected", "reason", why.Error(), "device", short(device), "rejected_on_this_stream", s.rejects)
 	}
 }
 
@@ -311,7 +319,7 @@ func (s *session) pump(ctx context.Context) {
 		s.metrics.live(int64(len(batch))-failed.Load(), lost)
 		var ask time.Duration
 		if lost > 0 {
-			ask = wallNow().Sub(began).Truncate(time.Second) + time.Second
+			ask = wallNow().Sub(began).Truncate(slowDownStep) + slowDownStep
 		}
 		if ask != asked {
 			s.out.slowDown(ask)

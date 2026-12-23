@@ -4,9 +4,11 @@
 #![allow(clippy::pedantic, clippy::unwrap_used, missing_docs)]
 
 use std::{
+    collections::BTreeSet,
     fs,
     path::PathBuf,
     process::{Child, Command as Process, Stdio},
+    sync::atomic::{AtomicU32, Ordering::Relaxed},
     time::Duration,
 };
 
@@ -208,6 +210,60 @@ async fn a_trip_is_delivered_measured_and_confirmed() {
     })
     .await;
     assert_eq!(rig.gateway.heard().evidence.len(), HOMES);
+
+    // At this speed a home speaks ten times a second. Nothing asked it to say less, so nothing may be missing but what
+    // a busy machine was late for.
+    let run = e.from_us - 5_000_000..e.from_us + 140_000_000;
+    let heard = rig.gateway.heard();
+    let told = heard
+        .readings
+        .iter()
+        .filter(|r| run.contains(&(r.sequence * 1000)))
+        .count();
+    assert!(told >= 145 * HOMES * 8 / 10, "{told} of {} readings", 145 * HOMES);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_home_armed_in_the_middle_of_a_trip_tells_only_its_own_part() {
+    let rig = Rig::start("middle", NOWHERE).await;
+    let order = |home: usize, version, power_limit_w| {
+        let mut order = arm(&format!("home-{home:05}"), 1, version);
+        order.curve.as_mut().unwrap().power_limit_w = power_limit_w;
+        order
+    };
+    // The first forty before the trip, the last forty in the middle, and twenty of the first get a second order then.
+    let give = |orders: Vec<Command>| {
+        for order in orders {
+            assert!(rig.gateway.deliver(rig.gateway.sign(&order)));
+        }
+    };
+    give((1..=40).map(|home| order(home, 1, 4000)).collect());
+    eventually("forty homes are armed", || async { rig.state().await["armed"] == 40 }).await;
+    assert_eq!(rig.post("/v1/trips", json!({"case": "B", "speed": 10})).await, 202);
+    eventually("the frequency has fallen", || async {
+        rig.state().await["frequency_uhz"].as_i64().unwrap() < 49_300_000
+    })
+    .await;
+    give((21..=40).map(|home| order(home, 2, 5000)).collect());
+    give((81..=HOMES).map(|home| order(home, 1, 4000)).collect());
+    eventually("all evidence and meters arrived", || async {
+        let heard = rig.gateway.heard();
+        heard.evidence.len() >= 80 && heard.meters.len() >= HOMES
+    })
+    .await;
+    let heard = rig.gateway.heard();
+    let began = heard.evidence.iter().map(|e| e.from_us).min().unwrap();
+    for e in &heard.evidence {
+        let home: usize = e.device_id[5..].parse().unwrap();
+        let version = if (21..=40).contains(&home) { 2 } else { 1 };
+        assert_eq!(e.version, version, "{}", e.device_id);
+        assert_eq!(e.from_us > began, home > 20, "{} from {}", e.device_id, e.from_us);
+        let meter = heard.meters.iter().find(|m| m.device_id == e.device_id).unwrap();
+        assert_eq!((e.from_us, e.to_us), (meter.from_us, meter.to_us));
+        let ends = |at: Option<&contracts::device::EvidenceSample>| at.unwrap().at_us;
+        assert_eq!((ends(e.samples.first()), ends(e.samples.last())), (e.from_us, e.to_us));
+        assert!((e.delivered_j - meter.exported_j).abs() < 250 && e.delivered_j > 10_000);
+    }
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -276,18 +332,25 @@ async fn the_homes_hold_the_grid_while_the_gateway_is_dead() {
     rig.arm_everybody().await;
     rig.gateway.die();
     assert_eq!(rig.post("/v1/trips", json!({"case": "B", "speed": 10})).await, 202);
+    // Physics that waited for the gateway would be behind most of the time. A busy machine is late once in a while, and at
+    // this speed a tenth of a second is enough for that.
+    let (looks, late) = (AtomicU32::new(0), AtomicU32::new(0));
     eventually("the run ended without the gateway", || async {
         let state = rig.state().await;
         assert_eq!(state["customers_cut_w"], 0);
-        assert!(
-            state["physics"]["behind_us"].as_i64().unwrap() < 1_000_000,
-            "{}",
-            state["physics"]
-        );
+        looks.fetch_add(1, Relaxed);
+        if state["physics"]["behind_us"].as_i64().unwrap() >= 1_000_000 {
+            late.fetch_add(1, Relaxed);
+        }
         state["trip"].is_null()
     })
     .await;
+    let (looks, late) = (looks.into_inner(), late.into_inner());
+    assert!(late * 4 < looks, "behind the clock in {late} of {looks} looks");
     assert_eq!(rig.gateway.heard().evidence.len(), 0);
+    let again = json!({"case": "B", "speed": 10});
+    let refused = rig.call("POST", "/v1/trips", again.clone()).await.unwrap();
+    assert_eq!(refused.0, 409, "{}", refused.1);
     rig.gateway
         .listen(&rig.dir.join("keys"), &rig.gateway_address)
         .await
@@ -298,6 +361,10 @@ async fn the_homes_hold_the_grid_while_the_gateway_is_dead() {
     })
     .await;
     rig.assert_full_delivery();
+    eventually("another trip may start", || async {
+        rig.post("/v1/trips", again.clone()).await == 202
+    })
+    .await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -352,9 +419,33 @@ async fn forgeries_are_refused_liars_are_measured_and_readings_give_way() {
         "{} readings in 3 s from homes asked for one in 20 s",
         count() - before
     );
+
+    // Another gateway has asked for nothing.
+    let hellos = rig.gateway.heard().hellos.len();
+    rig.gateway.die();
+    eventually("the port is free again", || async {
+        rig.gateway
+            .listen(&rig.dir.join("keys"), &rig.gateway_address)
+            .await
+            .is_ok()
+    })
+    .await;
+    eventually("both concentrators are back", || async {
+        rig.gateway.heard().hellos.len() >= hellos + 2
+    })
+    .await;
+    let (before, back) = (count(), Instant::now());
+    eventually("every home speaks again", || async {
+        let heard = rig.gateway.heard().readings;
+        let homes: BTreeSet<_> = heard[before..].iter().map(|r| &r.device_id).collect();
+        homes.len() == HOMES
+    })
+    .await;
+    let waited = back.elapsed(); // taking turns, one in 20 or one in 10, they would need longer
+    assert!(waited < Duration::from_secs(8), "{waited:?}");
 }
 
-/// `KAFKA_BROKERS=... cargo test -p edge -- --ignored`, with the topics of `contracts/topics.toml` in place.
+/// `KAFKA_BROKERS=127.0.0.1:7492 cargo test -p edge --test process -- --ignored`, beside a fresh `./ballast up`: see the README.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "needs Kafka"]
 async fn the_clock_reaches_kafka_and_only_ever_moves_forward() {

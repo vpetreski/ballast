@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"log/slog"
 	"strings"
 	"sync"
@@ -19,6 +21,13 @@ type kafka struct {
 	live     *kgo.Client
 	orders   *kgo.Client
 	log      *slog.Logger
+	topics   sync.Map // the id every topic had when it was first seen
+}
+
+// everyTopic this service reads or writes.
+var everyTopic = []string{
+	"dispatch.commands.v1", "sim.clock.v1", "telemetry.readings.v1",
+	"device.evidence.v1", "meter.readings.v1", "device.state.v1", "device.acks.v1",
 }
 
 // newKafka connects lazily: it succeeds while no broker is there. ctx ends the waiting of all records at once. A stream's
@@ -148,11 +157,41 @@ func (k *kafka) history(ctx context.Context) map[partition]int64 {
 	}
 }
 
-// reachable says whether any broker answers.
-func (k *kafka) reachable(ctx context.Context) error {
+// errReplaced: a topic of the same name is another one. The client never goes over to it by itself, and making it forget
+// the old one could repeat sequence numbers, which a broker drops as duplicates. A new process has neither problem.
+var errReplaced = errors.New("was replaced")
+
+// check says whether a broker answers and still has the topics this process began with.
+func (k *kafka) check(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
-	return k.evidence.Ping(ctx)
+	found, err := kadm.NewClient(k.evidence).ListTopics(ctx, everyTopic...)
+	if err != nil {
+		return fmt.Errorf("kafka does not answer: %w", err)
+	}
+	for _, topic := range found.Sorted() {
+		if topic.Err != nil {
+			return fmt.Errorf("kafka topic %s: %w", topic.Topic, topic.Err)
+		}
+		if first, _ := k.topics.LoadOrStore(topic.Topic, topic.ID); first != topic.ID {
+			return fmt.Errorf("kafka topic %s %w", topic.Topic, errReplaced)
+		}
+	}
+	return nil
+}
+
+// replaced returns when a topic was replaced, or when ctx ends.
+func (k *kafka) replaced(ctx context.Context) error {
+	for {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(2 * time.Second):
+			if err := k.check(ctx); errors.Is(err, errReplaced) {
+				return err
+			}
+		}
+	}
 }
 
 // kafkaLog writes the client's own warnings as our JSON lines.

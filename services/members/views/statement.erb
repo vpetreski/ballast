@@ -1,0 +1,79 @@
+<main>
+<div class="total">
+<h1><%= headline %></h1>
+<p>Your battery is paid for two things: for standing ready, and for the energy it gives when the grid needs help.</p>
+<% unless @statement.complete? %>
+<p class="notice">Not everything is booked yet, or it has not arrived here. The total will still change.</p>
+<% end %>
+<table>
+<caption>Your total</caption>
+<thead><tr><th scope="col">What</th><th scope="col">Amount in <%= @statement.total.currency %></th></tr></thead>
+<tbody>
+<% summary.each do |name, money| %>
+<tr><th scope="row"><%= name %></th><td><%= money.digits %></td></tr>
+<% end %>
+</tbody>
+<tfoot><tr><th scope="row">Total</th><td><%= @statement.total.digits %></td></tr></tfoot>
+</table>
+<% unless @statement.held.total.zero? %>
+<p class="notice"><b><%= @statement.held.total %> is set aside.</b> It is not part of your total. Your battery’s record and your
+meter disagree, and the money waits until that is settled. Nothing in this simulation can settle it yet.</p>
+<% end %>
+</div>
+<div class="story">
+<% @statement.periods.each do |period| %>
+<section>
+<h2>Standing ready</h2>
+<% if (award = period.award) %>
+<p class="when"><%= IslandTime.span(award.period_start_us, award.period_end_us).capitalize %></p>
+<% homes = period.ready.postings.filter_map { period.ready.homes(it) if period.ready.calculation(it) }.first %>
+<p>The grid operator bought <%= kilowatts(award.awarded_w) %> kW of help for this period, to be there if a power station
+fails.<% if homes %> <%= homes == 1 ? "One home stood ready." : "#{Decimal.exact(homes)} homes stood ready and share the payment equally." %><% end %>
+<% if (armed = period.ready.armed_w) && armed < award.awarded_w %>
+Only <%= kilowatts(armed) %> kW of it stood ready when the grid needed help, and only that is paid.
+<% end %></p>
+<% end %>
+<%== table(period.ready, period.ready.paid, "Paid for standing ready") %>
+<%== table(period.ready, period.ready.held, "Set aside for standing ready, not in your total") %>
+</section>
+<% period.events.each do |event| %>
+<% grid, delivery = event.grid_event, event.delivery %>
+<section>
+<h2>The grid needed help</h2>
+<p class="when"><%= IslandTime.moment(event.began_us).capitalize %></p>
+<% if grid %>
+<p>The island used more power than its stations made. The frequency of the grid, normally 50 Hz, fell to
+<%= hertz(grid.nadir_uhz) %> Hz. <%= grid.closed? ? "It was back after #{IslandTime.duration(grid.closed_at_us - grid.opened_at_us)}." : "It is not back yet." %></p>
+<% end %>
+<p><%= delivery ? VERDICTS.fetch(delivery.verdict) : "The check of what your battery did has not arrived here yet." %></p>
+<% if (rows = energies(delivery)).any? %>
+<dl class="energies">
+<% rows.each do |name, share, joules| %>
+<div><dt><%= name %></dt><dd><%= Decimal.exact(joules) %> J <span>about <%= kwh(joules) %> kWh</span>
+<svg viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true"><rect width="<%= share.to_f %>" height="1"/></svg></dd></div>
+<% end %>
+</dl>
+<% if delivery.paid_j >= LAMP_W %>
+<p class="aside">A <%= LAMP_W %> W lamp burns for about <%= lamp(delivery.paid_j) %> on <%= Decimal.exact(delivery.paid_j) %> J.</p>
+<% end %>
+<% end %>
+<%== table(event, event.paid, "Paid for this event") %>
+<%== table(event, event.held, "Set aside for this event, not in your total") %>
+</section>
+<% end %>
+<% end %>
+</div>
+<section class="notes">
+<h2>How to check this statement</h2>
+<dl>
+<div><dt>Amounts</dt><dd>They are exact to the millionth and never rounded, so every column adds up. Calculations are cut after
+the sixth digit. A payment for all homes is divided so that the parts add up to the whole, which can move your last digit by one.</dd></div>
+<div><dt>Energy</dt><dd>It is counted in joules (J). 3,600,000 J are one kilowatt-hour, the unit on an electricity bill.</dd></div>
+<div><dt>Our fee</dt><dd>We keep <%= Tariff::FEE_PERCENT %> % of what you earn. What is taken back or set aside pays no fee.</dd></div>
+<div><dt>Corrections</dt><dd>A booked amount is never changed. It is cancelled by a second entry and booked again, and both stay here.
+A correction for another home in the same event does this too, even if your own amount stays the same.</dd></div>
+<div><dt>Time and money</dt><dd>The island is a simulation. Time counts from its beginning, and ISL is its own currency.</dd></div>
+<div><dt>As data</dt><dd><a href="/v1/statements/<%= @device_id %>">The same statement in JSON</a>, with the number of every entry in the ledger.</dd></div>
+</dl>
+</section>
+</main>

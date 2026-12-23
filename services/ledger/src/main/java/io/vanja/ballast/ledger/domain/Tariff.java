@@ -20,6 +20,13 @@ final class Tariff {
    */
   static final long SHORTFALL_BASIS_POINTS = 15_000;
 
+  /**
+   * Assumption: a disputed home gets at most this much of what was owed set aside. It is what
+   * dispatch lets an honest home earn, except for a very small delivery, where dispatch allows half
+   * a second of full power.
+   */
+  static final long HELD_BASIS_POINTS = 10_500;
+
   private static final BigInteger BASIS = BigInteger.valueOf(10_000);
   private static final BigInteger JOULES_PER_MWH = BigInteger.valueOf(3_600_000_000L);
 
@@ -31,10 +38,8 @@ final class Tariff {
     List<Delivery> homes =
         deliveries.stream().sorted(Comparator.comparing(Delivery::deviceId)).toList();
 
-    // A disputed home is weighed by the meter: a device can inflate its own evidence, not its
-    // meter.
     Map<Account, Long> energy =
-        weigh(homes, d -> d.verdict() == Verdict.DISPUTED ? d.meteredJ() : d.acceptedJ());
+        weigh(homes, d -> d.verdict() == Verdict.DISPUTED ? heldJ(d) : d.acceptedJ());
     Map<Account, Long> earned =
         book.pay(
             Kind.UTILISATION,
@@ -59,17 +64,24 @@ final class Tariff {
   }
 
   /**
-   * For the whole period: standing ready, shared equally by the homes; an absent home gives its
-   * share back.
+   * A disputed home is weighed by the meter: a device can inflate its own evidence, not its meter.
    */
-  static List<Draft> award(Award award, SortedMap<String, Standing> homes) {
+  private static long heldJ(Delivery d) {
+    return Math.min(d.meteredJ(), Shares.floor(BASIS, d.owedJ(), HELD_BASIS_POINTS));
+  }
+
+  /**
+   * For the whole period: standing ready, as far as it was sold and armed, shared equally by the
+   * homes; an absent home gives its share back.
+   */
+  static List<Draft> award(Award award, long armedW, SortedMap<String, Standing> homes) {
     var book = new Book(new Scope.OfAward(award.awardId()), award, award.periodEndUs());
     Map<Account, Long> equal = new LinkedHashMap<>();
     homes.forEach((device, standing) ->
         equal.put(
             standing == Standing.DISPUTED ? new Account.Held(device) : new Account.Member(device),
             1L));
-    long whole = homes.isEmpty() ? 0 : award.availabilityMicros();
+    long whole = homes.isEmpty() ? 0 : award.availabilityMicros(armedW);
     Map<Account, Long> shares = book.pay(Kind.AVAILABILITY, whole, equal);
 
     Map<Account, Long> forfeited = new LinkedHashMap<>();

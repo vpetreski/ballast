@@ -80,4 +80,15 @@ public interface DeliveryManifestOrBuilder extends
    */
   com.google.protobuf.ByteString
       getDeliveriesSha256Bytes();
+
+  /**
+   * <pre>
+   * What the homes had confirmed when the event opened. Less than was sold if there were too few homes; standing ready is
+   * paid for the smaller of the two.
+   * </pre>
+   *
+   * <code>int64 armed_w = 7;</code>
+   * @return The armedW.
+   */
+  long getArmedW();
 }

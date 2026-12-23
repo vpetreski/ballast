@@ -164,7 +164,8 @@ class Notebook:
             found = self.ask_pulse(question) if ours else None
             honest = found is not None and found == Result.of(query_id, found.rows)
             return found if honest else None
-        rows = self._rows(query_id.removeprefix(self.path("")))
+        about = self.path("")
+        rows = self._rows(query_id.removeprefix(about)) if query_id.startswith(about) else None
         return None if rows is None else Result.of(query_id, rows)
 
     def _rows(self, name: str) -> Rows | None:

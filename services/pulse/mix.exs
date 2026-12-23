@@ -16,7 +16,7 @@ defmodule Pulse.MixProject do
     ]
   end
 
-  def application, do: [mod: {Pulse.Application, []}, extra_applications: [:logger, :crypto]]
+  def application, do: [mod: {Pulse.Application, []}, extra_applications: [:logger, :crypto, :inets, :ssl]]
 
   def cli, do: [preferred_envs: [check: :test]]
 

@@ -8,7 +8,7 @@ services:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
       KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093,HOST://:9094
-      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,HOST://localhost:${BALLAST_PORTS:-74}92
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,HOST://127.0.0.1:${BALLAST_PORTS:-74}92
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT,HOST:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
@@ -18,6 +18,10 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /home/appuser/data
+    # A new container must find the old topics: the databases remember how far they had read. The home directory, because it
+    # belongs to the image's user, who may therefore write to a volume there.
+    volumes: ["kafka:/home/appuser"]
     ports: ["127.0.0.1:${BALLAST_PORTS:-74}92:9094"]
     mem_limit: 768m
 
@@ -59,6 +63,7 @@ services:
     depends_on: {kafka: {condition: service_started}}
 
 volumes:
+  kafka:
   postgres:
   keys-public:
   keys-dispatch:

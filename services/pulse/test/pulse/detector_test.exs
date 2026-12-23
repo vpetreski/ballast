@@ -47,6 +47,14 @@ defmodule Pulse.DetectorTest do
     assert [%{nadir_uhz: 49_000_000}] = events(for n <- 0..50, do: {n * 100_000, stuck})
   end
 
+  test "when nearly all homes fall silent in the middle of a fall, the last two do not say how deep it was" do
+    second = fn n, homes, f -> for slot <- 0..9, do: {n * 1_000_000 + slot * 100_000, List.duplicate(f, homes)} end
+    deeper = [{1_000_000, [49_100_000]}, {1_100_000, [49_100_000]}]
+    # Fifty homes in one second, two in the next, nobody for seven, and then all of them again.
+    [_opened, closed] = events(second.(0, 5, 49_275_000) ++ deeper ++ Enum.flat_map(9..25, &second.(&1, 5, 49_950_000)))
+    assert closed.nadir_uhz == 49_275_000
+  end
+
   test "waits for a fifth home before it believes anything" do
     assert events([{0, [49_000_000]}, {100_000, [49_000_000, 49_000_000]}]) == []
   end

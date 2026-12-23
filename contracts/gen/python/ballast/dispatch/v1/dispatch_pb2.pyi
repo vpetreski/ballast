@@ -92,17 +92,19 @@ class DeliveryVerified(_message.Message):
     def __init__(self, meta: _Optional[_Union[_meta_pb2.Meta, _Mapping[_Any, _Any]]] = ..., event_id: _Optional[str] = ..., award_id: _Optional[str] = ..., device_id: _Optional[str] = ..., district_id: _Optional[str] = ..., from_us: _Optional[int] = ..., to_us: _Optional[int] = ..., owed_j: _Optional[int] = ..., evidence_j: _Optional[int] = ..., metered_j: _Optional[int] = ..., accepted_j: _Optional[int] = ..., verdict: _Optional[_Union[DeliveryVerdict, str]] = ...) -> None: ...
 
 class DeliveryManifest(_message.Message):
-    __slots__ = ("meta", "event_id", "award_id", "deliveries", "accepted_j", "deliveries_sha256")
+    __slots__ = ("meta", "event_id", "award_id", "deliveries", "accepted_j", "deliveries_sha256", "armed_w")
     META_FIELD_NUMBER: _ClassVar[int]
     EVENT_ID_FIELD_NUMBER: _ClassVar[int]
     AWARD_ID_FIELD_NUMBER: _ClassVar[int]
     DELIVERIES_FIELD_NUMBER: _ClassVar[int]
     ACCEPTED_J_FIELD_NUMBER: _ClassVar[int]
     DELIVERIES_SHA256_FIELD_NUMBER: _ClassVar[int]
+    ARMED_W_FIELD_NUMBER: _ClassVar[int]
     meta: _meta_pb2.Meta
     event_id: str
     award_id: str
     deliveries: int
     accepted_j: int
     deliveries_sha256: str
-    def __init__(self, meta: _Optional[_Union[_meta_pb2.Meta, _Mapping[_Any, _Any]]] = ..., event_id: _Optional[str] = ..., award_id: _Optional[str] = ..., deliveries: _Optional[int] = ..., accepted_j: _Optional[int] = ..., deliveries_sha256: _Optional[str] = ...) -> None: ...
+    armed_w: int
+    def __init__(self, meta: _Optional[_Union[_meta_pb2.Meta, _Mapping[_Any, _Any]]] = ..., event_id: _Optional[str] = ..., award_id: _Optional[str] = ..., deliveries: _Optional[int] = ..., accepted_j: _Optional[int] = ..., deliveries_sha256: _Optional[str] = ..., armed_w: _Optional[int] = ...) -> None: ...

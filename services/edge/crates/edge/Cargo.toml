@@ -33,6 +33,8 @@ tonic = { version = "=0.14.11", default-features = false, features = ["channel",
 [dev-dependencies]
 fake-gateway = { path = "../fake-gateway" }
 proptest.workspace = true
+# The topics store gzip. The service only writes and does not compress; the test that reads needs zlib.
+rdkafka = { version = "=0.40.0", default-features = false, features = ["libz-static"] }
 
 [lints]
 workspace = true

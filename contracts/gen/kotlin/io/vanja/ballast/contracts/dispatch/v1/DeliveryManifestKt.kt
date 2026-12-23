@@ -152,6 +152,33 @@ public object DeliveryManifestKt {
     public fun clearDeliveriesSha256() {
       _builder.clearDeliveriesSha256()
     }
+
+    /**
+     * ```
+     * What the homes had confirmed when the event opened. Less than was sold if there were too few homes; standing ready is
+     * paid for the smaller of the two.
+     * ```
+     *
+     * `int64 armed_w = 7;`
+     */
+    public var armedW: kotlin.Long
+      @kotlin.jvm.JvmName("getArmedW")
+        get() = _builder.armedW
+      @kotlin.jvm.JvmName("setArmedW")
+        set(value) {
+        _builder.armedW = value
+      }
+    /**
+     * ```
+     * What the homes had confirmed when the event opened. Less than was sold if there were too few homes; standing ready is
+     * paid for the smaller of the two.
+     * ```
+     *
+     * `int64 armed_w = 7;`
+     */
+    public fun clearArmedW() {
+      _builder.clearArmedW()
+    }
   }
 }
 @kotlin.jvm.JvmSynthetic

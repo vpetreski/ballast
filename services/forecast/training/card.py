@@ -32,6 +32,22 @@ def compared(scores: dict[str, Score]) -> str:
     return table(head, rows)
 
 
+def off_target(s: Score) -> str:
+    """Whether the promises of the P10 were kept too rarely or too often to be chance, or "" if nine in ten is possible."""
+    return "too few" if s["p10_kept_high"] < 90 else "too many" if s["p10_kept_low"] > 90 else ""
+
+
+def errors(m: Any) -> str:
+    """What the average hides."""
+    by_hour = m["shipped_by_hour"].items()
+    few, many = ([start for start, s in by_hour if off_target(s) == how] for how in ("too few", "too many"))
+    return (
+        f"The {m['all_day'][SHIPPED]['p10_kept']} % of the whole day is an average of errors that cancel. "
+        f"90 % lies outside the interval in {len(few) + len(many)} of the {len(by_hour)} periods:\n"
+        f"too few promises were kept at {' and '.join(few)}, too many at {' and '.join(many)}."
+    )
+
+
 def card(m: Any) -> str:
     """Written from the numbers, so that it cannot drift away from them."""
     hours: list[list[object]] = []
@@ -95,6 +111,8 @@ From 18:00 to 22:00:
 model or because of the weather of this one year.
 
 {table("Starts | P10 promised | P10 kept | 95 % interval | Kept in other worlds, mean | from, to | Eligible homes seen", hours)}
+
+{errors(m)}
 
 ## The fleet a run of this repository starts with
 

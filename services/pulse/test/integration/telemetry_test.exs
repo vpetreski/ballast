@@ -47,8 +47,6 @@ defmodule Pulse.TelemetryTest do
 
     apps = [:logger, :inets, :ssl, :opentelemetry_exporter, :opentelemetry, :opentelemetry_experimental]
     for app <- apps, do: assert({:ok, _} = call.(Application, :ensure_all_started, [app]))
-    # The table belongs to the process that makes it, so make it in one that stays.
-    {:ok, _} = call.(Agent, :start, [Pulse.Live, :init, []])
     :ok = call.(Pulse.Telemetry, :start, [])
     :ok = call.(Pulse.Telemetry, :count, [:accepted, 7])
     call.(:logger, :warning, [%{msg: "a district did not answer"}])

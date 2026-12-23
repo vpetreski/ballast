@@ -24,6 +24,7 @@ private fun allowanceJ(
 /**
  * The energy the curve asked for at the frequencies the home itself recorded. Samples come at irregular moments, so this
  * integrates over time: trapezoids between samples, and the first and last value held out to the ends of the window.
+ * The samples lie inside the window and in order.
  */
 fun owedJ(
     curve: Curve,
@@ -32,6 +33,11 @@ fun owedJ(
     toUs: Long,
     samples: List<EvidenceSample>,
 ): Long {
+    try {
+        Math.multiplyExact(2L * limitW, Math.subtractExact(toUs, fromUs)) // the most it can add up to
+    } catch (_: ArithmeticException) {
+        throw Unusable("impossible window")
+    }
     var wattMicros = 0L
     var at = fromUs
     var watts = curve.watts(samples.first().frequencyUhz, limitW)
