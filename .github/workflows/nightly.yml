@@ -2,7 +2,8 @@
 #
 #   everything    check.yml without filters
 #   images        each service: its image, a bill of materials (SPDX) as an artifact, and a scan of both the image and its packages
-#   dependencies  every lock file in the repository against the known vulnerabilities
+#   dependencies  every lock file in the repository against the known vulnerabilities. A Rust program, an Elixir release and a web
+#                 page do not say in the image what they were made of, so for edge, pulse and control-room this is the job that counts
 #
 # A scan is red for a high or critical vulnerability that has a fix. One without a fix is nobody's work yet, and is only listed.
 name: nightly
