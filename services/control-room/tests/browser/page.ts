@@ -37,6 +37,10 @@ export const moveTo = (page: Page, label: string | RegExp, value: number) =>
 
 export const island = (page: Page, name: "A" | "B" | "C") => page.locator(`article[data-case=${name}]`);
 
+/** The map is computed in 2,806 runs, and how long that takes is up to the machine. So this waits for the page to say it is done. */
+export const mapIsExact = (page: Page) =>
+  expect(page.locator(".paper")).toHaveAttribute("data-exact", "true", { timeout: 60_000 });
+
 export async function seriousFindings(page: Page) {
   const { violations } = await new AxeBuilder({ page }).analyze();
   return violations
