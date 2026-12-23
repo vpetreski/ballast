@@ -76,6 +76,14 @@ defmodule Pulse.Broker do
     end
   end
 
+  @doc "How many members Kafka counts in the group named like the topic, dead ones included."
+  # The type that brod declares for this answer is not the one it gives.
+  @dialyzer {:nowarn_function, members: 1}
+  def members(topic) do
+    {:ok, [%{members: members}]} = :brod.describe_groups(hd(Kafka.brokers()), [], [topic])
+    length(members)
+  end
+
   @doc "Every event message in the topic, as bytes."
   def events(topic) do
     {:ok, {_, messages}} = :brod.fetch(Kafka.brokers(), topic, 0, 0, %{max_wait_time: 200})

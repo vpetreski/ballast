@@ -47,7 +47,9 @@ flowchart LR
 be easy to write and pure decoration: each would hold one record, none would ever fail by itself, and every question would need all of them.
 
 **One pulse is on duty.** A second instance waits for a lock in PostgreSQL that lives exactly as long as the connection of its owner. Two at
-once would share the partitions, and each would store a history of half the homes.
+once would share the partitions, and each would store a history of half the homes. A dead one can do the same harm: Kafka counts it until its
+session ends, and gave half of the partitions to a pulse that was killed while it joined. So every pulse joins under the same name
+([`kafka.ex`](lib/pulse/kafka.ex)), and the successor gets the place of the one before at once.
 
 ## The hard part: one name for one event
 
@@ -60,7 +62,7 @@ Dispatch settles money against the event's id, and the id contains the scenario 
   nobody else has reached. A partition is as far as the median of its homes. The grid is as far as its slowest partition, because Kafka keeps no order between partitions
   and one of them may be minutes ahead while pulse catches up. No wall clock takes part, so scenario time may run at any speed. The wall clock
   decides one thing: a partition is not waited for when it is silent for five seconds while others speak. A silence of all does not count: after a
-  `kill -9` Kafka keeps the dead pulse's place for up to ten seconds, and the first partition to speak then must not close what the others have yet to say.
+  start, or when Kafka was away, the first partition to speak must not close what the others have yet to say.
 - **The checkpoint is behind, on purpose** ([`positions.ex`](lib/pulse/positions.ex)). Readings of an open second exist only in memory. So the place to continue is not
   after the last message read but at the first message of the oldest open second, stored in the same transaction as the results. The offsets
   committed to Kafka only serve to watch the lag.
@@ -178,6 +180,7 @@ docker exec --env-file .env ballast-pulse-dev mix check
 | Same history after up to five crashes at random moments | `test/pulse/grid_test.exs`, property 2 |
 | `kill -9` in the middle of an event: nothing lost, nothing told twice under another name | `test/integration/pulse_test.exs` |
 | `kill -9` while all homes go on talking: every home is in every second of the history | `test/integration/pulse_test.exs` |
+| `kill -9` twice, before Kafka has noticed the first: no partition goes to the dead | `test/integration/pulse_test.exs` |
 | Off duty there is no picture, and open streams end | `test/integration/pulse_test.exs` |
 | Its database is lost: it reads what Kafka still has, and tells the same event | `test/integration/pulse_test.exs` |
 | A second instance waits, and takes over | `test/integration/pulse_test.exs` |

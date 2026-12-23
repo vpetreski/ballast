@@ -30,11 +30,7 @@ defmodule Pulse.Pipeline do
           receive_interval: 10,
           fetch_config: [max_wait_time: 10],
           offset_commit_on_ack: false,
-          group_config: [
-            session_timeout_seconds: Application.fetch_env!(:pulse, :group_session_s),
-            heartbeat_rate_seconds: 2,
-            offset_commit_interval_seconds: 1
-          ]
+          group_config: Kafka.membership()
         },
         concurrency: 1
       ],

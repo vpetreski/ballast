@@ -25,11 +25,7 @@ defmodule Pulse.EvidencePipeline do
           offset_reset_policy: :earliest,
           receive_interval: 500,
           fetch_config: [max_wait_time: 10],
-          group_config: [
-            session_timeout_seconds: Application.fetch_env!(:pulse, :group_session_s),
-            heartbeat_rate_seconds: 2,
-            offset_commit_interval_seconds: 1
-          ]
+          group_config: Kafka.membership()
         },
         concurrency: 1
       ],

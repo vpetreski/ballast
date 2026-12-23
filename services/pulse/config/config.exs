@@ -7,8 +7,6 @@ config :pulse,
   events_topic: "grid.events.v1",
   keys_file: "/keys/public/keys.csv",
   group: "pulse",
-  # A killed pulse is replaced after ten seconds. Kafka's own default would be thirty and more.
-  group_session_s: 10,
   http_port: 7440
 
 config :logger, :default_handler, formatter: {Pulse.JsonLog, %{}}
