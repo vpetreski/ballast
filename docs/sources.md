@@ -40,7 +40,7 @@ it. The model knows one frequency for the whole island. It has no voltage, no li
 Frequenzmessung hat grundsätzlich dezentral zu erfolgen" ([PQ], p. 64), in English: frequency must in principle be measured
 decentrally. A central controller is allowed, but when it or its link fails, each unit has to fall back to its own measurement.
 
-**Homes have done it.** In South Australia, in a trial run by the market operator, a power station tripped, frequency fell to
+**Homes have done it.** In South Australia, in a trial run by the market operator, a power station in Queensland tripped, frequency fell to
 49.61 Hz, and the virtual power plant "detected this frequency excursion and responded immediately" ([AEMO-1], p. 7). The
 operator's second report says: "Given FCAS is locally detected and delivered, AEMO understands that communication dropouts will
 not impede households delivering FCAS." ([AEMO-2], p. 20). FCAS is the Australian name for this kind of reserve.
