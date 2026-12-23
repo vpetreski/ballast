@@ -1,5 +1,5 @@
 # Built from the repository root, because the generated contracts and the scenario live there.
-FROM gradle:9.8.1-jdk25 AS build
+FROM gradle:9.9.4-jdk25 AS build
 WORKDIR /src
 COPY contracts/gen/java contracts/gen/java
 COPY contracts/gen/kotlin contracts/gen/kotlin

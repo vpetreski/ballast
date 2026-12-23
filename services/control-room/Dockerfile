@@ -7,7 +7,7 @@ RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 COPY services/control-room .
 RUN npm run build:live
 
-FROM nginx:1.30.9-alpine3.24@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+FROM nginx:1.31-alpine3.24@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
 # The image is the newest there is; some packages in it already have security updates.
 RUN apk --no-cache upgrade
 COPY services/control-room/nginx.conf /etc/nginx/nginx.conf

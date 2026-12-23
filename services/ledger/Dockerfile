@@ -1,5 +1,5 @@
 # Built from the repository root: docker build -f services/ledger/Dockerfile .
-FROM --platform=$BUILDPLATFORM gradle:9.8.1-jdk25 AS build
+FROM --platform=$BUILDPLATFORM gradle:9.9.4-jdk25 AS build
 WORKDIR /ballast/services/ledger
 COPY contracts/gen/java /ballast/contracts/gen/java
 COPY services/ledger/settings.gradle.kts services/ledger/build.gradle.kts ./
