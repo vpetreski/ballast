@@ -6,7 +6,8 @@ seconds of island time.
 **What it means.** An event passes through three hands, `pulse`, `dispatch` and `ledger`. It has stopped at one of them, and the commands below ask them in that order.
 
 **Is anybody without power or money?** Not without power: the event is over. **There is a deadline for the money.** Evidence that has not reached Kafka
-15 minutes of island time after the event closed counts as absent. That is final: the home loses this event and its pay for standing ready.
+15 minutes of island time after the event closed, or after `dispatch` heard of it if that was later, counts as absent. That is final: the home loses this
+event and its pay for standing ready.
 
 ## Look
 
@@ -37,7 +38,7 @@ Two messages from each of 50 homes wait: its evidence, and what its meter counte
 | What you found | Do |
 |---|---|
 | `pulse` does not answer | `docker start ballast-pulse-1`. It reads on where it stopped and names the event late; Kafka keeps readings for one hour. |
-| `pulse` answers and lists no event | `gateway` or Kafka was away all the time, and the readings are lost. See [an event that nobody saw](kafka.md#was-there-an-event-that-nobody-saw). |
+| `pulse` answers and lists no event | Nobody heard the homes at that moment, because `gateway` or Kafka was away. `docker start` it. The homes send their signed evidence, and `pulse` names the event from it, see [below](#an-event-that-nobody-saw). |
 | the event is `OPENED` | Wait. It closes after ten calm seconds. |
 | `dispatch` does not answer, or says `not found` | [Dispatch has no leader](dispatch-no-leader.md) |
 | not settled, and `"streams":0` or `unconfirmed` is not 0 | The way up is cut. `docker start ballast-gateway-1`, before the deadline. |
@@ -53,6 +54,18 @@ Two messages from each of 50 homes wait: its evidence, and what its meter counte
 {"postings":204,...,"settled_events":1,"waiting_events":0,"parked_events":[],...}
 {"armed":50,...,"gateway":{...,"streams":1,"unconfirmed":0},...,"scenario_us":203765000,...}
 ```
+
+## An event that nobody saw
+
+We stopped `gateway`, let a unit fail, and started `gateway` when all was over. `pulse` had no event until then. It named this one 18 seconds after the
+start, and all 50 homes were paid, once:
+
+```
+{"msg":"event named from evidence",...,"service":"pulse",...,"event_id":"3ea3497b0909ebdc",...}
+```
+
+No deadline runs before the event has a name. But if the homes are cut off while a period ends, their orders run out in the middle of the event, and
+they are judged `SHORT` for the rest ([why](../../services/dispatch/README.md)).
 
 ## If the deadline has passed
 

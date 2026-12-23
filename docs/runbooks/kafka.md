@@ -5,8 +5,8 @@
 
 **What it means.** Nothing passes from one service to another. What is already in a database stays there; what homes have to prove stays on their disks.
 
-**Is anybody without power or money?** Not without power: the homes ask nobody. **Money can be lost for good in one case:** if a unit fails while
-Kafka is away, nobody saw the event, so it never gets a name and is never settled.
+**Is anybody without power or money?** Not without power: the homes ask nobody. Money comes later, not less: if a unit fails while
+Kafka is away, nobody sees it, but the homes keep their signed evidence, and the event is named and paid from it afterwards.
 
 ## Look
 
@@ -73,21 +73,21 @@ curl -s localhost:7440/v1/grid; echo; sleep 3; curl -s localhost:7440/v1/grid
 
 ## Was there an event that nobody saw?
 
-Proof that belongs to no event shows it:
+Evidence that belongs to no event yet shows it:
 
 ```sh
 docker exec ballast-postgres-1 psql -U postgres dispatch -c "select from_us, to_us, count(*) as homes, sum(delivered_j) as joules from evidence where event_id is null group by 1, 2"
 ```
 
 ```
-  from_us   |   to_us    | homes | joules
-------------+------------+-------+---------
- 1125009000 | 1251510000 |    50 | 5543750
+  from_us  |   to_us   | homes | joules
+-----------+-----------+-------+---------
+ 504935000 | 631436000 |    50 | 5599187
 ```
 
-Here Kafka was away for a whole run, and the rows were still there two minutes after everything was healthy again. These homes worked, and nobody
-will pay them. There is no command that names an event afterwards; do not write one into Kafka by hand.
+Here a unit had failed while Kafka was away. This was six seconds after Kafka had started. After 27 seconds `pulse` had named the event from this evidence,
+the homes were paid, and the query found nothing. If rows stay for minutes, [the event is not settled](event-not-settled.md).
 
 ## Write down
 
-From when to when, whether the container was the same one, and the rows of the last query: they are the claim of those homes.
+From when to when, whether the container was the same one, and each event that nobody saw: when it was named, and whether it was settled.

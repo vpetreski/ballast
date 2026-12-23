@@ -37,9 +37,10 @@ learned them when it was first started and does not read `.env` again.
 
 ## How you know it is over
 
-The new password opens the door, and the cookie of the old one, kept above, no longer does:
+The copilot needs a few seconds to start. Then the new password opens the door, and the cookie of the old one, kept above, no longer does:
 
 ```sh
+until curl -sf -o /dev/null localhost:7460/healthz; do sleep 1; done
 sed -n 's/^COPILOT_OPERATOR_PASSWORD=\(.*\)/{"password":"\1"}/p' .env | curl -s -w ' %{http_code}\n' localhost:7460/v1/session -H 'content-type: application/json' -d @-
 curl -s -w ' %{http_code}\n' -b /tmp/old.cookie localhost:7460/v1/session; rm /tmp/old.cookie
 ```
