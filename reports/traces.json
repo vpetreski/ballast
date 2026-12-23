@@ -1,0 +1,67 @@
+{
+ "commit": "76af06b38b61273e4324f9e142458270c11ad5f5",
+ "award": "award-1",
+ "event": "b610f6ef1fcf9be7",
+ "award_spans": 113,
+ "event_spans": 15,
+ "links": [
+  {
+   "step": "market hold auction",
+   "caused_by": "forecast publish forecast",
+   "count": 1
+  },
+  {
+   "step": "dispatch arm award",
+   "caused_by": "market hold auction",
+   "count": 1
+  },
+  {
+   "step": "gateway route order",
+   "caused_by": "dispatch arm award",
+   "count": 50
+  },
+  {
+   "step": "ledger settle",
+   "caused_by": "market hold auction",
+   "count": 1
+  },
+  {
+   "step": "dispatch settle event",
+   "caused_by": "pulse grid event closed",
+   "count": 4
+  },
+  {
+   "step": "dispatch settle event",
+   "caused_by": "market hold auction",
+   "count": 4
+  },
+  {
+   "step": "ledger settle",
+   "caused_by": "dispatch settle event",
+   "count": 3
+  },
+  {
+   "step": "members project batch",
+   "caused_by": "ledger settle",
+   "count": 1
+  },
+  {
+   "step": "copilot explain event",
+   "caused_by": "dispatch settle event",
+   "count": 1
+  }
+ ],
+ "services_seen": [
+  "copilot",
+  "dispatch",
+  "edge",
+  "forecast",
+  "gateway",
+  "ledger",
+  "market",
+  "members",
+  "pulse"
+ ],
+ "missing": [],
+ "stand_ins": []
+}
