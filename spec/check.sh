@@ -15,7 +15,7 @@ mkdir -p .tools
 echo "$SHA256  .tools/tla2tools.jar" | shasum -a 256 --check --quiet
 
 tlc() { # everything TLC writes goes to /tmp of a container that is thrown away; the repository is read-only
-  docker run --rm --cpus 4 --memory 2g --read-only --tmpfs /tmp:rw,size=1g --user 1000:1000 --volume "$PWD:/spec:ro" --workdir /tmp \
+  docker run --rm --memory 2g --read-only --tmpfs /tmp:rw,size=1g --user 1000:1000 --volume "$PWD:/spec:ro" --workdir /tmp \
     "$IMAGE" sh -c 'cp /spec/*.tla /spec/*.cfg . && exec java -XX:+UseParallelGC -Xmx1200m -cp /spec/.tools/tla2tools.jar tlc2.TLC -deadlock -noGenerateSpecTE "$@"' tlc "$@"
 }
 
@@ -33,7 +33,7 @@ fi
 failed=0
 check() { # config, what must happen, the text that proves it
   local out
-  out=$(tlc -workers 4 -config "$1.cfg" Dispatch.tla 2>&1) || true
+  out=$(tlc -workers auto -config "$1.cfg" Dispatch.tla 2>&1) || true
   if grep -qF "$3" <<<"$out"; then
     echo "ok    $1: $2 | $(grep -E '^[0-9]+ states generated' <<<"$out" | tail -1) $(grep -oE '^Finished in [^ ]+( [0-9]+s)?' <<<"$out")"
   else
