@@ -74,3 +74,39 @@ evidence and meter ([`Settlement.kt`](../services/dispatch/src/main/kotlin/Settl
 ([`Ledger.java`](../services/ledger/src/main/java/io/vanja/ballast/ledger/domain/Ledger.java)), and the id of an entry follows from its content
 ([`Entry.java`](../services/ledger/src/main/java/io/vanja/ballast/ledger/domain/Entry.java)). **Emptying the database is not enough**: the
 ledger keeps its place in Kafka, so the run also deletes its consumer group.
+
+## Can they fail?
+
+A test that cannot go red proves nothing. We took each protection away once, or changed the world behind the back of the case. None of this is
+in the code.
+
+| | What we changed | What went red |
+|---|---|---|
+| 1 | The unit trips while no home helps (`case` A instead of B) | RED1 |
+| 2 | Somebody orders one home to give another power, while the leader changes | RED2A |
+| 2 | The second dispatch has a database of its own, and so a lease of its own | RED2B |
+| 3 | The evidence of one home is written to Kafka once more, with a new message id | RED3 |
+| 4 | Readings come up to 5 s late, and pulse waits one | RED4 |
+| 5 | Kafka drops what pulse has not read when it wakes up | RED5 |
+| 6 | The liar tells the truth | RED6 |
+| 7 | The clock is right | RED7 |
+| 8 | The ledger keeps its place in Kafka while its database is emptied | RED8 |
+
+The fourth stayed green at first. We had written the readings back in one burst, pulse read them as one batch, and inside a batch the order does
+not matter. Now they are told at the pace of a run.
+
+## What this does not cover
+
+- **A cloud that is away for the whole fall.** Then nobody is paid. Only pulse names events, and it hears only the live path, so
+  a fall that is over before Kafka is back never becomes an event. The signed evidence of all homes arrives, and dispatch keeps it, but settles nothing
+  and says nothing. With the trip of these cases that takes an outage until 36 s after it. Case 1 brings the cloud back after seven seconds, and is red on a
+  machine on which Kafka needs too long to start.
+- **A lost disk.** There is one Kafka broker and one PostgreSQL. Here they crash and come back with their files.
+- **A clock that is wrong by more than the event is long.** Its evidence would not overlap the event, and the home would count as absent. The simulator
+  offers 30 s and nothing else.
+- **Two liars, or a lying meter.** Pulse needs most homes to be honest, and dispatch needs an honest meter.
+- **The live path under load.** It may lose readings by design. After Kafka was away, the gateway asks the homes to speak less often, and
+  50 homes in fast motion are then too few for pulse for up to a minute. The cases run at three times life or slower, and restart the simulator after an
+  outage.
+- **The other databases.** Only the ledger's is thrown away. Pulse loses its own in case 4, but only as a means.
+- **The members' pages, the copilot and the control room.** Nothing here looks at them.
