@@ -31,6 +31,23 @@ defmodule Pulse.Kafka do
   @impl true
   defdelegate disconnect(client_id), to: BrodClient
 
+  @doc """
+  How pulse joins a group: always under the same name. Only the pulse on duty reads, so whoever comes with this name is the
+  successor, and Kafka gives it the place of the one before at once.
+
+  Without a name each start is a new member. Kafka counts the dead ones until their session ends, and may hand half of the
+  partitions to one that was killed while it joined. The grid would wait five seconds for them and go on with half of the homes.
+  """
+  @spec membership() :: keyword
+  def membership do
+    [
+      group_instance_id: "pulse",
+      session_timeout_seconds: 10,
+      heartbeat_rate_seconds: 2,
+      offset_commit_interval_seconds: 1
+    ]
+  end
+
   @doc "The brokers of `KAFKA_BROKERS`, as brod wants them."
   @spec brokers() :: [{String.t(), :inet.port_number()}]
   def brokers do

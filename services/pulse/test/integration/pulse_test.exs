@@ -140,8 +140,7 @@ defmodule Pulse.IntegrationTest do
 
   test "killed while the homes go on talking, before the grid falls: nobody is missing in the history, and the event has its name",
        topics do
-    # The next pulse is at work at once, like one that starts again within a second. Kafka lets it in up to ten seconds
-    # after the kill.
+    # The next pulse is at work at once, like one that starts again within a second.
     [first, next] = [start(topics), start(topics, 17_442)]
     Broker.patiently(fn -> Instance.on_duty?(first) end)
 
@@ -157,11 +156,35 @@ defmodule Pulse.IntegrationTest do
     Broker.patiently(fn -> match?(%{status: 200}, get("/v1/grid")) end)
     Instance.kill(first)
 
-    [_median, _power, reporting | _] = history(next, 140)
-    said = trip() |> Enum.frequencies_by(&District.second(&1.at_us)) |> Enum.sort() |> Enum.take(140)
-    assert reporting.rows == Enum.map(said, &Tuple.to_list/1)
+    assert_nobody_missing(history(next, 140))
     assert_told(topics, trip())
     Task.await(homes, 120_000)
+  end
+
+  test "killed again before Kafka has noticed the first time: the third pulse shares the homes with neither", topics do
+    first = start(topics)
+    :ok = Broker.send_readings(topics.readings, trip() |> between(0, 3))
+    Broker.patiently(fn -> match?(%{status: 200}, get("/v1/grid")) end)
+    Instance.kill(first)
+
+    second = start(topics)
+    Broker.patiently(fn -> Instance.on_duty?(second) end)
+    # Long enough to ask Kafka for a place.
+    Process.sleep(1_000)
+    Instance.kill(second)
+
+    third = start(topics)
+    Broker.patiently(fn -> Instance.on_duty?(third) end)
+    Process.sleep(1_000)
+    assert Broker.members(topics.readings) == 1
+    :ok = Broker.send_readings(topics.readings, trip() |> between(3, 151))
+    assert_nobody_missing(history(third, 140))
+    assert_told(topics, trip())
+  end
+
+  defp assert_nobody_missing([_median, _power, reporting | _]) do
+    said = trip() |> Enum.frequencies_by(&District.second(&1.at_us)) |> Enum.sort() |> Enum.take(140)
+    assert reporting.rows == Enum.map(said, &Tuple.to_list/1)
   end
 
   test "a second pulse waits, and takes over in the middle of an event", topics do
