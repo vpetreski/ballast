@@ -139,13 +139,13 @@ async fn trip(State(app): State<App>, body: Result<Json<TripRequest>, JsonReject
     #[allow(clippy::cast_possible_truncation)] // seconds of a scenario
     let lead_us = (app.scenario.trip.at_s * 1e6) as i64;
     match answer.await {
-        Ok(Some(trip)) => (
+        Ok(Ok(trip)) => (
             StatusCode::ACCEPTED,
             Json(json!({
                 "began_us": trip.began_us, "trips_at_us": trip.began_us + lead_us, "ends_at_us": trip.began_us + RUN_US,
             })),
         ),
-        Ok(None) => refuse(StatusCode::CONFLICT, "a trip is already running"),
+        Ok(Err(why)) => refuse(StatusCode::CONFLICT, why),
         Err(_) => refuse(StatusCode::SERVICE_UNAVAILABLE, "shutting down"),
     }
 }

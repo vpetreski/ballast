@@ -1,0 +1,137 @@
+{
+  "sim.clock.v1": {
+    "partitions": 1,
+    "retention_hours": null,
+    "writer": "edge",
+    "readers": [
+      "copilot",
+      "dispatch",
+      "forecast",
+      "gateway",
+      "ledger",
+      "market",
+      "members",
+      "pulse"
+    ]
+  },
+  "device.state.v1": {
+    "partitions": 6,
+    "retention_hours": null,
+    "writer": "gateway",
+    "readers": [
+      "dispatch",
+      "forecast"
+    ]
+  },
+  "telemetry.readings.v1": {
+    "partitions": 6,
+    "retention_hours": 1,
+    "writer": "gateway",
+    "readers": [
+      "pulse"
+    ]
+  },
+  "device.evidence.v1": {
+    "partitions": 6,
+    "retention_hours": 2160,
+    "writer": "gateway",
+    "readers": [
+      "dispatch"
+    ]
+  },
+  "meter.readings.v1": {
+    "partitions": 6,
+    "retention_hours": 2160,
+    "writer": "gateway",
+    "readers": [
+      "dispatch"
+    ]
+  },
+  "device.acks.v1": {
+    "partitions": 6,
+    "retention_hours": 168,
+    "writer": "gateway",
+    "readers": [
+      "dispatch"
+    ]
+  },
+  "dispatch.commands.v1": {
+    "partitions": 6,
+    "retention_hours": 168,
+    "writer": "dispatch",
+    "readers": [
+      "gateway"
+    ]
+  },
+  "forecast.availability.v1": {
+    "partitions": 6,
+    "retention_hours": 720,
+    "writer": "forecast",
+    "readers": [
+      "market"
+    ]
+  },
+  "market.awards.v1": {
+    "partitions": 6,
+    "retention_hours": 2160,
+    "writer": "market",
+    "readers": [
+      "dispatch",
+      "ledger",
+      "members"
+    ]
+  },
+  "grid.events.v1": {
+    "partitions": 1,
+    "retention_hours": 2160,
+    "writer": "pulse",
+    "readers": [
+      "copilot",
+      "dispatch",
+      "forecast",
+      "members"
+    ]
+  },
+  "delivery.verified.v1": {
+    "partitions": 6,
+    "retention_hours": 2160,
+    "writer": "dispatch",
+    "readers": [
+      "copilot",
+      "ledger",
+      "members"
+    ]
+  },
+  "delivery.manifest.v1": {
+    "partitions": 1,
+    "retention_hours": 2160,
+    "writer": "dispatch",
+    "readers": [
+      "copilot",
+      "ledger",
+      "members"
+    ]
+  },
+  "ledger.postings.v1": {
+    "partitions": 6,
+    "retention_hours": null,
+    "writer": "ledger",
+    "readers": [
+      "members"
+    ]
+  },
+  "copilot.proposals.v1": {
+    "partitions": 1,
+    "retention_hours": 2160,
+    "writer": "copilot",
+    "readers": []
+  },
+  "operator.decisions.v1": {
+    "partitions": 1,
+    "retention_hours": 2160,
+    "writer": "copilot",
+    "readers": [
+      "dispatch"
+    ]
+  }
+}

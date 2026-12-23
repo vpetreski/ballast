@@ -38,7 +38,7 @@ flowchart LR
 | a district | that district, empty | its homes report again within a second; the others keep theirs |
 | the pipeline or the outbox | itself | the grid knows where to continue, the database knows what is unsent |
 | the grid process | grid, districts and pipeline | what they held together is read again from the last checkpoint |
-| the database connection | all of the above | pulse is off duty until it holds its lock again; HTTP says 503 |
+| the database connection | all of the above | pulse is off duty until it holds its lock again; HTTP says 503, and open streams end |
 
 **A process per district, not per home.** A district is something that can fail alone and be asked alone. Ten thousand processes per home would
 be easy to write and pure decoration: each would hold one record, none would ever fail by itself, and every question would need all of them.
@@ -56,7 +56,8 @@ Dispatch settles money against the event's id, and the id contains the scenario 
 - **Time is what most homes say** ([`frontier.ex`](lib/pulse/frontier.ex)). Closing a moment by the newest timestamp would let one home with a fast clock close moments that
   nobody else has reached. A partition is as far as the median of its homes. The grid is as far as its slowest partition, because Kafka keeps no order between partitions
   and one of them may be minutes ahead while pulse catches up. No wall clock takes part, so scenario time may run at any speed. The wall clock
-  decides one thing: a partition silent for five seconds is not waited for.
+  decides one thing: a partition is not waited for when it is silent for five seconds while others speak. A silence of all does not count: after a
+  `kill -9` Kafka keeps the dead pulse's place for up to ten seconds, and the first partition to speak then must not close what the others have yet to say.
 - **The checkpoint is behind, on purpose** ([`positions.ex`](lib/pulse/positions.ex)). Readings of an open second exist only in memory. So the place to continue is not
   after the last message read but at the first message of the oldest open second, stored in the same transaction as the results. The offsets
   committed to Kafka only serve to watch the lag.
@@ -96,7 +97,8 @@ most ten times a second:
 
 - `frequency_uhz` is the median of the tenth of a second that begins at `at_us`. `reporting` counts the homes heard in the last five seconds, and `homes_power_w` adds up their newest power; positive exports to the grid.
 - `event` is the newest event: `phase` is `OPENED` while it lasts and `CLOSED` afterwards, until the next one. It is `null` before the first.
-- Before the first reading `/v1/grid` answers 503, and the stream is open and silent. A stream with nothing new sends a comment every 15 seconds.
+- Before the first reading, and off duty, `/v1/grid` answers 503, and a new stream is open and silent. A stream with nothing new sends a comment every 15 seconds.
+- A stream that has shown a picture ends when pulse goes off duty, because that picture is no longer true. `EventSource` comes back by itself and gets the next one.
 - A browser that reads slowly misses pictures and gets the newest. One that reads nothing for ten seconds is disconnected; `EventSource` comes back by itself.
 
 `GET /v1/events` lists the 100 newest events: the fields above and `rocof_uhz_per_s`, the steepest fall over half a second.
@@ -151,6 +153,9 @@ docker exec --env-file .env ballast-pulse-dev mix check
 | Same event for any order, repetition, loss and two broken homes | `test/pulse/grid_test.exs`, property 1 |
 | Same history after up to five crashes at random moments | `test/pulse/grid_test.exs`, property 2 |
 | `kill -9` in the middle of an event: nothing lost, nothing told twice under another name | `test/integration/pulse_test.exs` |
+| `kill -9` while all homes go on talking: every home is in every second of the history | `test/integration/pulse_test.exs` |
+| Off duty there is no picture, and open streams end | `test/integration/pulse_test.exs` |
+| Its database is lost: it reads what Kafka still has, and tells the same event | `test/integration/pulse_test.exs` |
 | A second instance waits, and takes over | `test/integration/pulse_test.exs` |
 | The database goes away in the middle of an event | `test/integration/pulse_test.exs` |
 | A crashed district comes back, the others keep their homes | `test/integration/pulse_test.exs` |

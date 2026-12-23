@@ -52,16 +52,22 @@ pub enum Ask {
     },
     /// The gateway says Kafka has these.
     Confirmed(Vec<String>),
-    /// Start a run at this speed; answers `None` while another one is running.
+    /// Start a run at this speed; answers with the reason if it cannot start now.
     Trip {
         case: island_core::Case,
         speed_milli: i64,
-        reply: oneshot::Sender<Option<Trip>>,
+        reply: oneshot::Sender<Started>,
     },
     /// Replace all faults; answers false while a run is running, because a run must be recomputable.
     Faults {
         faults: Faults,
         reply: oneshot::Sender<bool>,
+    },
+    /// During a run, an order took force later than it was accepted. The run can be recomputed only with the true moment.
+    InForce {
+        home: usize,
+        rank: (i64, i64),
+        from_us: i64,
     },
     Recorded(Recording),
     Finished {
@@ -70,6 +76,8 @@ pub enum Ask {
     Stop,
 }
 
+pub type Started = std::result::Result<Trip, &'static str>;
+
 /// What must happen once the disk has it.
 enum Then {
     /// So many frames are off the disk.
@@ -77,7 +85,7 @@ enum Then {
     Send(Frame),
     Tell(Decided),
     Show,
-    ReplyTrip(oneshot::Sender<Option<Trip>>, Option<Trip>),
+    ReplyTrip(oneshot::Sender<Started>, Started),
     ReplyFaults(oneshot::Sender<bool>, bool),
 }
 
@@ -136,7 +144,9 @@ impl Keeper {
         for (_, home, order) in &orders {
             held[*home] = Some(Arc::clone(order));
         }
-        let unconfirmed: u32 = db.query_row("select count(*) from outbox", [], |row| row.get(0))?;
+        let unconfirmed: u32 = db.query_row("select count(*) from outbox where home < ?1", [index(homes)], |row| {
+            row.get(0)
+        })?;
         links.unconfirmed.store(unconfirmed as usize, Relaxed);
         let island = watch::Sender::new(serde_json::from_str(&island)?);
         Ok(Self {
@@ -156,6 +166,11 @@ impl Keeper {
 
     pub fn stored_j(&self) -> &[f64] {
         &self.stored_j
+    }
+
+    /// Which homes have anything left above the household's floor.
+    pub fn can_sell(&self) -> Vec<bool> {
+        self.stored_j.iter().map(|j| self.messages.can_sell(*j)).collect()
     }
 
     pub fn held(&self) -> &[Option<Arc<Command>>] {
@@ -230,6 +245,12 @@ impl Keeper {
         match ask {
             Ask::Judged { home, order, ack } => {
                 if let Some(order) = order {
+                    // A run is recomputed from every order it has seen. Between runs only the newest means anything.
+                    if island.trip.is_none() {
+                        self.db
+                            .prepare_cached("delete from orders where home = ?1 and (epoch, version) < (?2, ?3)")?
+                            .execute(params![index(home), order.epoch, order.version])?;
+                    }
                     self.db
                         .prepare_cached("insert into orders values (?1, ?2, ?3, ?4, ?5) on conflict do nothing")?
                         .execute(params![
@@ -259,28 +280,16 @@ impl Keeper {
                 }
                 then.push(Then::Settled(gone));
             }
-            Ask::Trip { reply, .. } if island.trip.is_some() => then.push(Then::ReplyTrip(reply, None)),
             Ask::Trip {
                 case,
                 speed_milli,
                 reply,
             } => {
-                // Only the newest order of each home matters from here on.
-                self.db.execute(
-                    "delete from orders as o where exists (select 1 from orders n
-                     where n.home = o.home and (n.epoch, n.version) > (o.epoch, o.version))",
-                    [],
-                )?;
-                island.anchor = island.anchor.at_speed(speed_milli, clock::wall_us());
-                let began_us = now_us.div_euclid(island_core::STEP_US) * island_core::STEP_US;
-                let trip = Trip {
-                    case,
-                    began_us,
-                    recorded_until_us: began_us,
-                };
-                island.trip = Some(trip);
-                then.push(Then::Tell(Decided::Trip(trip)));
-                then.push(Then::ReplyTrip(reply, Some(trip)));
+                let started = self.start(case, speed_milli, now_us, island);
+                if let Ok(trip) = started {
+                    then.push(Then::Tell(Decided::Trip(trip)));
+                }
+                then.push(Then::ReplyTrip(reply, started));
             }
             Ask::Faults { faults, reply } => {
                 let allowed = island.trip.is_none();
@@ -289,6 +298,11 @@ impl Keeper {
                     then.push(Then::Tell(Decided::Faults(faults)));
                 }
                 then.push(Then::ReplyFaults(reply, allowed));
+            }
+            Ask::InForce { home, rank, from_us } => {
+                self.db
+                    .prepare_cached("update orders set from_us = ?4 where (home, epoch, version) = (?1, ?2, ?3)")?
+                    .execute(params![index(home), rank.0, rank.1, from_us])?;
             }
             Ask::Recorded(recording) => {
                 for home in 0..self.stored_j.len() {
@@ -315,6 +329,25 @@ impl Keeper {
             Ask::Stop => {}
         }
         Ok(())
+    }
+
+    fn start(&self, case: island_core::Case, speed_milli: i64, now_us: i64, island: &mut Island) -> Started {
+        if island.trip.is_some() {
+            return Err("a trip is already running");
+        }
+        // Unconfirmed frames wait in memory too. This limit and what one run adds are the most there can be.
+        if self.links.unconfirmed.load(Relaxed) >= 2 * self.stored_j.len() {
+            return Err("the gateway has not confirmed the last trip yet");
+        }
+        let began_us = now_us.div_euclid(island_core::STEP_US) * island_core::STEP_US;
+        let trip = Trip {
+            case,
+            began_us,
+            recorded_until_us: began_us,
+        };
+        island.anchor = island.anchor.at_speed(speed_milli, clock::wall_us());
+        island.trip = Some(trip);
+        Ok(trip)
     }
 
     /// Writes a frame down and sends it after the commit.
@@ -380,4 +413,109 @@ fn migrate(db: &Connection) -> Result<()> {
         db.execute_batch(&format!("begin; {change} pragma user_version = {}; commit;", n + 1))?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use contracts::device::AckOutcome;
+
+    use super::*;
+    use crate::{home::tests::arm, identity::FleetKeys};
+
+    const HOMES: usize = 3;
+
+    fn keeper() -> Keeper {
+        let scenario: island_core::Scenario =
+            toml::from_str(include_str!("../../../../../scenario/island.toml")).unwrap();
+        let messages = Messages::new(FleetKeys::new("test"), scenario.homes);
+        Keeper::open(Path::new(":memory:"), HOMES, messages, Arc::default()).unwrap()
+    }
+
+    impl Keeper {
+        fn accept(&mut self, version: i64, island: &mut Island) {
+            let ask = Ask::Judged {
+                home: 0,
+                order: Some(Arc::new(arm(0, 1, version))),
+                ack: CommandAck {
+                    meta: Some(messages::meta(format!("ack-{version}"), 0)),
+                    outcome: AckOutcome::Accepted.into(),
+                    ..CommandAck::default()
+                },
+            };
+            self.handle(ask, island, &mut Vec::new()).unwrap();
+        }
+
+        fn trip(&mut self, island: &mut Island) -> Started {
+            let (reply, mut then) = (oneshot::channel().0, Vec::new());
+            let (case, speed_milli) = (island_core::Case::B, 1000);
+            let ask = Ask::Trip {
+                case,
+                speed_milli,
+                reply,
+            };
+            self.handle(ask, island, &mut then).unwrap();
+            let Some(Then::ReplyTrip(_, started)) = then.pop() else {
+                panic!("no reply")
+            };
+            started
+        }
+
+        fn on_disk(&self) -> Vec<(i64, i64)> {
+            let orders = load_orders(&self.db, HOMES).unwrap();
+            orders
+                .iter()
+                .map(|(from_us, _, order)| (order.version, *from_us))
+                .collect()
+        }
+    }
+
+    #[test]
+    fn a_home_keeps_one_order_between_runs_and_all_of_them_during_one() {
+        let mut keeper = keeper();
+        let mut island = keeper.island.borrow().clone();
+        for version in 1..=5 {
+            keeper.accept(version, &mut island);
+        }
+        assert_eq!(keeper.on_disk().len(), 1);
+        keeper.trip(&mut island).unwrap();
+        keeper.accept(6, &mut island);
+        let (home, rank, from_us) = (0, (1, 6), 123_000_000);
+        keeper
+            .handle(Ask::InForce { home, rank, from_us }, &mut island, &mut Vec::new())
+            .unwrap();
+        let orders = keeper.on_disk();
+        assert_eq!((orders.len(), orders[0].0, orders[1]), (2, 5, (6, from_us)));
+        let stored_j = vec![0.0; HOMES];
+        keeper
+            .handle(Ask::Finished { stored_j }, &mut island, &mut Vec::new())
+            .unwrap();
+        keeper.accept(7, &mut island);
+        assert_eq!(keeper.on_disk().len(), 1);
+    }
+
+    #[test]
+    fn a_trip_waits_for_the_confirmations_of_the_last_one() {
+        let mut keeper = keeper();
+        let mut island = keeper.island.borrow().clone();
+        for version in 0..2 * HOMES {
+            assert!(island.trip.is_none());
+            keeper.accept(i64::try_from(version).unwrap(), &mut island);
+        }
+        assert!(keeper.trip(&mut island).unwrap_err().contains("not confirmed"));
+        let confirmed = Ask::Confirmed(vec!["ack-0".into()]);
+        let mut then = Vec::new();
+        keeper.handle(confirmed, &mut island, &mut then).unwrap();
+        assert!(matches!(then[..], [Then::Settled(1)]));
+        keeper.links.unconfirmed.fetch_sub(1, Relaxed); // what `serve` does after the commit
+        assert!(keeper.trip(&mut island).is_ok());
+    }
+
+    #[test]
+    fn only_a_battery_above_the_floor_can_sell() {
+        let mut keeper = keeper();
+        keeper.stored_j = [0.0, 0.2, 0.21]
+            .map(|share| share * keeper.messages.capacity_j())
+            .into();
+        assert_eq!(keeper.can_sell(), [false, false, true]);
+    }
 }

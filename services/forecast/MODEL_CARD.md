@@ -26,7 +26,7 @@ again (block bootstrap), because neighbouring days share their weather.
 | last period | 1.425 | 76.5 % | **87.2 %** | 84.4 to 89.9 | 2.7 % | 48.4 % | 11.3 % |
 | last week | 1.254 | 77.9 % | **87.4 %** | 84.0 to 90.3 | 3.7 % | 50.6 % | 11.8 % |
 | usual for the hour | 1.062 | 78.5 % | **85.7 %** | 81.7 to 89.3 | 3.5 % | 45.1 % | 9.4 % |
-| gradient boosting | 0.426 | 81.1 % | **87.8 %** | 86.0 to 89.4 | 1.6 % | 48.0 % | 12.5 % |
+| gradient boosting | 0.428 | 81.1 % | **87.5 %** | 85.6 to 89.3 | 1.6 % | 47.8 % | 12.3 % |
 
 Only the period from 18:00 to 22:00, the hardest one:
 
@@ -37,7 +37,7 @@ Only the period from 18:00 to 22:00, the hardest one:
 | last period | 1.681 | 72.5 % | **82.7 %** | 75.8 to 88.7 | 4.4 % | 40.9 % | 9.1 % |
 | last week | 1.942 | 71.6 % | **85.7 %** | 79.7 to 90.7 | 4.5 % | 49.2 % | 12.9 % |
 | usual for the hour | 1.672 | 72.5 % | **82.1 %** | 75.5 to 88.2 | 4.3 % | 40.4 % | 8.2 % |
-| gradient boosting | 1.224 | 74.0 % | **84.9 %** | 78.6 to 90.4 | 2.6 % | 43.1 % | 10.4 % |
+| gradient boosting | 1.227 | 74.0 % | **84.6 %** | 78.6 to 90.1 | 2.7 % | 43.1 % | 10.2 % |
 
 "Last period" and "last week" are the share that was kept then, plus the quantiles of the error this made during the past
 year. "Usual for the hour" is the quantiles of the past year at the same hour. Gradient boosting (scikit-learn) sees the
@@ -76,6 +76,9 @@ model or because of the weather of this one year.
 | 06:00 | 97.9 % | 95.3 % | 92.9 to 97.5 | 93.8 % | 91.2 to 95.6 | 98.6 to 99.6 % |
 | 10:00 | 97.8 % | 90.9 % | 87.1 to 94.2 | 91.8 % | 88.5 to 94.2 | 98.3 to 99.6 % |
 | 14:00 | 97.4 % | 90.4 % | 86.8 to 93.4 | 92.1 % | 90.1 to 94.2 | 94.7 to 99.6 % |
+
+The 90.9 % of the whole day is an average of errors that cancel. 90 % lies outside the interval in 3 of the 6 periods:
+too few promises were kept at 18:00, too many at 02:00 and 06:00.
 
 ## The fleet a run of this repository starts with
 

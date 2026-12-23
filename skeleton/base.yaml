@@ -1,7 +1,7 @@
 services:
   standin:
-    image: ballast-standin
-    build: .
+    build: . # no name for the image: services that share one would be built at once, and the second export fails
+    labels: {io.ballast.stand-in: "yes"}
     restart: on-failure:5
     volumes: ["..:/ballast:ro"]
     environment:

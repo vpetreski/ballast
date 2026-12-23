@@ -1,0 +1,5 @@
+# Nothing is scraped: the collector pushes. The label `job` is the name of the service.
+global: {evaluation_interval: 5s}
+otlp: {promote_resource_attributes: [service.name]}
+storage: {tsdb: {out_of_order_time_window: 5m}}
+rule_files: [alerts.yaml]

@@ -1,9 +1,30 @@
 #!/usr/bin/env bash
-# The one command of this repository. Needs Docker, and Python 3.11+ for the test.
+# The one command of this repository. Needs Docker, and Python 3.11+ for test, trace and memory.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
 readonly SERVICES=(edge gateway pulse dispatch forecast copilot market ledger members control-room)
+
+help() {
+  cat <<'TEXT'
+usage: ./ballast COMMAND
+
+  up [--observe]         build and start everything; --observe adds traces, metrics, logs and Grafana
+  test                   trip the power station and follow one home from the order to the payment
+  trace [ID]             tell the story of an award or an event, the newest one by default (needs --observe)
+  memory [--homes N]     measure the running stack; with --homes, start one with N homes and trip it first
+  status                 which services run
+  logs [SERVICE]         what they say
+  down                   stop everything and delete its data
+  kind                   the same system on a real Kubernetes in Docker, checked, then removed
+  contracts              generate the code for the messages again
+TEXT
+}
+
+fail() {
+  printf 'ballast: %s\n' "$1" >&2
+  exit 2
+}
 
 secrets() ( # made once per clone, never committed; what a newer version needs is added
   umask 077
@@ -16,6 +37,7 @@ secrets() ( # made once per clone, never committed; what a newer version needs i
 
 # A service runs for real once services/<name>/compose.yaml exists. BALLAST_STANDINS="ledger pulse" forces stand-ins.
 # The edge stand-in also plays the gateway, so those two become real together.
+# The observers are left out by a plain `up` only: status, logs and down have to see whatever may be running.
 compose() {
   local files=(-f compose.yaml) name standins=" ${BALLAST_STANDINS:-} "
   if [[ ! -f services/edge/compose.yaml || ! -f services/gateway/compose.yaml || $standins == *" edge "* ]]; then
@@ -28,15 +50,43 @@ compose() {
       files+=(-f "skeleton/services/$name.yaml")
     fi
   done
+  [[ -n ${unobserved:-} ]] || files+=(-f infra/observability/compose.yaml)
   docker compose --project-directory . "${files[@]}" "$@"
 }
 
-case "${1:-help}" in
-  up) secrets; compose up --build --detach --quiet-pull --remove-orphans ;;
+up() {
+  case "$*" in
+    '') local unobserved=yes ;;
+    --observe) ;;
+    *) fail "up takes --observe or nothing" ;;
+  esac
+  secrets
+  compose up --build --detach --quiet-pull --remove-orphans
+  [[ -n ${unobserved:-} ]] || compose up --detach --no-deps --wait grafana # everything is read through it
+}
+
+memory() {
+  if [[ $# -gt 0 ]]; then
+    [[ $# -eq 2 && $1 == --homes && $2 =~ ^[1-9][0-9]{0,4}$ ]] || fail "memory takes --homes and a number up to 99999, or nothing"
+    [[ -z $(compose ps --quiet) ]] || fail "a stack is running, and its homes cannot be changed: ./ballast down"
+    export BALLAST_HOMES=$2
+    ./ballast up
+    ./ballast test
+  fi
+  python3 checks/memory.py
+}
+
+command=${1:-help}
+[[ $# -eq 0 ]] || shift
+case "$command" in
+  up | memory) "$command" "$@" ;;
   test) python3 -I skeleton/e2e.py ;;
+  trace) python3 -I infra/observability/story.py "$@" ;;
   status) compose ps --all --format 'table {{.Service}}\t{{.Status}}' ;;
-  logs) shift; compose logs "$@" ;;
+  logs) compose logs "$@" ;;
   down) compose down --volumes --remove-orphans ;;
+  kind) exec infra/kubernetes/kind.sh ;;
   contracts) docker build --target out --output type=local,dest=contracts/gen contracts ;;
-  *) echo "usage: ./ballast up | test | status | logs [service] | down | contracts" ;;
+  help | -h | --help) help ;;
+  *) help >&2; fail "there is no command '$command'" ;;
 esac

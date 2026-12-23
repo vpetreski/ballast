@@ -80,9 +80,11 @@ func run(ctx context.Context, cfg config, log *slog.Logger) error {
 
 	var ready atomic.Bool
 	health := &http.Server{Addr: cfg.health, ReadHeaderTimeout: time.Second, Handler: healthHandler(&ready, k)}
-	failed := make(chan error, 2)
+	failed := make(chan error, 3)
 	go func() { failed <- health.ListenAndServe() }()
 	defer health.Close() //nolint:errcheck // stopping anyway
+	// When this ends us, whoever started us starts us again, and every home reconnects.
+	go func() { failed <- k.replaced(working) }()
 
 	caughtUp := make(chan struct{})
 	go k.follow(working, func(r *kgo.Record) { g.consume(r, ready.Load()) }, func() { close(caughtUp) })
@@ -187,8 +189,8 @@ func healthHandler(ready *atomic.Bool, k *kafka) http.Handler {
 		state, code := "ok", http.StatusOK
 		if !ready.Load() {
 			state, code = "not serving: reading the order history, or stopping", http.StatusServiceUnavailable
-		} else if err := k.reachable(r.Context()); err != nil {
-			state, code = "kafka does not answer", http.StatusServiceUnavailable
+		} else if err := k.check(r.Context()); err != nil {
+			state, code = err.Error(), http.StatusServiceUnavailable
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(code)

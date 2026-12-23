@@ -14,7 +14,7 @@ from forecast.model import Fleet, Floats, Model, Period, careful, quantiles, sce
 from training.backtest import SHIPPED, Backtest, hour, run, score
 from training.card import OTHER_WORLDS, card
 from training.fit import FULL_KWH, STEP_KWH, WINDOW, device_keys, fit
-from training.synthetic import HOMES, PERIODS_PER_DAY, Assumptions, simulate
+from training.synthetic import HOMES, PERIODS_PER_DAY, Assumptions, History, simulate
 
 HERE = Path(__file__).parents[1]
 MODEL, METRICS, CARD = HERE / "model/model.json", HERE / "model/backtest.json", HERE / "MODEL_CARD.md"
@@ -48,6 +48,13 @@ def as_json(periods: tuple[Period, ...], districts: int) -> str:
     )
 
 
+def model(history: History, backtest: Backtest) -> str:
+    """The file that ships: learned from the whole past, with the highest promise that the backtest ever made."""
+    learned = fit(history, history.periods)
+    periods = tuple(replace(p, highest_promise=highest_promise(backtest, n)) for n, p in enumerate(learned))
+    return as_json(periods, HOMES["districts"])
+
+
 def highest_promise(b: Backtest, of_day: int) -> float:
     return float(b.forecasts[SHIPPED][b.periods % PERIODS_PER_DAY == of_day, 0].max())
 
@@ -77,14 +84,12 @@ def fresh_fleet(model: Model, homes: int) -> dict[str, float]:
 def main() -> None:
     history = simulate(Assumptions())
     backtest = run(history)
-    learned = fit(history, history.periods)
-    periods = tuple(replace(p, highest_promise=highest_promise(backtest, n)) for n, p in enumerate(learned))
-    MODEL.write_text(as_json(periods, HOMES["districts"]))
-    model = Model.load(MODEL)
+    MODEL.write_text(model(history, backtest))
+    shipped = Model.load(MODEL)
 
     worlds = [run(simulate(Assumptions(seed=seed)), only_shipped=True) for seed in range(1, OTHER_WORLDS + 1)]
     metrics = {
-        "model_version": model.version,
+        "model_version": shipped.version,
         "days_remembered": WINDOW,
         "forecasts_judged": len(backtest.kept),
         "all_day": {name: score(backtest, name) for name in backtest.forecasts},
@@ -93,8 +98,8 @@ def main() -> None:
         "p10_kept_in_other_worlds": {
             hour(n): [score(w, SHIPPED, n)["p10_kept"] for w in worlds] for n in range(PERIODS_PER_DAY)
         },
-        "fresh_fleet": [fresh_fleet(model, homes) for homes in (50, 2000, 10_000)],
-        "eligible_share": {hour(n): list(p.eligible_share) for n, p in enumerate(periods)},
+        "fresh_fleet": [fresh_fleet(shipped, homes) for homes in (50, 2000, 10_000)],
+        "eligible_share": {hour(n): list(p.eligible_share) for n, p in enumerate(shipped.periods)},
         "assumptions": asdict(Assumptions()),
     }
     METRICS.write_text(json.dumps(metrics, indent=1) + "\n")

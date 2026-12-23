@@ -61,7 +61,8 @@ export const ClaimSchema: GenMessage<Claim> = /*@__PURE__*/
   messageDesc(file_ballast_copilot_v1_copilot, 1);
 
 /**
- * Topic copilot.proposals.v1, key proposal_id. The copilot proposes. It holds no credential that can act.
+ * Topic copilot.proposals.v1, key proposal_id. The copilot proposes, and a person decides. The process that talks to a
+ * model holds no password.
  *
  * @generated from message ballast.copilot.v1.Proposal
  */

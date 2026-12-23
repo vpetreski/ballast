@@ -38,13 +38,14 @@ defmodule Pulse.Grid do
   @impl GenServer
   def init({%Scenario{} = scenario, partitions, store}) do
     {:ok, _timer} = :timer.send_interval(1_000, :look_again)
+    :ok = Live.init()
     saved = store.checkpoint()
 
     {:ok,
      %__MODULE__{
        scenario: scenario,
        store: store,
-       frontier: Frontier.new(partitions, Clock.monotonic_ms()),
+       frontier: Frontier.new(partitions),
        positions: Positions.new(saved.offsets),
        detector: saved.detector,
        looked_until_us: saved.looked_until_us,

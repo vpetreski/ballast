@@ -125,17 +125,18 @@ pub mod tests {
         }
     }
 
-    fn key() -> SigningKey {
+    pub fn key() -> SigningKey {
         SigningKey::from_bytes(&[7; 32])
     }
 
-    fn signed(order: &Command) -> Signed {
+    pub fn signed(order: &Command) -> Signed {
         let payload = order.encode_to_vec();
         let signature = key().sign(&payload).to_bytes().to_vec();
         Signed {
             key_id: "dispatch".into(),
             payload,
             signature,
+            device_id: order.device_id.clone(),
             ..Signed::default()
         }
     }

@@ -73,8 +73,8 @@ flowchart TB
   P & D & M & L & B & C -. "HTTP, read only" .-> R
 ```
 
-Arrows between services are Kafka topics; [the list](topics.md) is generated from the contracts. The control room only asks. The one thing it can
-send is a decision, and only for somebody who has signed in.
+Arrows between services are Kafka topics; [the list](topics.md) is generated from the contracts. The control room only asks,
+with two exceptions: anybody at the page can fail the power station, and somebody who has signed in can decide about a proposal.
 
 ## 4. One evening, step by step
 
@@ -117,7 +117,8 @@ Each fact has one owner. Everybody else has a copy and knows it.
 | history of the grid | `pulse` | PostgreSQL, 24 hours of island time | read again from Kafka, for an hour back |
 | awards and prices | `market` | PostgreSQL | Kafka has the awards for 90 days |
 | who was paid what | `ledger` | PostgreSQL | rebuilt from Kafka, with the same ids |
-| statements, explanations | `members`, `copilot` | PostgreSQL | rebuilt from Kafka |
+| statements | `members` | PostgreSQL | rebuilt from Kafka |
+| explanations and decisions | `copilot` | PostgreSQL, then Kafka for 90 days | `copilot` goes on with the next event; nothing is explained or decided twice |
 
 **Consistency.** Inside a service, transactions. Between services, each fact arrives at least once and in order per key, and every reader is built so that
 hearing it twice changes nothing. Nothing is paid on a list that may be incomplete: the manifest says how many verdicts there are.
@@ -169,7 +170,7 @@ The last row is the benefit of the design in one line. What must work at the wor
 In this order, because each protects people from the next one:
 
 1. **Limits in the device, below the software.** Ten thousand batteries that obey one key are a weapon. A certified inverter must refuse a dangerous curve whoever signed it.
-2. **Keys.** One per concentrator, a signing key in hardware, rotation that was practised. The threat model has the list.
+2. **Keys.** One per concentrator, a signing key in hardware, rotation that was practised. The [threat model](threat-model.md) has the list.
 3. **Start small.** One street, then one district, with the power sold growing only as fast as the measured promise is kept.
 4. **Real data** for the forecast. The present one learned from an invented year.
 5. **A second broker, a second database, another building.** Then a restore from backup, by somebody who did not write it.
