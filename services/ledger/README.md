@@ -109,7 +109,7 @@ From this directory, with Docker (the compiler and Gradle run in the container; 
     docker run --rm -v "$PWD/../..":/ballast -w /ballast/services/ledger -v ballast-ledger-gradle:/home/gradle/.gradle \
       -v /var/run/docker.sock:/var/run/docker.sock -e GRADLE_USER_HOME=/home/gradle/.gradle \
       -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal --add-host host.docker.internal:host-gateway \
-      gradle:9.8.1-jdk25 gradle check
+      gradle:9.9.4-jdk25 gradle check
 
 `gradle test` runs only the tests that need no Docker. `gradle spotlessApply` formats. The compiler runs with all warnings and Error Prone, and any warning fails
 the build.

@@ -279,13 +279,16 @@ test("without the physics it says so, and stays a page", async ({ page, demo }) 
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 
-test("it does not mention the article before the article exists", async ({ page, demo }) => {
+test("it leads to the code and to the article", async ({ page, demo }) => {
   await page.goto(demo.url);
   await expect(page.getByRole("link", { name: /Code/ })).toHaveAttribute(
     "href",
     "https://github.com/vpetreski/ballast",
   );
-  await expect(page.locator('a[href*="vanja.io"]')).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Article" })).toHaveAttribute(
+    "href",
+    "https://vanja.io/ballast/",
+  );
 });
 
 test("the trace marks every cut once, also after it had no size", async ({ page, demo }) => {
