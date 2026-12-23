@@ -33,15 +33,18 @@ create table proposals (
   writer text not null, note text, dropped integer not null
 );
 
--- What a person decided. A decision is final, also for somebody with this service's own password.
+-- What a person decided. A mistake in this service cannot change what was said or decided. Its own password could: the owner
+-- of a table can drop a trigger.
 create table decisions (
   proposal_id text primary key references proposals (proposal_id),
   outcome text not null check (outcome in ('APPROVED', 'REJECTED')),
   operator_id text not null, reason text not null, decided_at_us bigint not null
 );
 create function refuse() returns trigger language plpgsql as $$ begin raise exception '% is final', tg_table_name; end $$;
-create trigger decisions_are_final before update or delete on decisions for each row execute function refuse();
-create trigger proposals_are_final before update or delete on proposals for each row execute function refuse();
+create trigger decisions_are_final before update or delete or truncate on decisions
+  for each statement execute function refuse();
+create trigger proposals_are_final before update or delete or truncate on proposals
+  for each statement execute function refuse();
 
 create table outbox (
   id bigint generated always as identity primary key,

@@ -143,10 +143,14 @@ class Service:
             return self._by_the_rules(notebook, "Claude was asked and gave no draft")
         except ValidationError:
             return self._by_the_rules(notebook, "Claude was asked and its draft had the wrong form")
-        except (OSError, ValueError) as e:
+        except Exception as e:  # noqa: BLE001 - a stranger answers there, and the next event is waiting
             telemetry.log("warn", "the Claude writer did not answer", reason=telemetry.reason(e))
             return self._by_the_rules(notebook, "the Claude writer did not answer")
-        return self.publishable(notebook, draft)
+        try:
+            return self.publishable(notebook, draft)
+        except Exception as e:  # noqa: BLE001 - whatever is in this draft, the next one is waiting
+            telemetry.log("error", "the draft could not be checked", reason=telemetry.reason(e))
+            return self._by_the_rules(notebook, "Claude was asked and its draft could not be checked")
 
     def publishable(self, notebook: Notebook, draft: Draft) -> tuple[Checked, str, str | None]:
         """What is left of Claude's draft, and what it should not have left out."""

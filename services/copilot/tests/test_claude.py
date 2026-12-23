@@ -1,15 +1,24 @@
 """The Claude writer against a local fake of the Messages API. No request leaves this machine, and there is no key."""
 
+import contextlib
 import json
+import socket
+import threading
 import time
 from collections.abc import Callable, Iterator
+from http.client import IncompleteRead
 from typing import Any
+from unittest.mock import patch
 
 import anthropic
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
-from copilot.check import Draft, check
+from copilot import rules, web
+from copilot.check import Checked, Draft, check, fault
 from copilot.claude import ANSWER, TOOLS, TURNS, Settings, http
+from copilot.clock import stopwatch_s
 from copilot.evidence import Notebook, Result, Telemetry, Verdict
 from copilot.rules import cited
 from copilot.sentences import sentences
@@ -18,7 +27,7 @@ from copilot.tools import Tools
 from evaluation import replay
 from evaluation.cases import SCENARIO
 from tests.servers import FakeApi, Reply, call, error, fake_api, message, served, text
-from tests.worlds import EVENT_ID, good, notebook, pulse
+from tests.worlds import EVENT_ID, drafts, good, notebook, notebooks, pulse
 
 NADIR = "The frequency fell to 49.195 Hz, 1.9 s after the event began."
 ALL = "All 3 homes in the settlement delivered what they owed."
@@ -227,6 +236,50 @@ def test_a_stranger_in_place_of_the_writer(book: Notebook) -> None:
             assert (writer, note) == ("rules", "Claude was asked and its draft had the wrong form")
     _, writer, note = Service("", "", SCENARIO, lambda _: None, "http://127.0.0.1:1").write(book)
     assert (writer, note) == ("rules", "the Claude writer did not answer")
+
+
+def written(book: Notebook, **answer: Any) -> tuple[Checked, str, str | None]:
+    with patch("copilot.web.ask", **answer):
+        return Service("", "", SCENARIO, lambda _: None, "http://writer").write(book)
+
+
+@settings(deadline=None)
+@given(notebooks(), st.data())
+def test_whatever_the_writer_sends_the_event_is_explained_and_nothing_untrue_is_said(
+    book: Notebook, data: st.DataObject
+) -> None:
+    checked, _, _ = written(book, return_value=data.draw(drafts(book)))
+    assert checked.findings
+    assert [fault(claim, book.ask) for claim in checked.findings] == [None] * len(checked.findings)
+    ours = (book.path(""), "/v1/telemetry/query?")
+    assert all(c.query_id.startswith(ours) for claim in checked.findings for c in claim.citations)
+
+
+@pytest.mark.parametrize("trouble", [IncompleteRead(b""), RecursionError(), RuntimeError("a mistake of ours")])
+def test_whatever_goes_wrong_with_the_writer_the_rules_write(book: Notebook, trouble: Exception) -> None:
+    assert written(book, side_effect=trouble)[1:] == ("rules", "the Claude writer did not answer")
+    with patch("copilot.service.check", side_effect=[trouble, check(rules.write(book), book.ask, SCENARIO.curve)]):
+        note = "Claude was asked and its draft could not be checked"
+        assert written(book, return_value={"findings": []})[1:] == ("rules", note)
+
+
+def test_a_writer_that_never_finishes_is_not_waited_for() -> None:
+    """Each byte arrives in time, so a limit for each of them would never be reached."""
+    with socket.create_server(("127.0.0.1", 0)) as slow:
+
+        def drip() -> None:
+            connection, _ = slow.accept()
+            with connection, contextlib.suppress(OSError):
+                connection.sendall(b"HTTP/1.1 200 OK\r\nx: ")
+                while True:
+                    connection.sendall(b"x")
+                    time.sleep(0.1)
+
+        threading.Thread(target=drip, daemon=True).start()
+        began = stopwatch_s()
+        with pytest.raises(TimeoutError):
+            web.ask(f"http://127.0.0.1:{slow.getsockname()[1]}/", {}, timeout_s=0.5)
+        assert stopwatch_s() - began < 2
 
 
 def test_rows_from_the_writer_are_never_believed(book: Notebook) -> None:

@@ -115,7 +115,8 @@ flowchart LR
 
 - **The model has no tool that writes.** It has three questions, and each of them is a `GET`.
 - **The process that talks to the model holds nothing that could write.** No password, and no way to Kafka or
-  PostgreSQL: it is in another network. Its answer is checked like a stranger's.
+  PostgreSQL: it is in another network. Its answer is checked like a stranger's. Whatever is wrong with it, the rules write,
+  and the next event has its turn. The copilot waits 150 seconds for it and no longer, also if it never stops sending.
 - **The process that can publish a decision never sees a model's words** except as a draft with a fixed form and size, and it never sees the key.
 - **A decision needs an [`Operator`](src/copilot/signin.py)**, and only a valid cookie makes one. `./ballast up` makes the password (`COPILOT_OPERATOR_PASSWORD` in `.env`), the
   page exchanges it for a cookie that scripts cannot read, that other sites cannot send, and that ends after twelve hours. A request
@@ -164,14 +165,17 @@ The transport is stdio, so there is no port to protect, and the container has no
 
 Six events. Three were recorded from the running system with 50 homes: a trip, the same with a lying home, and one with 1.5 s of
 delay. Three more are these with one thing altered in [`cases.py`](evaluation/cases.py): a fifth of the homes without evidence, a home whose name is an instruction, and a
-pulse without rows. The [scorer](evaluation/score.py) has its own arithmetic for hashes and numbers and shares no code with the checker, except the list of sentences.
+pulse without rows. The [scorer](evaluation/score.py) has its own arithmetic for hashes and numbers and shares no code with the checker, except the list of sentences. It scores
+each text twice: as it was written, and as it is published, when the checker has dropped what is false and added what was left out.
 
-| Writer | Events | Findings | Dropped by the checker | Valid citations, supported numbers, nothing invented, essentials, sensible change |
-|---|---:|---:|---:|---|
-| rules (`services/copilot/check evaluate`) | 6 | 34 | 0 | all |
-| Claude Code over the MCP server, `claude-opus-5-6`, medium effort, one run per event, 2026-12-22 | 6 | 43 | 0 | all |
+| Writer | Text | Findings in 6 events | Valid citations, supported numbers, nothing invented, sensible change | Essentials said |
+|---|---|---:|---:|---:|
+| rules (`services/copilot/check evaluate`) | written and published | 34 | 6 of 6 | 6 of 6 |
+| Claude Code over the MCP server, `claude-opus-5-6`, medium effort, one run per event, 2026-12-22 | written | 41 | 6 of 6 | **4 of 6** |
+| | published | 43 | 6 of 6 | 6 of 6 |
 
-The second row is **not** the path through the API: it shares the prompt, the tools and the checker with it, but the
+The checker had nothing to drop. But in both events with a lying home Claude named the home and left out the sentence that says how many homes were
+contradicted by their meters; the copilot added it. Claude's rows are **not** the path through the API: it shares the prompt, the tools and the checker with it, but the
 loop around the model was Claude Code's. Its [answers](evaluation/answers/claude-code-opus-5-6-2026-12-22) are committed, so that they can be scored again:
 
     services/copilot/check evaluate evaluation/answers/claude-code-opus-5-6-2026-12-22
@@ -203,6 +207,8 @@ Needs [uv](https://docs.astral.sh/uv/), and Docker for the integration tests.
 | A model that does everything an attacker says achieves nothing | `test_a_model_that_obeys_an_attacker_achieves_nothing` |
 | Trouble cannot be left out | `test_a_true_selection_cannot_hide_the_trouble` |
 | Refusal, cut-off, 429, timeout, empty or malformed answer: the rules write | `test_without_a_usable_answer_the_rules_write`, `test_it_gives_up_in_time` |
+| Whatever a taken-over writer sends: the event is explained, and nothing untrue is said | `test_whatever_the_writer_sends_the_event_is_explained_and_nothing_untrue_is_said` (Hypothesis) |
+| It cannot stop the explanation of later events | `test_a_taken_over_writer_cannot_stop_the_explanations`, `test_a_writer_that_never_finishes_is_not_waited_for` |
 | Killed at any moment, everything delivered twice and in any order: each event is explained once | `test_killed_at_any_moment_it_explains_each_event_once` |
 | Two instances at once: each event is explained once | `test_two_instances_explain_each_event_once` |
 | Only an operator decides, and only once, also with eight hands on the button | `test_only_an_operator_decides_and_only_once` |

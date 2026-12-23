@@ -34,8 +34,8 @@ from copilot.decisions import DECISIONS
 from copilot.evidence import METRICS, US, Result, Telemetry, Verdict
 from copilot.inbox import CLOCK, EVENTS, MANIFESTS, VERIFIED
 from copilot.store import PROPOSALS
-from tests.servers import served
-from tests.worlds import good, manifest
+from tests.servers import FakeApi, fake_api, served
+from tests.worlds import forged_citation, good, manifest, notebook
 
 pytestmark = pytest.mark.stack
 
@@ -160,13 +160,14 @@ def pulse() -> Iterator[str]:
 class Process:
     """The service, as the container starts it."""
 
-    def __init__(self, brokers: str = BROKERS, pulse: str = "http://127.0.0.1:1") -> None:
+    def __init__(self, brokers: str = BROKERS, pulse: str = "http://127.0.0.1:1", claude: str = "") -> None:
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0))
             self.port = s.getsockname()[1]
         env = os.environ | {
             "KAFKA_BROKERS": brokers,
             "PULSE_URL": pulse,
+            "COPILOT_CLAUDE_URL": claude,
             "SCENARIO": str(ROOT / "scenario/island.toml"),
             "COPILOT_OPERATOR_PASSWORD": PASSWORD,
             "PORT": str(self.port),
@@ -342,6 +343,19 @@ def test_only_an_operator_decides_and_only_once(run: Callable[..., Process], pul
     assert sent[0].meta.event_time_us > 0
     with psycopg.connect(DSN) as db, pytest.raises(psycopg.errors.RaiseException, match="is final"):
         db.execute("update decisions set outcome = 'APPROVED'")
+    with psycopg.connect(DSN) as db, pytest.raises(psycopg.errors.RaiseException, match="is final"):
+        db.execute("truncate proposals, decisions")
+
+
+def test_a_taken_over_writer_cannot_stop_the_explanations(run: Callable[..., Process]) -> None:
+    story = Story("event-1", [good(n) for n in range(1, 11)])
+    book = notebook(story.verdicts, opened_at_us=story.opened_at_us, nadir_at_us=story.opened_at_us + 2 * US,
+                    closed_at_us=story.opened_at_us + 80 * US, rocof_uhz_per_s=-800_000)  # fmt: skip
+    claim = {"text": "x", "citations": [forged_citation(book, "event", "event").model_dump()]}
+    with fake_api(FakeApi((200, {}, {"findings": [claim]}))) as writer:
+        p = run(claude=writer)
+        send([clock(), *story.told(), *Story("event-2", story.verdicts, story.opened_at_us + 200 * US).told()])
+        assert [(x["event_id"], x["writer"]) for x in p.proposals(2)] == [("event-2", "rules"), ("event-1", "rules")]
 
 
 def test_there_is_nothing_to_decide_without_a_change(run: Callable[..., Process]) -> None:
