@@ -1,9 +1,9 @@
 {
- "commit": "76af06b38b61273e4324f9e142458270c11ad5f5",
+ "commit": "48856b15eb1aa16cb79d8ed5be09f17548d53705-dirty",
  "award": "award-1",
- "event": "b610f6ef1fcf9be7",
- "award_spans": 113,
- "event_spans": 15,
+ "event": "a6942eeafcb4556d",
+ "award_spans": 114,
+ "event_spans": 16,
  "links": [
   {
    "step": "market hold auction",

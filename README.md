@@ -26,7 +26,7 @@ same physics in your browser, and the map below the islands shows where the clai
 
 ## Run it
 
-You need Docker with 4 GB of memory and Python. No account, no key, no cloud. The first start builds everything, which takes a few minutes; after that it is quick.
+You need Docker with 4 GB of memory and Python. No account, no key, no cloud. The first start builds everything: allow it ten minutes. After that it takes seconds.
 
 ```sh
 git clone https://github.com/vpetreski/ballast && cd ballast

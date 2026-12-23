@@ -1,6 +1,6 @@
 {
-  "commit": "6f1f33a5bb1755122198062313128a215a37634f",
-  "date": "2026-12-23T03:00:02+00:00",
+  "commit": "48856b15eb1aa16cb79d8ed5be09f17548d53705-dirty",
+  "date": "2026-12-23T03:40:15+00:00",
   "machine": "Darwin arm64, Docker with 16 processors and 67 GB",
   "cases": {
     "1": {
@@ -27,7 +27,7 @@
           ]
         },
         {
-          "what": "the frequency follows the reference model in 223 looks",
+          "what": "the frequency follows the reference model in 226 looks",
           "expected": "within 0.03 Hz",
           "seen": "0.002 Hz apart"
         },
@@ -45,16 +45,16 @@
         {
           "what": "one event, named after the second in which most homes were first heard below 49.8 Hz",
           "expected": [
-            "58e6760bd424afd0"
+            "2ea9218cf748719a"
           ],
           "seen": [
-            "58e6760bd424afd0"
+            "2ea9218cf748719a"
           ]
         },
         {
           "what": "it opens when the model falls",
           "expected": "up to 36 s later",
-          "seen": "12.64 s later"
+          "seen": "13.84 s later"
         },
         {
           "what": "one verdict for each home, however often it was told",
@@ -136,7 +136,7 @@
           ]
         },
         {
-          "what": "the frequency follows the reference model in 798 looks",
+          "what": "the frequency follows the reference model in 821 looks",
           "expected": "within 0.03 Hz",
           "seen": "0.002 Hz apart"
         },
@@ -164,10 +164,10 @@
         {
           "what": "the event is named all the same, once, after the second in which the model falls below 49.8 Hz",
           "expected": [
-            "eb6cbc0e70b8d28d"
+            "07082415cb75e532"
           ],
           "seen": [
-            "eb6cbc0e70b8d28d"
+            "07082415cb75e532"
           ]
         },
         {
@@ -286,16 +286,16 @@
         {
           "what": "one event, named after the second in which most homes were first heard below 49.8 Hz",
           "expected": [
-            "1e4cef4d57307e42"
+            "bba0ec7e5aa37f58"
           ],
           "seen": [
-            "1e4cef4d57307e42"
+            "bba0ec7e5aa37f58"
           ]
         },
         {
           "what": "it opens when the model falls",
           "expected": "up to 1 s later",
-          "seen": "-0.07 s later"
+          "seen": "-0.05 s later"
         },
         {
           "what": "its depth is the model's",
@@ -368,7 +368,7 @@
           ]
         }
       ],
-      "seconds": 79
+      "seconds": 71
     },
     "3": {
       "name": "Kafka is restarted during an event",
@@ -382,16 +382,16 @@
         {
           "what": "one event, named after the second in which most homes were first heard below 49.8 Hz",
           "expected": [
-            "8e145acb159c8042"
+            "f151102d9aee5d97"
           ],
           "seen": [
-            "8e145acb159c8042"
+            "f151102d9aee5d97"
           ]
         },
         {
           "what": "it opens when the model falls",
           "expected": "up to 1 s later",
-          "seen": "-0.05 s later"
+          "seen": "-0.06 s later"
         },
         {
           "what": "its depth is the model's",
@@ -484,7 +484,7 @@
           ]
         },
         {
-          "what": "the frequency follows the reference model in 830 looks",
+          "what": "the frequency follows the reference model in 799 looks",
           "expected": "within 0.03 Hz",
           "seen": "0.002 Hz apart"
         },
@@ -512,10 +512,10 @@
         {
           "what": "the event is named all the same, once, after the second in which the model falls below 49.8 Hz",
           "expected": [
-            "5a32bab5d8c0495a"
+            "68c3d738cf392b8b"
           ],
           "seen": [
-            "5a32bab5d8c0495a"
+            "68c3d738cf392b8b"
           ]
         },
         {
@@ -584,7 +584,7 @@
           ]
         }
       ],
-      "seconds": 155
+      "seconds": 150
     },
     "4": {
       "name": "Live telemetry is repeated and out of order",
@@ -593,16 +593,16 @@
         {
           "what": "one event, named after the second in which most homes were first heard below 49.8 Hz",
           "expected": [
-            "32027bd4303b17e8"
+            "a3684686a356fb0a"
           ],
           "seen": [
-            "32027bd4303b17e8"
+            "a3684686a356fb0a"
           ]
         },
         {
           "what": "it opens when the model falls",
           "expected": "up to 1 s later",
-          "seen": "-0.06 s later"
+          "seen": "-0.05 s later"
         },
         {
           "what": "its depth is the model's",
@@ -671,48 +671,48 @@
         },
         {
           "what": "told again in order, it is the event of the run",
-          "expected": "32027bd4303b17e8",
-          "seen": "32027bd4303b17e8"
+          "expected": "a3684686a356fb0a",
+          "seen": "a3684686a356fb0a"
         },
         {
           "what": "shuffled by up to 0.9 s, and all of it repeated up to 20 s later: the same event in every field",
           "expected": {
             "phase": "CLOSED",
-            "event_id": "32027bd4303b17e8",
-            "opened_at_us": 859300000,
-            "closed_at_us": 929300000,
-            "nadir_uhz": 49124766,
-            "nadir_at_us": 861700000,
-            "rocof_uhz_per_s": -1016680
+            "event_id": "a3684686a356fb0a",
+            "opened_at_us": 829300000,
+            "closed_at_us": 899300000,
+            "nadir_uhz": 49124763,
+            "nadir_at_us": 831700000,
+            "rocof_uhz_per_s": -1022056
           },
           "seen": {
             "phase": "CLOSED",
-            "event_id": "32027bd4303b17e8",
-            "opened_at_us": 859300000,
-            "closed_at_us": 929300000,
-            "nadir_uhz": 49124766,
-            "nadir_at_us": 861700000,
-            "rocof_uhz_per_s": -1016680
+            "event_id": "a3684686a356fb0a",
+            "opened_at_us": 829300000,
+            "closed_at_us": 899300000,
+            "nadir_uhz": 49124763,
+            "nadir_at_us": 831700000,
+            "rocof_uhz_per_s": -1022056
           }
         },
         {
           "what": "and nobody was told another name",
           "expected": [
-            "32027bd4303b17e8"
+            "a3684686a356fb0a"
           ],
           "seen": [
-            "32027bd4303b17e8"
+            "a3684686a356fb0a"
           ]
         }
       ],
-      "seconds": 86
+      "seconds": 85
     },
     "5": {
       "name": "Two consumers are slow",
       "passed": true,
       "asserted": [
         {
-          "what": "the frequency follows the reference model in 834 looks",
+          "what": "the frequency follows the reference model in 825 looks",
           "expected": "within 0.03 Hz",
           "seen": "0.003 Hz apart"
         },
@@ -746,16 +746,16 @@
         {
           "what": "one event, named after the second in which most homes were first heard below 49.8 Hz",
           "expected": [
-            "39faae6e776a6d6c"
+            "40a76976b7336c8e"
           ],
           "seen": [
-            "39faae6e776a6d6c"
+            "40a76976b7336c8e"
           ]
         },
         {
           "what": "it opens when the model falls",
           "expected": "up to 1 s later",
-          "seen": "-0.05 s later"
+          "seen": "-0.06 s later"
         },
         {
           "what": "its depth is the model's",
@@ -765,18 +765,18 @@
         {
           "what": "what pulse caught up with is what a reader finds who was never frozen",
           "expected": {
-            "event_id": "39faae6e776a6d6c",
-            "opened_at_us": 1046300000,
-            "nadir_uhz": 49124760,
-            "nadir_at_us": 1048700000,
-            "closed_at_us": 1116300000
+            "event_id": "40a76976b7336c8e",
+            "opened_at_us": 1021300000,
+            "nadir_uhz": 49124770,
+            "nadir_at_us": 1023700000,
+            "closed_at_us": 1091300000
           },
           "seen": {
-            "event_id": "39faae6e776a6d6c",
-            "opened_at_us": 1046300000,
-            "nadir_uhz": 49124760,
-            "nadir_at_us": 1048700000,
-            "closed_at_us": 1116300000
+            "event_id": "40a76976b7336c8e",
+            "opened_at_us": 1021300000,
+            "nadir_uhz": 49124770,
+            "nadir_at_us": 1023700000,
+            "closed_at_us": 1091300000
           }
         },
         {
@@ -845,7 +845,7 @@
           ]
         }
       ],
-      "seconds": 49
+      "seconds": 54
     },
     "6": {
       "name": "A home lies",
@@ -854,16 +854,16 @@
         {
           "what": "one event, named after the second in which most homes were first heard below 49.8 Hz",
           "expected": [
-            "9180eb2c972a1761"
+            "65d5303e6706b232"
           ],
           "seen": [
-            "9180eb2c972a1761"
+            "65d5303e6706b232"
           ]
         },
         {
           "what": "it opens when the model falls",
           "expected": "up to 1 s later",
-          "seen": "-0.05 s later"
+          "seen": "-0.06 s later"
         },
         {
           "what": "its depth is the model's",
@@ -959,16 +959,16 @@
         {
           "what": "one event, named after the second in which most homes were first heard below 49.8 Hz",
           "expected": [
-            "8e6f333eed2c6309"
+            "f85ef1ffe773aad7"
           ],
           "seen": [
-            "8e6f333eed2c6309"
+            "f85ef1ffe773aad7"
           ]
         },
         {
           "what": "it opens when the model falls",
           "expected": "up to 1 s later",
-          "seen": "0.05 s later"
+          "seen": "0.04 s later"
         },
         {
           "what": "its depth is the model's",
