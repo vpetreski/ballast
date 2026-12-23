@@ -79,7 +79,7 @@ class Leader(
                 Topic.ACKS -> arming.ack(db, CommandAck.parseFrom(value)).also { settlement.news = true }
                 Topic.AWARDS -> arming.award(db, Award.parseFrom(value), cause)
                 Topic.DECISIONS -> arming.decision(db, OperatorDecision.parseFrom(value))
-                Topic.EVENTS -> settlement.event(db, GridEvent.parseFrom(value), cause).also { settlement.news = true }
+                Topic.EVENTS -> event(db, GridEvent.parseFrom(value), cause)
                 Topic.EVIDENCE -> settlement.evidence(db, Signed.parseFrom(value))
                 Topic.METERS -> settlement.meter(db, Signed.parseFrom(value))
             }
@@ -88,6 +88,15 @@ class Leader(
         } catch (e: Unusable) {
             setAside(db, record, value, e.reason)
         }
+    }
+
+    private fun event(
+        db: Connection,
+        event: GridEvent,
+        traceparent: String?,
+    ) {
+        settlement.event(db, event, traceparent, anchor?.scenarioUs(wall.nowUs()) ?: event.closedAtUs)
+        settlement.news = true
     }
 
     private fun setAside(

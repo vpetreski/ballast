@@ -52,7 +52,7 @@ integrates over time, with trapezoids between samples; the number of samples doe
 | `DISPUTED` | evidence and meter differ by more than 2 % | nothing |
 | `SHORT` | they agree, on more than 5 % less than was owed | what was proven |
 | `DELIVERED` | they agree on enough | what was proven, at most 5 % above what was owed |
-| `ABSENT` | evidence or meter is still missing 15 minutes (scenario time) after the event closed | nothing |
+| `ABSENT` | evidence or meter is still missing 15 minutes (scenario time) after the event closed, or after dispatch heard of it if that was later | nothing |
 
 The 15 minutes are well above the 30 seconds of calm after which a home closes its evidence. No tolerance is smaller than half a
 second at the home's full power, since evidence may have only one sample a second. A home that never confirmed an order and sent
