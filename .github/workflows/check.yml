@@ -254,7 +254,7 @@ jobs:
           docker run --rm -v "$PWD/../..":/ballast -w /ballast/services/ledger -v ballast-ledger-gradle:/home/gradle/.gradle \
             -v /var/run/docker.sock:/var/run/docker.sock -e GRADLE_USER_HOME=/home/gradle/.gradle \
             -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal --add-host host.docker.internal:host-gateway \
-            gradle:9.8.1-jdk25 gradle check
+            gradle:9.9.4-jdk25 gradle check
       - run: sudo chown -R "$USER" ~/.cache/ballast
 
   members:

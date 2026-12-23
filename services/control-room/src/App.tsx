@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import init from "../vendor/island/island_wasm.js";
 import { Journey } from "./Journey.tsx";
-import { ARTICLE, ARTICLE_IS_PUBLISHED, REPOSITORY } from "./links.ts";
+import { ARTICLE, REPOSITORY } from "./links.ts";
 import { Notes } from "./Notes.tsx";
 import { END_S, outcomeOf, type Settings, START_S, simulateAll } from "./physics/run.ts";
 import scenario from "./scenario.json" with { type: "json" };
@@ -61,7 +61,7 @@ export function App() {
               Live<span className="roomy"> system</span>
             </a>
           )}
-          {ARTICLE_IS_PUBLISHED && <a href={ARTICLE}>Article</a>}
+          <a href={ARTICLE}>Article</a>
           <a href={REPOSITORY}>
             Code<span className="roomy"> on GitHub</span>
           </a>

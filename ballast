@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The one command of this repository. Needs Docker, and Python 3.11+ for test, trace and memory.
+# The one command of this repository. Needs Docker, and Python 3.11+ for test, break, trace and memory.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
@@ -11,6 +11,7 @@ usage: ./ballast COMMAND
 
   up [--observe]         build and start everything; --observe adds traces, metrics, logs and Grafana
   test                   trip the power station and follow one home from the order to the payment
+  break [N...]           break it in eight ways, or only in these, and check what must still be true
   trace [ID]             tell the story of an award or an event, the newest one by default (needs --observe)
   memory [--homes N]     measure the running stack; with --homes, start one with N homes and trip it first
   status                 which services run
@@ -81,6 +82,7 @@ command=${1:-help}
 case "$command" in
   up | memory) "$command" "$@" ;;
   test) python3 -I skeleton/e2e.py ;;
+  break) python3 -I failures/run "$@" ;;
   trace) python3 -I infra/observability/story.py "$@" ;;
   status) compose ps --all --format 'table {{.Service}}\t{{.Status}}' ;;
   logs) compose logs "$@" ;;
