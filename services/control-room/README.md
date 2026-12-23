@@ -61,7 +61,7 @@ A picture like this is easy to fake, and easy to get slightly wrong. Three thing
 2. **A cut is a step, not a slope.** Between two samples, frequency is a straight line. A relay is either open or not, so
    `momentAt` in [`run.ts`](src/physics/run.ts) counts a cut from the first sample that has it. The page is therefore at most one
    sample, 20 ms, late, and never early.
-3. **A hole stays a hole.** When the live stream breaks, or brings no new picture for three seconds, the line breaks too
+3. **A hole stays a hole.** When the live stream breaks, or brings no new picture for five seconds, the line breaks too
    ([`stream.ts`](src/live/stream.ts)). The page then stops calling it live and shows the frequency that edge reports. A browser gives
    up on an event stream for good when the server answers with an error, which is what happens while pulse restarts. So the page
    waits and connects again itself.

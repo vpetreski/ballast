@@ -95,7 +95,7 @@ const line = z.object({
 });
 const lines = z.array(line);
 export type Line = z.infer<typeof line>;
-export const account = z.object({ lines: z.array(line.extend({ currency: z.string() })) });
+export const account = z.object({ newest_entries: z.array(line.extend({ currency: z.string() })) });
 export const statement = z.object({
   device_id: z.string(),
   currency: z.string(),

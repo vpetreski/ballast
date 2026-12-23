@@ -144,7 +144,8 @@ export const answers = (): Record<string, unknown> => ({
   },
   "ledger/v1/accounts/operator": {
     account_id: "operator",
-    lines: [
+    balance_micros: { ISL: -3_458_309_000 },
+    newest_entries: [
       { ...line("award-2", EVENT, "UTILISATION", -57_350_000), currency: "ISL" },
       { ...line("award-2", "", "AVAILABILITY", -1_920_000_000), currency: "ISL" },
       { ...line("award-1", EARLIER, "UTILISATION", -40_959_000), currency: "ISL" },

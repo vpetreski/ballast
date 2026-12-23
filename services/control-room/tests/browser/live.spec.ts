@@ -61,9 +61,9 @@ test("an event that is not judged yet keeps its own order, and nobody is paid fo
     deliveries: [],
   };
   live.answers["copilot/v1/proposals"] = (live.answers["copilot/v1/proposals"] as object[]).slice(1);
-  const operator = live.answers["ledger/v1/accounts/operator"] as { lines: object[] };
+  const operator = live.answers["ledger/v1/accounts/operator"] as { newest_entries: object[] };
   const isOther = (line: object) => !("event_id" in line && line.event_id === EVENT);
-  const operatorBefore = { ...operator, lines: operator.lines.filter(isOther) };
+  const operatorBefore = { ...operator, newest_entries: operator.newest_entries.filter(isOther) };
   const home = live.answers["members/v1/statements/home-00001"] as { lines: object[] };
   live.answers["ledger/v1/accounts/operator"] = operatorBefore;
   live.answers["members/v1/statements/home-00001"] = { ...home, lines: home.lines.filter(isOther) };

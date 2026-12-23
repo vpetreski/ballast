@@ -87,7 +87,7 @@ function Story() {
   const joules = (key: "evidence_j" | "metered_j") =>
     judged.data?.deliveries.reduce((all, d) => all + d[key], 0) ?? 0;
   const heard = judged.data?.deliveries.filter((d) => d.verdict !== "ABSENT").length ?? 0;
-  const spent = operator.data?.lines.filter((line) => line.event_id === eventId) ?? [];
+  const spent = operator.data?.newest_entries.filter((line) => line.event_id === eventId) ?? [];
   const isPaid = spent.length > 0 || paid.data?.lines.some((line) => line.event_id === eventId) === true;
 
   return (
@@ -223,11 +223,13 @@ function Story() {
                 <Panel service="ledger" answer={accounts}>
                   {(data) => (
                     <Facts>
-                      {operator.data && (
-                        <Fact name="Paid by the operator for this event">
-                          {spent[0] ? money(-sum(spent), spent[0].currency) : "nothing yet"}
-                        </Fact>
-                      )}
+                      <Fact name="Paid by the operator for this event">
+                        {!operator.data
+                          ? "not known"
+                          : spent[0]
+                            ? money(-sum(spent), spent[0].currency)
+                            : "nothing yet"}
+                      </Fact>
                       <Fact name="Lines in the books, all events">{count(data.postings)}</Fact>
                       <Fact
                         name="All lines add up to"
