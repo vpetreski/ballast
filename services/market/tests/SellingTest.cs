@@ -7,9 +7,10 @@ namespace Ballast.Market.Tests;
 /// At which quantile does selling one more megawatt stop paying? The calculation behind the table in README.md.
 ///
 /// Sell the megawatt at quantile q and it is missing with probability q. What a missing one costs is the ledger's Tariff:
-/// homes that are ABSENT give their availability payment back, homes that are SHORT keep it and pay 150 % of the price of the missing
-/// energy. Keeping the megawatt ready costs what we ask for it, whether it is there or not. Amounts are millionths, per megawatt
-/// and period, at the prices of period 1, with the energy that the reference trip takes from one megawatt sold.
+/// power that was never armed is not paid for standing ready, homes that are ABSENT give that payment back, homes that are SHORT keep
+/// it and pay 150 % of the price of the missing energy (TariffTest there has a test for each). Without an event nobody is paid at all.
+/// Keeping the megawatt ready costs what we ask for it, whether it is there or not. Amounts are millionths, per megawatt and period, at
+/// the prices of period 1, with the energy that the reference trip takes from one megawatt sold.
 /// </summary>
 public sealed class SellingTest(ITestOutputHelper output)
 {
@@ -36,7 +37,6 @@ public sealed class SellingTest(ITestOutputHelper output)
     public void Against_absent_homes_selling_stops_paying_just_above_the_median()
     {
         Assert.Equal(514, LastThatPays(q => IfAbsent(q, 1)));
-        Assert.Equal(500, LastThatPays(q => IfAbsent(q, 0)));
     }
 
     [Fact]

@@ -21,7 +21,8 @@ module Members
       absent: "We did not get proof in time. We need two: your battery’s own record and your meter’s reading. Without both, " \
               "no energy is paid, and the payment for standing ready in this period is taken back.",
       disputed: "Your battery’s record and your meter are too far apart, so nobody can say yet what really happened. Until " \
-                "that is settled the money is set aside: for the energy your meter counted, and for standing ready."
+                "that is settled the money is set aside: for the energy your meter counted, at most 5 % more than agreed, " \
+                "and for standing ready."
     }.freeze
 
     def self.template(name)

@@ -143,7 +143,7 @@ class LedgerIntegrationTest {
     stack.until(app, "parked", () -> app.get("/v1/books").get("parked_events").size() == 1);
     assertEquals(4 * HOMES + 4, app.get("/v1/books").get("postings").asLong());
 
-    stack.send(Story.manifest("late", EVENT, "award-1", deliveries));
+    stack.send(Story.manifest("late", EVENT, "award-1", deliveries, 4_000 * HOMES));
     // Utilisation and its fee change: each is reversed and booked again. Availability stays.
     settled(app, 4 * HOMES + 4 + 4 * (HOMES + 1));
     assertEquals(
@@ -220,11 +220,32 @@ class LedgerIntegrationTest {
   }
 
   /**
-   * Random stories with corrections through two ledgers at once, killed again and again, then a
-   * replay, then a rebuild.
+   * A frozen process keeps its connections and with them the writer's lock, unlike a killed one.
    */
   @Test
-  void anyOrderTwoLedgersKillsReplayAndRebuildEndInTheSameBooks() throws Exception {
+  void aLedgerThatFreezesInATransactionDoesNotStopItsTwin() throws Exception {
+    Stack.App frozen = stack.start();
+    try (Connection gate = pauseAt("after insert on outbox")) {
+      trip(100_000).forEach(stack::send);
+      stack.until(frozen, "booking", this::paused);
+      frozen.signal("STOP");
+      open(gate);
+    }
+    Stack.App twin = stack.start();
+    settled(twin, 4 * HOMES + 4);
+    frozen.signal("CONT");
+    stack.until(frozen, "awake", () -> frozen.logs().contains("failed and will be tried again"));
+    settled(twin, 4 * HOMES + 4);
+    assertEquals(stack.balances(stack.database), stack.publishedBalances());
+  }
+
+  /**
+   * Random stories with corrections through two ledgers at once, killed again and again. Then a
+   * start with the same database, one with an empty database, and one whose topics are shorter than
+   * they were.
+   */
+  @Test
+  void anyOrderTwoLedgersKillsAndARebuildEndInTheSameBooks() throws Exception {
     List<List<Fact>> arrivals = new ArrayList<>();
     List<Fact> facts = new ArrayList<>();
     for (int i = 0; i < 40; i++) {
@@ -265,21 +286,32 @@ class LedgerIntegrationTest {
     second.kill();
     long postings = stack.number(stack.database, "select count(*) from postings");
     int published = stack.published().size();
-    stack.rewind();
-    Stack.App replay = stack.start();
-    stack.until(replay, "replay read", stack::allRead);
+    Stack.App again = stack.start();
+    stack.send(new Award("last", "last", 0, 1, 1, 1, 1, "ISL"));
+    stack.until(again, "the last word read", () -> stack.allRead(stack.database));
     assertEquals(postings, stack.number(stack.database, "select count(*) from postings"));
     assertEquals(published, stack.published().size());
-    replay.kill();
+    again.kill();
 
+    // Kafka remembers how far the group had read. It must not matter.
     String rebuilt = stack.createDatabase();
-    stack.rewind();
     Stack.App rebuild = stack.launch(rebuilt, Map.of());
     stack.until(
         rebuild,
         "rebuilt",
         () -> quiet(rebuild, events) && expected.equals(stack.balances(rebuilt)));
     assertEquals(expected, stack.publishedBalances());
+
+    rebuild.kill();
+    try (Connection db = stack.connect(rebuilt);
+        var statement = db.createStatement()) {
+      statement.execute("update places set next_offset = next_offset + 1000000");
+    }
+    Stack.App replaced = stack.launch(rebuilt, Map.of());
+    stack.until(
+        replaced,
+        "read from the beginning",
+        () -> stack.allRead(rebuilt) && expected.equals(stack.balances(rebuilt)));
   }
 
   @Test
@@ -362,7 +394,8 @@ class LedgerIntegrationTest {
               joules,
               Verdict.DELIVERED));
     }
-    facts.add(Story.manifest("manifest-" + EVENT, EVENT, "award-1", deliveries(facts)));
+    facts.add(
+        Story.manifest("manifest-" + EVENT, EVENT, "award-1", deliveries(facts), 4_000 * HOMES));
     facts.add(AWARD); // last, although it was first: a delivery waits for its award
     return facts;
   }

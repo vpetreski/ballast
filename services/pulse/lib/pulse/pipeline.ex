@@ -77,7 +77,7 @@ defmodule Pulse.Pipeline do
       end
 
     if rejected != [] do
-      Logger.warning(%{msg: "readings rejected", count: length(rejected), reason: hd(rejected).reason})
+      Logger.warning(Map.merge(hd(rejected), %{msg: "messages rejected", count: length(rejected)}))
       Telemetry.count(:rejected, length(rejected))
       Store.reject(rejected)
     end

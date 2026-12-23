@@ -23,14 +23,17 @@ defmodule Pulse.Broker do
     topic
   end
 
-  @doc "Sends readings in order, a home always to the same partition. Returns when Kafka has them."
-  def send_readings(topic, readings) do
+  @doc "Sends readings in order. Returns when Kafka has them."
+  def send_readings(topic, readings), do: send_all(topic, Enum.map(readings, &{&1.device, encode(&1)}))
+
+  @doc "Sends `{home, bytes}` in order, a home always to the same partition. Returns when Kafka has them."
+  def send_all(topic, messages) do
     {:ok, partitions} = :brod.get_partitions_count(__MODULE__, topic)
 
-    readings
-    |> Enum.group_by(&:erlang.phash2(&1.device, partitions))
-    |> Enum.each(fn {partition, readings} ->
-      batch = Enum.map(readings, &%{key: &1.device, value: encode(&1)})
+    messages
+    |> Enum.group_by(fn {home, _bytes} -> :erlang.phash2(home, partitions) end)
+    |> Enum.each(fn {partition, messages} ->
+      batch = for {home, bytes} <- messages, do: %{key: home, value: bytes}
       :ok = :brod.produce_sync(__MODULE__, topic, partition, "", batch)
     end)
   end

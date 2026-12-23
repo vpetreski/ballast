@@ -13,10 +13,11 @@ module Members
 
     module_function
 
-    def standing_ready(award, homes)
+    # Paid is what was sold, as far as homes had confirmed it.
+    def standing_ready(award, armed_w, homes)
       Calculation.of(
         award.currency,
-        Factor.times(Rational(award.awarded_w, 1000), "kW"),
+        Factor.times(Rational([award.awarded_w, armed_w].min, 1000), "kW"),
         Factor.over(homes, homes == 1 ? "home" : "homes"),
         *hours(award.period_end_us - award.period_start_us),
         Factor.price(Rational(award.availability_micros_per_mw_h, 1_000_000_000), "#{award.currency} per kW and hour")

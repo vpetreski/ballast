@@ -51,7 +51,7 @@ module Members
     SHORTFALL_PERCENT: Integer
     JOULES_PER_KWH: Integer
     US_PER_HOUR: Integer
-    def self?.standing_ready: (Award award, Integer homes) -> Calculation
+    def self?.standing_ready: (Award award, Integer armed_w, Integer homes) -> Calculation
     def self?.energy: (Award award, Integer joules, *Factor factors) -> Calculation
     def self?.shortfall: (Award award, Integer joules) -> Calculation
     def self?.fee: (Money earned) -> Calculation
@@ -85,6 +85,7 @@ module Members
   end
 
   class Award < Data
+    def self.members: () -> Array[Symbol]
     attr_reader message_id: String
     attr_reader award_id: String
     attr_reader period_start_us: Integer
@@ -98,6 +99,7 @@ module Members
   end
 
   class Delivery < Data
+    def self.members: () -> Array[Symbol]
     attr_reader message_id: String
     attr_reader event_id: String
     attr_reader award_id: String
@@ -115,6 +117,16 @@ module Members
     def disputed?: () -> bool
     def missing_j: () -> Integer
     def paid_j: () -> Integer
+  end
+
+  class Manifest < Data
+    def self.members: () -> Array[Symbol]
+    attr_reader message_id: String
+    attr_reader event_id: String
+    attr_reader award_id: String
+    attr_reader armed_w: Integer
+    def self.new: (**untyped) -> instance
+    def to_h: () -> Hash[Symbol, untyped]
   end
 
   class GridEvent < Data
@@ -155,17 +167,19 @@ module Members
   class Section
     @awards: Array[Award]
     @deliveries: Array[Delivery]
+    @manifests: Array[Manifest]
     @shares: Hash[String, Integer]
     attr_reader paid: Account
     attr_reader held: Account
     attr_reader grid_event: GridEvent?
-    def initialize: (paid: Account, held: Account, awards: Array[Award], deliveries: Array[Delivery], grid_event: GridEvent?,
-                     shares: Hash[String, Integer]) -> void
+    def initialize: (paid: Account, held: Account, awards: Array[Award], deliveries: Array[Delivery],
+                     manifests: Array[Manifest], grid_event: GridEvent?, shares: Hash[String, Integer]) -> void
     def award: () -> Award?
     def delivery: () -> Delivery?
     def event_id: () -> String?
     def began_us: () -> Integer
     def postings: () -> Array[Posting]
+    def armed_w: () -> Integer?
     def homes: (Posting posting) -> Integer?
     def calculation: (Posting posting) -> Calculation?
     def complete?: () -> bool
@@ -175,6 +189,7 @@ module Members
 
     def candidates: (Posting posting) -> Array[Calculation]
     def awards: () -> Array[Award]
+    def readiness: (Integer? homes) -> Array[Calculation]
     def energies: () -> Array[[Award, Delivery]]
     def earnings: (Posting posting) -> Array[Posting]
     def dues: () -> Array[Due]
@@ -195,6 +210,7 @@ module Members
 
     @awards: Hash[String, Array[Award]]
     @deliveries: Hash[String?, Array[Delivery]]
+    @manifests: Hash[String, Array[Manifest]]
     @grid_events: Hash[String?, GridEvent]
     @shares: Hash[String, Integer]
     @periods: Array[Period]
@@ -203,7 +219,7 @@ module Members
     attr_reader paid: Account
     attr_reader held: Account
     def initialize: (device_id: String, postings: Array[Posting], ?awards: Array[Award], ?deliveries: Array[Delivery],
-                     ?grid_events: Array[GridEvent], ?shares: Hash[String, Integer]) -> void
+                     ?manifests: Array[Manifest], ?grid_events: Array[GridEvent], ?shares: Hash[String, Integer]) -> void
     def empty?: () -> bool
     def total: () -> Money
     def complete?: () -> bool
@@ -220,7 +236,7 @@ module Members
   class Unusable < StandardError
   end
 
-  type record = Posting | Award | Delivery | GridEvent
+  type record = Posting | Award | Delivery | Manifest | GridEvent
 
   module Decoder
     ID: Regexp
@@ -234,6 +250,7 @@ module Members
     # Messages are untyped: the generated classes describe themselves only at run time.
     private def self.posting: (untyped message) -> Posting
     private def self.delivery: (untyped message) -> Delivery
+    private def self.manifest: (untyped message) -> Manifest
     private def self.grid_event: (untyped message) -> GridEvent
     private def self.award: (untyped message) -> Award
     private def self.message_id: (untyped message) -> String
@@ -256,6 +273,8 @@ module Members
     POSTING: String
     AWARD: String
     DELIVERY: String
+    MANIFEST: String
+    private def self.append: (String table, Array[Symbol] key, Array[Symbol] columns) -> String
     GRID_EVENT: String
     REJECT: String
     ADVANCE: String
@@ -316,6 +335,7 @@ module Members
     def snapshot: [T] (?again: bool) { (PG::Connection) -> T } -> T
     def rows: [T] (PG::Connection connection, String sql, String value) { (Hash[Symbol, untyped]) -> T } -> Array[T]
     def awards: (PG::Connection connection, Array[String] ids) -> Array[Award]
+    def manifests: (PG::Connection connection, Array[String] ids) -> Array[Manifest]
     def grid_events: (PG::Connection connection, Array[String] ids) -> Array[GridEvent]
     def posting: (Hash[Symbol, untyped] row) -> Posting
     def delivery: (Hash[Symbol, untyped] row) -> Delivery

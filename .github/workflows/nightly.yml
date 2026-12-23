@@ -1,0 +1,81 @@
+# What is too slow or too noisy for every change. Off while the repository is private, unless somebody starts it by hand.
+#
+#   everything    check.yml without filters
+#   images        each service: its image, a bill of materials (SPDX) as an artifact, and a scan of both the image and its packages
+#   dependencies  every lock file in the repository against the known vulnerabilities. A Rust program, an Elixir release and a web
+#                 page do not say in the image what they were made of, so for edge, pulse and control-room this is the job that counts
+#
+# A scan is red for a high or critical vulnerability that has a fix. One without a fix is nobody's work yet, and is only listed.
+name: nightly
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  start:
+    # Compared as text: an event that does not say whether the repository is private counts as private.
+    if: github.event_name == 'workflow_dispatch' || toJSON(github.event.repository.private) == 'false'
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions: {contents: read}
+    outputs:
+      services: ${{ steps.list.outputs.services }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - id: list
+        run: echo "services=$(printf '%s\n' services/*/Dockerfile | cut -d/ -f2 | jq -Rnc '[inputs]')" | tee -a "$GITHUB_OUTPUT"
+
+  everything:
+    needs: start
+    permissions: {contents: read, security-events: write} # the second one for the code scan in it
+    uses: ./.github/workflows/check.yml # zizmor: ignore[self-repository] actionlint does not know the new "$/" yet
+
+  # PLUG failures: needs start, runs-on ubuntu-26.04, timeout-minutes 45, checkout, and
+  #   - run: ./ballast up && python3 -I failures/run && ./ballast down
+
+  images:
+    needs: start
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions: {contents: read}
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.start.outputs.services) }}
+    env:
+      SERVICE: ${{ matrix.service }}
+      TRIVY_SEVERITY: HIGH,CRITICAL
+      TRIVY_DISABLE_VEX_NOTICE: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - run: docker build --file "services/$SERVICE/Dockerfile" --tag "ballast-$SERVICE" .
+      - run: checks/ci.sh tool trivy
+      - name: Bill of materials
+        run: trivy image --quiet --format spdx-json --output "$SERVICE.spdx.json" "ballast-$SERVICE"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: "sbom-${{ matrix.service }}", path: "${{ matrix.service }}.spdx.json", if-no-files-found: error}
+      - name: Known vulnerabilities, all of them
+        run: trivy image --quiet --scanners vuln "ballast-$SERVICE"
+      - name: None that has a fix
+        run: trivy image --quiet --scanners vuln --ignore-unfixed --exit-code 1 "ballast-$SERVICE"
+
+  dependencies:
+    needs: start
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions: {contents: read}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - run: checks/ci.sh tool trivy
+      - run: trivy filesystem --quiet --scanners vuln --severity HIGH,CRITICAL --include-dev-deps --exit-code 1 --ignore-unfixed .

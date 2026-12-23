@@ -16,7 +16,8 @@ and appends the difference. Hearing something twice makes no difference. A corre
 - Amounts are whole millionths. Rounding happens once per entry, on the whole, and what is left over goes to homes by a fixed rule. The parts
   always equal the whole.
 - An event is paid only when the deliveries that arrived match the manifest in number, sum and hash.
-- The id of an entry follows from what it says. A ledger that lost its database and reads all topics again finds the same ids.
+- The id of an entry follows from what it says and from how often the books have said it before. A ledger that lost its database and reads all topics
+  again comes to the same balances, and what it publishes does not change what readers already hold.
 
 ## What else was possible
 
@@ -31,4 +32,6 @@ code, and that code runs rarely.
 
 - Every batch is computed under one lock. The ledger is as fast as one writer.
 - A detour stays visible for ever: a wrong payment, its reversal and the right one are three entries.
+- A rebuilt ledger does not know the detours of its first life. If a payment had been changed and changed back before the loss, and is corrected once more
+  after it, readers count the old payment beside the new one, because the reversal has an id they already know. Reading its own published postings first would close this.
 - Whoever owns the database can drop a trigger. The books protect against mistakes, not against their owner.

@@ -1,4 +1,5 @@
 # Built from the repository root, because the contracts and the scenario live there.
+# By hand: the same version is in global.json, and in check.yml in .github/workflows.
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0.101-resolute AS build
 ARG TARGETARCH
 ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1

@@ -7,20 +7,31 @@ require "members/records"
 class Ledger
   Home = Data.define(:device, :verdict, :owed, :evidence, :metered, :accepted)
 
-  attr_reader :postings, :deliveries
+  attr_reader :postings, :deliveries, :manifests
 
   def initialize(award)
     @award = award
     @postings = []
     @deliveries = []
+    @manifests = []
+    @armed = {}
     @verdicts = {}
     @revision = Hash.new(0)
   end
 
+  # A wrong manifest parks the event, so nothing is booked. Then the right one comes again, word for word.
+  def confuse(event_id)
+    right = @manifests.rfind { it.event_id == event_id }
+    @manifests.push(right.with(message_id: "wrong-#{event_id}", armed_w: right.armed_w / 2), right)
+  end
+
   # Books an event. Called again for the same event, it cancels what it booked before and books the correction.
-  def settle(event_id, homes, at_us:)
+  def settle(event_id, homes, at_us:, armed_w: @award.awarded_w)
     @revision[event_id] += 1
     homes.each { |home| @deliveries << delivery(event_id, home, at_us) }
+    @manifests << Members::Manifest.new(message_id: "manifest-#{event_id}-#{@revision[event_id]}", event_id:,
+                                        award_id: @award.award_id, armed_w:)
+    @armed[event_id] = armed_w
     write(event_id, event_entries(homes), at_us)
     @verdicts[event_id] = homes.to_h { [it.device, it.verdict] }
     write(nil, award_entries, @award.period_end_us)
@@ -30,7 +41,7 @@ class Ledger
 
   def event_entries(homes)
     accounts = homes.to_h { [it, it.verdict == :disputed ? "held:#{it.device}" : "member:#{it.device}"] }
-    joules = homes.to_h { [accounts[it], it.verdict == :disputed ? it.metered : it.accepted] }
+    joules = homes.to_h { [accounts[it], it.verdict == :disputed ? [it.metered, it.owed + (it.owed / 20)].min : it.accepted] }
     price = @award.utilisation_micros_per_mwh
     earned = split(joules.values.sum * price / 3_600_000_000, joules)
     missing = homes.select { it.verdict == :short }.to_h { ["member:#{it.device}", it.owed - it.accepted] }
@@ -48,8 +59,8 @@ class Ledger
 
   def award_entries
     verdicts = standing
-    whole = @award.awarded_w * (@award.period_end_us - @award.period_start_us) * @award.availability_micros_per_mw_h /
-            3_600_000_000_000_000
+    paid_w = [@award.awarded_w, *@armed.values].min
+    whole = paid_w * (@award.period_end_us - @award.period_start_us) * @award.availability_micros_per_mw_h / 3_600_000_000_000_000
     shares = split(whole, verdicts.to_h { |device, verdict| ["#{verdict == :disputed ? 'held' : 'member'}:#{device}", 1] })
     lost, kept = shares.partition { |account, _| verdicts[account.split(":").last] == :absent }.map(&:to_h)
     [[:availability, shares], [:penalty, negative(lost)], [:fee, negative(fee(kept))]]

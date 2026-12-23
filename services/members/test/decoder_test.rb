@@ -37,7 +37,8 @@ class DecoderTest < Minitest::Test
   # PostgreSQL never sees what is not a record: whatever the bytes, the answer is a record or a reason.
   def test_no_bytes_do_anything_else
     random = Random.new(3)
-    samples = [Story.award, Story.grid_event, posting_of("operator")].map { Messages.encode(it) }
+    manifest = Members::Manifest.new(message_id: "manifest-1", event_id: "event-1", award_id: "award-1", armed_w: 16_000)
+    samples = [Story.award, Story.grid_event, manifest, posting_of("operator")].map { Messages.encode(it) }
     3_000.times do
       bytes = samples.sample(random:).dup
       random.rand(1..4).times { bytes.setbyte(random.rand(bytes.bytesize), random.rand(256)) }

@@ -5,7 +5,7 @@ defmodule Pulse.Store do
 
   alias Ballast.Common.V1.Meta
   alias Ballast.Grid.V1.GridEvent
-  alias Pulse.{Clock, Detector, Positions, Repo, Telemetry}
+  alias Pulse.{Clock, Detector, District, Evidence, Positions, Repo, Telemetry}
 
   @retention_us 24 * 3_600 * 1_000_000
   # Rows live an hour longer than anybody may ask for them, so a question never races their deletion.
@@ -142,6 +142,88 @@ defmodule Pulse.Store do
     }
 
     {1, _} = Repo.insert_all("outbox", [row])
+  end
+
+  @doc "Stores an event that was over before anybody heard of it, with both messages. One that is already there stays."
+  @spec save_late(Detector.event(), Detector.event()) :: :ok
+  def save_late(opened, closed) do
+    {:ok, :ok} = Repo.transact(fn -> {:ok, Enum.each([opened, closed], &save_change/1)} end)
+    :ok
+  end
+
+  @doc "The seconds in this span that enough homes told live."
+  @spec heard(integer, integer) :: MapSet.t(integer)
+  def heard(from_us, to_us), do: from_us |> heard_between(to_us) |> Repo.all() |> MapSet.new()
+
+  defp heard_between(from_us, to_us) do
+    from(s in "seconds",
+      where: s.scope == "grid" and s.reporting >= ^Detector.quorum(),
+      where: s.at_us >= ^District.second(from_us) and s.at_us <= ^to_us,
+      select: s.at_us
+    )
+  end
+
+  @doc "Keeps evidence for a day. A piece that is already there stays."
+  @spec keep_evidence([Evidence.piece()]) :: :ok
+  def keep_evidence(pieces) do
+    _ = Repo.insert_all("evidence", pieces, on_conflict: :nothing)
+    _ = Repo.delete_all(from(e in "evidence", where: e.arrived_at < ago(1, "day")))
+    :ok
+  end
+
+  @doc "The time that all kept evidence is about, or `nil`."
+  @spec evidence_span() :: {integer, integer} | nil
+  def evidence_span do
+    with {nil, nil} <- Repo.one(from(e in "evidence", select: {min(e.from_us), max(e.to_us)})), do: nil
+  end
+
+  @doc "Who wrote evidence about this span, and when each piece begins."
+  @spec evidence_starts({integer, integer}) :: [{String.t(), integer}]
+  def evidence_starts({from_us, to_us}) do
+    Repo.all(from(e in "evidence", where: e.from_us <= ^to_us and e.to_us >= ^from_us, select: {e.device, e.from_us}))
+  end
+
+  @doc """
+  The evidence that begins in these seconds, of so many homes at most for each of them. A hash chooses the homes, so they are
+  always the same ones.
+  """
+  @spec evidence([integer], pos_integer) :: [binary]
+  def evidence(seconds, homes) do
+    ranked =
+      from(e in "evidence",
+        windows: [same: [partition_by: fragment("? / 1000000", e.from_us), order_by: fragment("md5(?)", e.device)]],
+        where: fragment("? / 1000000 * 1000000", e.from_us) in ^seconds,
+        select: %{payload: e.payload, rank: over(dense_rank(), :same)}
+      )
+
+    Repo.all(from(e in subquery(ranked), where: e.rank <= ^homes, select: e.payload))
+  end
+
+  @doc "The most homes that were ever heard in one second."
+  @spec fleet() :: non_neg_integer
+  def fleet, do: Repo.one(from(s in "seconds", where: s.scope == "grid", select: max(s.reporting))) || 0
+
+  # The samples of a home may be a second apart, so its evidence may show the fall that much later than live readings.
+  @around_us 2_000_000
+
+  @doc "What is known about the time of a fall."
+  @spec facts(Evidence.fall()) :: Evidence.facts()
+  def facts({%{opened_at_us: opened_us}, %{closed_at_us: closed_us}}) do
+    known =
+      from(e in "events",
+        where: e.opened_at_us <= ^closed_us and (is_nil(e.closed_at_us) or e.closed_at_us >= ^(opened_us - @around_us))
+      )
+
+    # A second may be heard in part. So the opening counts as heard if its second was, and the ones before and after it.
+    around = heard_between(opened_us - 1_000_000, opened_us + 1_000_000)
+    # What was before the first second that is stored cannot be called missed.
+    before = from(s in "seconds", where: s.scope == "grid" and s.at_us < ^opened_us)
+
+    %{
+      closed_until_us: closed_span() |> elem(1),
+      event?: Repo.exists?(from(e in known, select: 1)),
+      heard?: Repo.aggregate(around, :count) == 3 or not Repo.exists?(from(s in before, select: 1))
+    }
   end
 
   @type message :: %{id: integer, key: String.t(), message: binary, traceparent: String.t() | nil}

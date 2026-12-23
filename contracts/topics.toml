@@ -30,7 +30,7 @@ payload = "ballast.device.v1.Evidence"
 key = "device_id"
 retention_hours = 2160
 from = "gateway"
-to = ["dispatch"]
+to = ["dispatch", "pulse"]
 [topics."meter.readings.v1"]
 message = "ballast.common.v1.Signed"
 payload = "ballast.device.v1.MeterReading"

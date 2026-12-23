@@ -1,0 +1,97 @@
+# For each ecosystem one pull request a week with all small updates in it. A major version comes alone, and at most three are open.
+#
+# By hand, and each place says so: the .NET SDK (services/market/global.json names the same version as the image), the tools and
+# images in check.yml, kind in platform.yml, protoc and its plugins in contracts/Dockerfile, and the programs in checks/ci.sh,
+# spec/check.sh and infra/kubernetes/kind.sh.
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+    open-pull-requests-limit: 3
+    groups: {small: {update-types: [minor, patch]}}
+
+  - package-ecosystem: docker
+    directories: ["/services/*", /contracts, /skeleton, /infra/policy, /infra/kubernetes]
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+    open-pull-requests-limit: 3
+    groups: {small: {update-types: [minor, patch]}}
+    ignore:
+      - {dependency-name: dotnet/sdk}
+      - {dependency-name: eclipse-temurin, update-types: [version-update:semver-major]} # Java 25 is the one with long support
+      - {dependency-name: python, update-types: [version-update:semver-minor]} # a new Python goes with the lock files, by hand
+      - {dependency-name: nginx, update-types: [version-update:semver-minor]} # odd numbers are nginx's development line
+
+  - package-ecosystem: docker-compose
+    directories: [/, /infra/observability]
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+    open-pull-requests-limit: 3
+    groups: {small: {update-types: [minor, patch]}}
+    ignore: [{dependency-name: postgres, versions: [">=19"]}] # the migration tools here know 18 as the newest
+
+  - package-ecosystem: cargo
+    directory: /services/edge
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+    open-pull-requests-limit: 3
+    groups: {small: {update-types: [minor, patch]}}
+
+  - package-ecosystem: gomod
+    directories: [/services/gateway, /contracts]
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+    open-pull-requests-limit: 3
+    groups: {small: {update-types: [minor, patch]}}
+
+  - package-ecosystem: mix
+    directory: /services/pulse
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+    open-pull-requests-limit: 3
+    groups: {small: {update-types: [minor, patch]}}
+
+  - package-ecosystem: gradle
+    directories: [/services/dispatch, /services/ledger]
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+    open-pull-requests-limit: 3
+    groups: {small: {update-types: [minor, patch]}}
+
+  - package-ecosystem: uv
+    directories: [/services/forecast, /services/copilot]
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+    open-pull-requests-limit: 3
+    groups: {small: {update-types: [minor, patch]}}
+
+  - package-ecosystem: nuget
+    directory: /services/market
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+    open-pull-requests-limit: 3
+    groups: {small: {update-types: [minor, patch]}}
+
+  - package-ecosystem: bundler
+    directory: /services/members
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+    open-pull-requests-limit: 3
+    groups: {small: {update-types: [minor, patch]}}
+
+  - package-ecosystem: npm
+    directories: [/services/control-room, /services/members/browser]
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+    open-pull-requests-limit: 3
+    groups: {small: {update-types: [minor, patch]}}
+
+  - package-ecosystem: terraform
+    directories: ["/infra/cloud/*"]
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+    open-pull-requests-limit: 3
+    groups: {small: {update-types: [minor, patch]}}

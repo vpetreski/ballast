@@ -15,6 +15,7 @@ TraceNext ==
         \/ End(i) /\ Did("End", "", 0)
         \/ \E h \in Homes :
             \/ Answer(i, h) /\ Did("Answer", h, 0)
+            \/ Withdraw(i, h) /\ Did("Withdraw", h, 0)
             \/ Fail(i, h) /\ Did("Fail", h, 0)
             \/ Fault(i, h) /\ Did("Fault", h, 0)
             \/ \E extra \in 1..Capacity : Grant(i, h, extra) /\ Did("Grant", h, extra)
