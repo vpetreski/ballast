@@ -24,18 +24,18 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || toJSON(github.event.repository.private) == 'false'
     runs-on: ubuntu-slim
     timeout-minutes: 5
-    permissions: { contents: read }
+    permissions: {contents: read}
     outputs:
       services: ${{ steps.list.outputs.services }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
+        with: {persist-credentials: false}
       - id: list
         run: echo "services=$(printf '%s\n' services/*/Dockerfile | cut -d/ -f2 | jq -Rnc '[inputs]')" | tee -a "$GITHUB_OUTPUT"
 
   everything:
     needs: start
-    permissions: { contents: read, security-events: write } # the second one for the code scan in it
+    permissions: {contents: read, security-events: write} # the second one for the code scan in it
     uses: ./.github/workflows/check.yml # zizmor: ignore[self-repository] actionlint does not know the new "$/" yet
 
   # PLUG failures: needs start, runs-on ubuntu-26.04, timeout-minutes 45, checkout, and
@@ -45,7 +45,7 @@ jobs:
     needs: start
     runs-on: ubuntu-26.04
     timeout-minutes: 30
-    permissions: { contents: read }
+    permissions: {contents: read}
     strategy:
       fail-fast: false
       matrix:
@@ -56,13 +56,13 @@ jobs:
       TRIVY_DISABLE_VEX_NOTICE: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
+        with: {persist-credentials: false}
       - run: docker build --file "services/$SERVICE/Dockerfile" --tag "ballast-$SERVICE" .
       - run: checks/ci.sh tool trivy
       - name: Bill of materials
         run: trivy image --quiet --format spdx-json --output "$SERVICE.spdx.json" "ballast-$SERVICE"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: "sbom-${{ matrix.service }}", path: "${{ matrix.service }}.spdx.json", if-no-files-found: error }
+        with: {name: "sbom-${{ matrix.service }}", path: "${{ matrix.service }}.spdx.json", if-no-files-found: error}
       - name: Known vulnerabilities, all of them
         run: trivy image --quiet --scanners vuln "ballast-$SERVICE"
       - name: None that has a fix
@@ -72,9 +72,9 @@ jobs:
     needs: start
     runs-on: ubuntu-26.04
     timeout-minutes: 10
-    permissions: { contents: read }
+    permissions: {contents: read}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
+        with: {persist-credentials: false}
       - run: checks/ci.sh tool trivy
       - run: trivy filesystem --quiet --scanners vuln --severity HIGH,CRITICAL --include-dev-deps --exit-code 1 --ignore-unfixed .

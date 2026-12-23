@@ -45,12 +45,12 @@ jobs:
   plan:
     runs-on: ubuntu-slim
     timeout-minutes: 5
-    permissions: { contents: read }
+    permissions: {contents: read}
     outputs:
       run: ${{ steps.plan.outputs.run }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { fetch-depth: 0, persist-credentials: false }
+        with: {fetch-depth: 0, persist-credentials: false}
       - run: checks/ci.sh test
       - id: plan
         run: checks/ci.sh plan | tee -a "$GITHUB_OUTPUT"
@@ -64,10 +64,10 @@ jobs:
     needs: plan
     runs-on: ubuntu-slim
     timeout-minutes: 5
-    permissions: { contents: read }
+    permissions: {contents: read}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { fetch-depth: 0, persist-credentials: false } # secrets are looked for in the whole history
+        with: {fetch-depth: 0, persist-credentials: false} # secrets are looked for in the whole history
       - run: python3 checks/clocks.py
       - run: python3 checks/topics.py
       - run: python3 checks/links.py
@@ -84,12 +84,12 @@ jobs:
     if: fromJSON(needs.plan.outputs.run).edge
     runs-on: ubuntu-26.04
     timeout-minutes: 25
-    permissions: { contents: read }
-    defaults: { run: { working-directory: services/edge } }
-    env: { RUST: 1.100.1 }
+    permissions: {contents: read}
+    defaults: {run: {working-directory: services/edge}}
+    env: {RUST: 1.100.1}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
+        with: {persist-credentials: false}
       - name: Rust and protoc
         run: |
           rustup toolchain install "$RUST" --profile minimal --component clippy,rustfmt && rustup default "$RUST"
@@ -115,10 +115,10 @@ jobs:
     if: fromJSON(needs.plan.outputs.run).gateway
     runs-on: ubuntu-26.04
     timeout-minutes: 25
-    permissions: { contents: read }
+    permissions: {contents: read}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
+        with: {persist-credentials: false}
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ballast
@@ -132,11 +132,11 @@ jobs:
     if: fromJSON(needs.plan.outputs.run).pulse
     runs-on: ubuntu-26.04
     timeout-minutes: 25
-    permissions: { contents: read }
-    env: { BALLAST_PORTS: 175 }
+    permissions: {contents: read}
+    env: {BALLAST_PORTS: 175}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
+        with: {persist-credentials: false}
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -162,10 +162,10 @@ jobs:
     if: fromJSON(needs.plan.outputs.run).dispatch
     runs-on: ubuntu-26.04
     timeout-minutes: 25
-    permissions: { contents: read }
+    permissions: {contents: read}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
+        with: {persist-credentials: false}
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -181,13 +181,13 @@ jobs:
     if: fromJSON(needs.plan.outputs.run).forecast
     runs-on: ubuntu-26.04
     timeout-minutes: 20
-    permissions: { contents: read }
-    env: { UV_PYTHON: 3.14.11 }
+    permissions: {contents: read}
+    env: {UV_PYTHON: 3.14.11}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
+        with: {persist-credentials: false}
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with: { version: 0.14.0, enable-cache: true, cache-dependency-glob: services/forecast/uv.lock, cache-suffix: forecast }
+        with: {version: 0.14.0, enable-cache: true, cache-dependency-glob: services/forecast/uv.lock, cache-suffix: forecast}
       - run: services/forecast/check
 
   copilot:
@@ -195,13 +195,13 @@ jobs:
     if: fromJSON(needs.plan.outputs.run).copilot
     runs-on: ubuntu-26.04
     timeout-minutes: 20
-    permissions: { contents: read }
-    env: { UV_PYTHON: 3.14.11 }
+    permissions: {contents: read}
+    env: {UV_PYTHON: 3.14.11}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
+        with: {persist-credentials: false}
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with: { version: 0.14.0, enable-cache: true, cache-dependency-glob: services/copilot/uv.lock, cache-suffix: copilot }
+        with: {version: 0.14.0, enable-cache: true, cache-dependency-glob: services/copilot/uv.lock, cache-suffix: copilot}
       - run: services/copilot/check
 
   market:
@@ -209,11 +209,11 @@ jobs:
     if: fromJSON(needs.plan.outputs.run).market
     runs-on: ubuntu-26.04
     timeout-minutes: 20
-    permissions: { contents: read }
-    defaults: { run: { working-directory: services/market } }
+    permissions: {contents: read}
+    defaults: {run: {working-directory: services/market}}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
+        with: {persist-credentials: false}
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ballast
@@ -235,11 +235,11 @@ jobs:
     if: fromJSON(needs.plan.outputs.run).ledger
     runs-on: ubuntu-26.04
     timeout-minutes: 25
-    permissions: { contents: read }
-    defaults: { run: { working-directory: services/ledger } }
+    permissions: {contents: read}
+    defaults: {run: {working-directory: services/ledger}}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
+        with: {persist-credentials: false}
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ballast
@@ -258,12 +258,12 @@ jobs:
     if: fromJSON(needs.plan.outputs.run).members
     runs-on: ubuntu-26.04
     timeout-minutes: 20
-    permissions: { contents: read }
+    permissions: {contents: read}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
+        with: {persist-credentials: false}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: 26.15.1, cache: npm, cache-dependency-path: services/members/browser/package-lock.json }
+        with: {node-version: 26.15.1, cache: npm, cache-dependency-path: services/members/browser/package-lock.json}
       - run: services/members/check
 
   control-room:
@@ -271,29 +271,30 @@ jobs:
     if: fromJSON(needs.plan.outputs.run).control-room
     runs-on: ubuntu-26.04
     timeout-minutes: 20
-    permissions: { contents: read }
-    defaults: { run: { working-directory: services/control-room } }
+    permissions: {contents: read}
+    defaults: {run: {working-directory: services/control-room}}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
+        with: {persist-credentials: false}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: 26.15.1, cache: npm, cache-dependency-path: services/control-room/package-lock.json }
+        with: {node-version: 26.15.1, cache: npm, cache-dependency-path: services/control-room/package-lock.json}
       - run: npm ci
       - run: npm run check
       - run: npm test
       - run: npm run build && npm run budget
       - run: npx playwright install-deps chromium webkit
       - run: npx playwright install chromium webkit && npm run test:browser
+      - run: npm run test:door
 
   contracts:
     needs: plan
     if: fromJSON(needs.plan.outputs.run).contracts
     runs-on: ubuntu-26.04
     timeout-minutes: 15
-    permissions: { contents: read }
+    permissions: {contents: read}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
+        with: {persist-credentials: false}
       - run: checks/ci.sh tool buf && "$RUNNER_TEMP/bin/buf" lint contracts
       - name: The generated code is up to date
         run: |
@@ -306,10 +307,10 @@ jobs:
     if: fromJSON(needs.plan.outputs.run).model
     runs-on: ubuntu-26.04
     timeout-minutes: 15
-    permissions: { contents: read }
+    permissions: {contents: read}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
+        with: {persist-credentials: false}
       - run: spec/check.sh
 
   island:
@@ -317,15 +318,16 @@ jobs:
     if: fromJSON(needs.plan.outputs.run).island
     runs-on: ubuntu-26.04
     timeout-minutes: 20
-    permissions: { contents: read }
+    permissions: {contents: read}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
+        with: {persist-credentials: false}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: 26.15.1, package-manager-cache: false }
+        with: {node-version: 26.15.1, package-manager-cache: false}
       - run: cd services/control-room && npm run island:check
 
-  # PLUG infra: `cloud`, `kubernetes` and `policy` get a job here, their paths a line in checks/ci.sh, and the job a name in JOBS there.
+  # The clouds, the chart and the policies have platform.yml. PLUG platform: once that file can be called, a job here with
+  # `uses: ./.github/workflows/platform.yml`, so that verdict covers it and the plan decides when it runs.
   # PLUG observability: whatever its README gives to test the alerts, in a job of its own.
 
   stack:
@@ -337,10 +339,10 @@ jobs:
         runner: [ubuntu-26.04, ubuntu-26.04-arm]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
-    permissions: { contents: read }
+    permissions: {contents: read}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
+        with: {persist-credentials: false}
       - run: ./ballast up && ./ballast test && ./ballast down
       # PLUG runtime: checks/stack.py and checks/traces.py, with ./ballast up --observe, between `test` and `down`
       - if: failure()
@@ -349,7 +351,7 @@ jobs:
   code-scanning:
     needs: plan
     if: fromJSON(needs.plan.outputs.run).code-scanning
-    permissions: { contents: read, security-events: write }
+    permissions: {contents: read, security-events: write}
     uses: ./.github/workflows/codeql.yml # zizmor: ignore[self-repository] actionlint does not know the new "$/" yet
 
   verdict:
@@ -360,10 +362,10 @@ jobs:
     if: always()
     runs-on: ubuntu-slim
     timeout-minutes: 5
-    permissions: { contents: read }
+    permissions: {contents: read}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
+        with: {persist-credentials: false}
       - run: checks/ci.sh verdict
         env:
           NEEDS: ${{ toJSON(needs) }}

@@ -19,6 +19,7 @@ needed_for() { # one changed path
     services/edge/* | services/control-room/*) echo "$(cut -d/ -f2 <<<"$1") island stack code-scanning" ;;
     services/*/*) echo "$(cut -d/ -f2 <<<"$1") stack code-scanning" ;;
     spec/*) echo model dispatch ;; # the saga walks the traces of the model
+    infra/cloud/* | infra/kubernetes/* | infra/policy/* | .github/workflows/platform.yml) echo code-scanning ;; # platform.yml checks them
     checks/ci.sh) echo "${JOBS[@]}" ;;
     checks/*) echo code-scanning ;;
     *) echo "${JOBS[@]}" ;; # contracts, scenario, conformance, the platform, the workflows, and whatever nobody thought of
