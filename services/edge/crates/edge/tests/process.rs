@@ -440,7 +440,7 @@ async fn forgeries_are_refused_liars_are_measured_and_readings_give_way() {
     assert!(waited < Duration::from_secs(8), "{waited:?}");
 }
 
-/// `KAFKA_BROKERS=... cargo test -p edge -- --ignored`, with the topics of `contracts/topics.toml` in place.
+/// `KAFKA_BROKERS=localhost:7492 cargo test -p edge --test process -- --ignored`, beside a fresh `./ballast up`: see the README.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "needs Kafka"]
 async fn the_clock_reaches_kafka_and_only_ever_moves_forward() {
