@@ -5,8 +5,8 @@ never comes from the service under test: it comes from the reference model, from
 reader of the same topic.
 
     ./ballast up
-    python3 -I failures/run          # all eight, about twelve minutes; writes reports/chaos.json
-    python3 -I failures/run 3 7      # only these; writes nothing
+    ./ballast break                  # all eight, about twelve minutes; writes reports/chaos.json
+    ./ballast break 3 7              # only these; writes nothing
 
 Needs Docker and Python 3.11 or newer. `BALLAST_PROJECT` and `BALLAST_PORTS` choose the stack. **The run kills containers, empties
 two databases and empties the live telemetry topic of that stack.** Do not point it at one whose history you want to keep.

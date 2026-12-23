@@ -1,6 +1,7 @@
 # What is too slow or too noisy for every change. Off while the repository is private, unless somebody starts it by hand.
 #
 #   everything    check.yml without filters
+#   failures      the eight ways to break it, on a stack of its own
 #   images        each service: its image, a bill of materials (SPDX) as an artifact, and a scan of both the image and its packages
 #   dependencies  every lock file in the repository against the known vulnerabilities. A Rust program, an Elixir release and a web
 #                 page do not say in the image what they were made of, so for edge, pulse and control-room this is the job that counts
@@ -39,8 +40,20 @@ jobs:
     permissions: {contents: read, security-events: write} # the second one for the code scan in it
     uses: ./.github/workflows/check.yml # zizmor: ignore[self-repository] actionlint does not know the new "$/" yet
 
-  # PLUG failures: needs start, runs-on ubuntu-26.04, timeout-minutes 45, checkout, and
-  #   - run: ./ballast up && python3 -I failures/run && ./ballast down
+  failures:
+    needs: start
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    permissions: {contents: read}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - run: ./ballast up && ./ballast break
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: {name: chaos, path: reports/chaos.json}
+      - if: failure()
+        run: ./ballast status; ./ballast logs --tail 200
 
   images:
     needs: start
