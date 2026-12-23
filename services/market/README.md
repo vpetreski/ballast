@@ -96,6 +96,11 @@ expect anyway.
 the forecast that counts is still unread in Kafka. So before an auction is held, `SeenEverythingAsync` in [`Kafka.cs`](src/Kafka.cs) asks Kafka where
 each partition ends *now*, after the gate, and waits until it has read that far. If Kafka does not answer, nothing is decided.
 
+**The clock may be ahead.** After a fast run a reader's clock is ahead until the next anchor is here ([ADR 0003](../../docs/adr/0003-one-clock.md)):
+at speed 10 by nine times the delay. The gate then closes that much too early. The auction uses the newest forecast there is, and a revision
+made in between, though before the gate, is `late`. We accept that. The period is sold once all the same, on a slightly older forecast. A market that waited for proof of
+the time could miss the gate, and then the period would not be sold at all.
+
 This is why the instances do not divide the partitions among themselves, as a Kafka consumer group would. Each needs the clock, and each must know by itself that
 nothing is missing. All of them read everything, and reading a forecast twice changes nothing.
 

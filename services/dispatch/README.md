@@ -48,6 +48,12 @@ ceiling fixed in the snapshot: the award plus 5 %, or the capacity of the snapsh
 share move at once. When a whole district falls silent, the 5 % is used up quickly, and further shares move only when an old
 order is known to be dead: released, answered or expired. So homes that come back can never add up to a second award.
 
+**The island clock.** Dispatch acts on the time that has certainly come. After a fast run, a clock that goes on at the old speed is
+ahead of the island until the next anchor is here ([ADR 0003](../../docs/adr/0003-one-clock.md)). An award released too early would leave homes
+uncovered, and an `ABSENT` too early is final. So during a fast run dispatch counts only real time, and catches up when the run ends. A
+period that ends during such a run is therefore released late, at the latest when the run ends. A run slower than real time
+can still put it ahead, by less than the delay of the anchor.
+
 **Too few homes.** If the homes that qualify cannot cover the award, dispatch arms what there is. The manifest of every event
 carries `armed_w`, the watts the homes had confirmed when the event opened, and the ledger pays standing ready for that figure
 or for what was sold, whichever is less. No event, no manifest: then nobody is told how much was armed, and nothing is paid.

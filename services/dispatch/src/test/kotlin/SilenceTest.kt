@@ -1,6 +1,7 @@
 package io.vanja.ballast.dispatch
 
 import com.google.protobuf.MessageLite
+import com.google.protobuf.timestamp
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.longs.shouldBeLessThanOrEqual
@@ -16,6 +17,7 @@ import io.vanja.ballast.contracts.sim.v1.clockAnchor
 import org.apache.kafka.clients.producer.ProducerRecord
 
 private const val SOLD = 45_000L
+private const val END_US = 14_400_000_000L
 private val FLEET = List(10) { "home-$it" }
 
 /** One leader in this process whose wall clock is moved by hand, and homes that answer only when the test says so. */
@@ -31,6 +33,7 @@ private class Quiet(
     private val inputs = Inputs(Platform.brokers)
     private val leader: Leader
     private var wallUs = 0L
+    private var anchors = 0L
 
     /** The newest order of each home. */
     val orders = HashMap<String, Command>()
@@ -46,18 +49,13 @@ private class Quiet(
             }
         leader = Leader(term, inputs, relay, keys, STANDARD) { wallUs.also { readClock() } }
         leader.load()
-        val clock =
-            clockAnchor {
-                speedMilli = 1000
-                revision = 1
-            }
-        send(Topic.CLOCK, listOf("clock" to clock))
+        anchor(0, 1000)
         send(Topic.STATES, fleet.map { it to state(it) })
         val sold =
             award {
                 meta = metaOf("award", 0, 0)
                 awardId = "award"
-                periodEndUs = 14_400_000_000
+                periodEndUs = END_US
                 awardedW = SOLD
             }
         send(Topic.AWARDS, listOf("award" to sold))
@@ -70,6 +68,25 @@ private class Quiet(
         topic: String,
         messages: List<Pair<String, MessageLite>>,
     ) = bus.publish(messages.map { (key, message) -> ProducerRecord(topic, key, message.toByteArray()) })
+
+    /** From now on it is this moment on the island, and time runs at this speed. */
+    fun anchor(
+        atUs: Long,
+        speed: Long,
+    ) {
+        val news =
+            clockAnchor {
+                anchorWall =
+                    timestamp {
+                        seconds = wallUs / 1_000_000
+                        nanos = (wallUs % 1_000_000).toInt() * 1000
+                    }
+                anchorScenarioUs = atUs
+                speedMilli = speed
+                revision = ++anchors
+            }
+        send(Topic.CLOCK, listOf("clock" to news))
+    }
 
     private fun state(home: String) =
         deviceState {
@@ -155,6 +172,24 @@ class SilenceTest :
                 island.confirmed() shouldBe SOLD
                 island.asked(silent) shouldBe SOLD - without
                 island.asked(refuses) shouldBe 0
+            }
+        }
+
+        "an award is not released before its period is over, however far ahead the clock seems to be" {
+            Quiet("ahead").use { island ->
+                island.answer(FLEET)
+                island.confirmed() shouldBe SOLD
+
+                // A fast run has ended, but the anchor that says so is late.
+                island.anchor(END_US - 5_000_000, 10_000)
+                island.after(2)
+                island.confirmed() shouldBe SOLD
+                island.anchor(END_US - 4_000_000, 1000)
+                island.after(2)
+                island.confirmed() shouldBe SOLD
+
+                island.after(2)
+                FLEET.filter { island.asked(it) != 0 }.shouldBeEmpty()
             }
         }
 

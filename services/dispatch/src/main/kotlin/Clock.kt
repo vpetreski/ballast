@@ -19,5 +19,13 @@ data class Anchor(
     val scenarioUs: Long,
     val speedMilli: Long,
 ) {
-    fun scenarioUs(nowUs: Long): Long = scenarioUs + (nowUs - wallUs) * speedMilli / 1000
+    /**
+     * The time that has certainly come. A fast run may have ended already, and the anchor that says so may be late. What is
+     * released or ruled too early cannot be taken back, so until that anchor is here only real time counts.
+     */
+    fun scenarioUs(nowUs: Long): Long = scenarioUs + (nowUs - wallUs) * minOf(speedMilli, REAL_TIME) / 1000
+
+    private companion object {
+        const val REAL_TIME = 1000L
+    }
 }
