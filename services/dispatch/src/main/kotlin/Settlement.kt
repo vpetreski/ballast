@@ -156,7 +156,9 @@ class Settlement(
         news = false
         for (event in open) {
             val overdue = scenarioUs - event.closedUs >= GRACE_US && proofCaughtUp()
-            if (fresh || overdue) Telemetry.step("settle event", event.traceparent) { settle(db, event, overdue) }
+            if (fresh || overdue) {
+                Telemetry.step("settle event", Telemetry.EVENT to event.id, event.traceparent) { settle(db, event, overdue) }
+            }
         }
     }
 
@@ -165,8 +167,11 @@ class Settlement(
         event: Event,
         overdue: Boolean,
     ) {
-        val sold = "select award_id from awards where period_start_us <= ? and ? < period_end_us and nominal_uhz is not null"
-        val award = db.query(sold, event.openedUs, event.openedUs) { getString(1) }.firstOrNull()
+        val sold =
+            "select award_id, traceparent from awards " +
+                "where period_start_us <= ? and ? < period_end_us and nominal_uhz is not null"
+        val (award, awarded) =
+            db.query(sold, event.openedUs, event.openedUs) { getString(1) to getString(2) }.firstOrNull() ?: (null to null)
         if (award == null) {
             if (overdue) {
                 db.run("update events set settled = true where event_id = ?", event.id)
@@ -174,6 +179,7 @@ class Settlement(
             }
             return
         }
+        Telemetry.alsoAbout(Telemetry.AWARD to award, awarded)
         val cases = cases(db, event, award)
         val complete = cases.filter { it.evidence != null && it.meter != null }
         val absent = (cases - complete.toSet()).filter { !it.provenElsewhere && (it.armedW != null || it.evidence != null) }

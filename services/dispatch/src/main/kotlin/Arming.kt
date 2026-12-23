@@ -241,7 +241,7 @@ class Arming(
         if (!statesCaughtUp()) return
         val homes = candidates(db)
         if (homes.isEmpty() || (homes.values.sumOf { it.capacityW.toLong() } < award.awardedW && !waitedEnough(award))) return
-        Telemetry.step("arm award", award.traceparent) {
+        Telemetry.step("arm award", Telemetry.AWARD to award.awardId, award.traceparent) {
             val curve = curveFor(db, award)
             val planned = Saga.plan(award.awardId, award.awardedW, epoch, homes)
             db.run(
