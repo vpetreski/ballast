@@ -87,9 +87,17 @@ Needs Rust 1.100, `protoc`, `cmake` and a C compiler. From `services/edge`:
 
 ```sh
 cargo test                          # units, properties, and the real binary against the fake gateway
-KAFKA_BROKERS=localhost:7492 cargo test -p edge -- --ignored       # the clock, against a real Kafka
 cargo clippy --all-targets -- -D warnings && cargo fmt --check && cargo deny check
 cargo bench -p island-core          # the cost of one step
+```
+
+One test needs a real Kafka with the topics of [`contracts/topics.toml`](../../contracts/topics.toml), so plain `cargo test` ignores it.
+It writes a clock of its own into that Kafka, which confuses the services that run there. Take a fresh stack, and remove it afterwards:
+
+```sh
+../../ballast up
+KAFKA_BROKERS=127.0.0.1:7492 cargo test -p edge --test process -- --ignored
+../../ballast down
 ```
 
 The browser module, from the repository root:

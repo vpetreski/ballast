@@ -117,7 +117,8 @@ Each fact has one owner. Everybody else has a copy and knows it.
 | history of the grid | `pulse` | PostgreSQL, 24 hours of island time | read again from Kafka, for an hour back |
 | awards and prices | `market` | PostgreSQL | Kafka has the awards for 90 days |
 | who was paid what | `ledger` | PostgreSQL | rebuilt from Kafka, with the same ids |
-| statements, explanations | `members`, `copilot` | PostgreSQL | rebuilt from Kafka |
+| statements | `members` | PostgreSQL | rebuilt from Kafka |
+| explanations and decisions | `copilot` | PostgreSQL, then Kafka for 90 days | `copilot` goes on with the next event; nothing is explained or decided twice |
 
 **Consistency.** Inside a service, transactions. Between services, each fact arrives at least once and in order per key, and every reader is built so that
 hearing it twice changes nothing. Nothing is paid on a list that may be incomplete: the manifest says how many verdicts there are.

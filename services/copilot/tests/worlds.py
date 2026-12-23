@@ -6,7 +6,10 @@ from typing import Any
 
 from hypothesis import strategies as st
 
+from copilot.check import Citation
 from copilot.evidence import METRICS, US, VERDICTS, Event, Manifest, Notebook, Result, Telemetry, Verdict
+from copilot.rules import cited
+from copilot.sentences import sentences
 from evaluation.cases import SCENARIO
 
 EVENT_ID = "d2047b8d40e36d40"
@@ -68,6 +71,39 @@ def notebooks(draw: st.DrawFn) -> Notebook:
         nadir_uhz=draw(st.integers(47_000_000, 49_800_000)),
         rocof_uhz_per_s=draw(st.integers(-3_000_000, 0)),
     )
+
+
+def forged_citation(book: Notebook, query_id: str, name: str) -> Citation:
+    """What a writer cites that knows how the hashes are made: the true rows of `name`, under any question it likes."""
+    answer = book.ask(book.path(name))
+    assert answer is not None
+    return Citation(query_id=query_id, result_sha256=Result.of(query_id, answer.rows).result_sha256)
+
+
+def drafts(book: Notebook) -> st.SearchStrategy[Any]:
+    """What a taken-over writer may send: anything, and better, almost the right thing."""
+    results = everything(book)
+    true = sentences(results)
+    names = st.sampled_from(["event", "reference", "verdicts", "manifest", "curve/15000/400000"])
+    before = st.sampled_from(
+        ["", "/", "/v1/evidence/", "/v1/evidence/another-event/", book.path(""), book.path("") * 2]
+    )
+    questions = st.one_of(st.text(max_size=30), st.sampled_from([r.query_id for r in results]))
+    citations = st.one_of(
+        st.builds(lambda start, name: forged_citation(book, start + name, name), before, names),
+        st.builds(lambda question, name: forged_citation(book, question, name), questions, names),
+        st.sampled_from([c for s in true for c in cited(s).citations]),
+    ).map(Citation.model_dump)
+    texts = st.one_of(st.text(max_size=50), st.sampled_from([s.text for s in true]))
+    claims = st.fixed_dictionaries({"text": texts, "citations": st.lists(citations, max_size=4)})
+    changes = st.fixed_dictionaries(
+        {"deadband_uhz": st.just(15_000), "full_at_uhz": st.sampled_from([200_000, 400_000])}
+    )
+    almost = st.fixed_dictionaries(
+        {"findings": st.lists(claims, max_size=12)}, optional={"change": changes, "rationale": claims}
+    )
+    leaves = st.one_of(st.none(), st.booleans(), st.integers(), st.floats(), st.text())
+    return st.one_of(almost, st.recursive(leaves, lambda x: st.lists(x) | st.dictionaries(st.text(), x), max_leaves=10))
 
 
 def everything(book: Notebook) -> list[Result]:

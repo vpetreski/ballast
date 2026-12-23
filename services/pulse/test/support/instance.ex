@@ -4,11 +4,15 @@ defmodule Pulse.Instance do
   @enforce_keys [:peer, :os_pid]
   defstruct @enforce_keys
 
-  @doc "Starts a pulse that reads and writes the given topics."
+  # A busy machine may need a minute for what usually takes two seconds.
+  @patience_ms 120_000
+
+  @doc "Starts a pulse that reads and writes the given topics. It ends with the test, even if it never got ready."
   def start(readings_topic, events_topic, http_port) do
     paths = Enum.flat_map(:code.get_path(), &[~c"-pa", &1])
-    {:ok, peer, _node} = :peer.start(%{connection: :standard_io, args: paths, wait_boot: 60_000})
+    {:ok, peer, _node} = :peer.start(%{connection: :standard_io, args: paths, wait_boot: @patience_ms})
     instance = %__MODULE__{peer: peer, os_pid: call(peer, System, :pid, [])}
+    ExUnit.Callbacks.on_exit(fn -> stop(instance) end)
 
     for app <- [:pulse, :opentelemetry], {key, value} <- Application.get_all_env(app) do
       call(peer, Application, :put_env, [app, key, value, [persistent: true]])
@@ -18,7 +22,6 @@ defmodule Pulse.Instance do
       readings_topic: readings_topic,
       events_topic: events_topic,
       group: readings_topic,
-      group_session_s: 6,
       http_port: http_port
     ]
 
@@ -30,7 +33,7 @@ defmodule Pulse.Instance do
   end
 
   def call(%__MODULE__{peer: peer}, module, function, args), do: call(peer, module, function, args)
-  def call(peer, module, function, args), do: :peer.call(peer, module, function, args, 30_000)
+  def call(peer, module, function, args), do: :peer.call(peer, module, function, args, @patience_ms)
 
   def on_duty?(instance), do: call(instance, Process, :whereis, [Pulse.Pipeline]) != nil
 

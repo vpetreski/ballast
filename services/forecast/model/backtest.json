@@ -54,12 +54,12 @@
    "missing_when_broken": 3.5
   },
   "gradient boosting": {
-   "pinball": 0.426,
-   "p10_kept": 87.8,
-   "p10_kept_low": 86.0,
-   "p10_kept_high": 89.4,
-   "p50_kept": 48.0,
-   "p90_kept": 12.5,
+   "pinball": 0.428,
+   "p10_kept": 87.5,
+   "p10_kept_low": 85.6,
+   "p10_kept_high": 89.3,
+   "p50_kept": 47.8,
+   "p90_kept": 12.3,
    "promised": 81.1,
    "missing_when_broken": 1.6
   },
@@ -156,14 +156,14 @@
    "missing_when_broken": 4.3
   },
   "gradient boosting": {
-   "pinball": 1.224,
-   "p10_kept": 84.9,
+   "pinball": 1.227,
+   "p10_kept": 84.6,
    "p10_kept_low": 78.6,
-   "p10_kept_high": 90.4,
+   "p10_kept_high": 90.1,
    "p50_kept": 43.1,
-   "p90_kept": 10.4,
+   "p90_kept": 10.2,
    "promised": 74.0,
-   "missing_when_broken": 2.6
+   "missing_when_broken": 2.7
   },
   "joint scenarios": {
    "pinball": 1.328,
