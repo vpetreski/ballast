@@ -37,6 +37,7 @@ case "${1:-help}" in
   status) compose ps --all --format 'table {{.Service}}\t{{.Status}}' ;;
   logs) shift; compose logs "$@" ;;
   down) compose down --volumes --remove-orphans ;;
+  kind) exec infra/kubernetes/kind.sh ;; # the same system on a real Kubernetes, then nothing left
   contracts) docker build --target out --output type=local,dest=contracts/gen contracts ;;
-  *) echo "usage: ./ballast up | test | status | logs [service] | down | contracts" ;;
+  *) echo "usage: ./ballast up | test | status | logs [service] | down | kind | contracts" ;;
 esac

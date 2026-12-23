@@ -75,13 +75,7 @@ The clouds refuse what the services do today. That is the most useful thing this
 One server, one database and one owner per service, one password per owner in a secret that only this service can read. Terraform makes the server and
 the secrets, not the databases: the AWS provider has no such resource, and Cloud SQL puts every user made through its API into one powerful role, which would
 undo the separation. So a person or a job inside the network runs [`10-databases.sh`](../postgres/10-databases.sh) once, as the admin whose secret the output
-`postgres_admin_secret` names. The script was written for a superuser. A managed admin is none, and PostgreSQL then wants one more line before `create database`:
-
-```sql
-grant :"name" to current_user with set true;
-```
-
-Tried on PostgreSQL 18 with an admin that has only `createdb` and `createrole`: without the line `must be able to SET ROLE`, with it the database is made, and
+`postgres_admin_secret` names. A managed admin is no superuser, so the script first grants itself each role (`with set true`). Tried on PostgreSQL 18 with an admin that has only `createdb` and `createrole`: without the line `must be able to SET ROLE`, with it the database is made, and
 another service is refused with `permission denied for database`.
 
 ## What the mocks prove, and what they cannot
@@ -112,7 +106,7 @@ From the root of the repository, with only Docker:
 
     infra/policy/check.sh
 
-It runs everything on this page in a container without a network and without a home directory. [`ci-example.yml`](ci-example.yml) does the same on GitHub.
+It runs everything on this page in a container without a network and without a home directory. [A workflow](../../.github/workflows/platform.yml) does the same on GitHub.
 After a change of `contracts/topics.toml`, `python3 infra/cloud/topics.py --write` renews [`topics.json`](topics.json), which says who may write and read what on all three.
 
 | Claim | Test |

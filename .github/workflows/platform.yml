@@ -1,4 +1,4 @@
-# A GitHub Actions workflow, kept here as text: copy it to .github/workflows/platform.yml to switch it on.
+# The platform: what is checked without a cloud, and without anything that could reach one.
 #   static  on every change of the platform: formats, Terraform tests with mocked providers, policies, chart. About a minute, most of
 #           it for building the image with the tools.
 #   kind    only when somebody presses the button: the whole system on a real cluster inside the runner.
