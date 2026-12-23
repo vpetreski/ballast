@@ -1,0 +1,1117 @@
+{
+  "commit": "6f1f33a5bb1755122198062313128a215a37634f",
+  "date": "2026-12-23T03:00:02+00:00",
+  "machine": "Darwin arm64, Docker with 16 processors and 67 GB",
+  "cases": {
+    "1": {
+      "name": "The cloud is dead when the unit trips",
+      "passed": true,
+      "asserted": [
+        {
+          "what": "Kafka, the gateway and dispatch are dead when the unit trips, and for seven seconds after",
+          "expected": [
+            {
+              "kafka": "exited",
+              "gateway": "exited",
+              "dispatch": "exited"
+            },
+            0
+          ],
+          "seen": [
+            {
+              "kafka": "exited",
+              "gateway": "exited",
+              "dispatch": "exited"
+            },
+            0
+          ]
+        },
+        {
+          "what": "the frequency follows the reference model in 223 looks",
+          "expected": "within 0.03 Hz",
+          "seen": "0.002 Hz apart"
+        },
+        {
+          "what": "the homes hold it: nobody is cut off",
+          "expected": {
+            "lowest_hz": 49.125,
+            "cut_w": 0
+          },
+          "seen": {
+            "lowest_hz": 49.125,
+            "cut_w": 0
+          }
+        },
+        {
+          "what": "one event, named after the second in which most homes were first heard below 49.8 Hz",
+          "expected": [
+            "58e6760bd424afd0"
+          ],
+          "seen": [
+            "58e6760bd424afd0"
+          ]
+        },
+        {
+          "what": "it opens when the model falls",
+          "expected": "up to 36 s later",
+          "seen": "12.64 s later"
+        },
+        {
+          "what": "one verdict for each home, however often it was told",
+          "expected": {
+            "homes": 50,
+            "verdicts": 50
+          },
+          "seen": {
+            "homes": 50,
+            "verdicts": 50
+          }
+        },
+        {
+          "what": "every honest home delivered",
+          "expected": {
+            "DELIVERED": 50
+          },
+          "seen": {
+            "DELIVERED": 50
+          }
+        },
+        {
+          "what": "each is credited the energy that the physics asks of it",
+          "expected": "110943 J ± 0.5%",
+          "seen": "110875 to 110875 J"
+        },
+        {
+          "what": "one manifest, and it adds up",
+          "expected": [
+            [
+              50,
+              5543750,
+              "035417597797ae4b05e0ad8b86f62f5f2f3d27fbf5b6046fbe155a6c1baa6073"
+            ]
+          ],
+          "seen": [
+            [
+              50,
+              5543750,
+              "035417597797ae4b05e0ad8b86f62f5f2f3d27fbf5b6046fbe155a6c1baa6073"
+            ]
+          ]
+        },
+        {
+          "what": "every one of 52 balances is what the tariff gives, in the ledger and in its topic",
+          "expected": "member 8457469, operator -9397187, platform 939718",
+          "seen": "member 8457469, operator -9397187, platform 939718"
+        },
+        {
+          "what": "the books balance",
+          "expected": [
+            0,
+            0,
+            []
+          ],
+          "seen": [
+            0,
+            0,
+            []
+          ]
+        },
+        {
+          "what": "kafka and gateway and dispatch away for the whole fall: homes and meters keep what they have signed",
+          "expected": [
+            {
+              "kafka": "exited",
+              "gateway": "exited",
+              "dispatch": "exited"
+            },
+            100
+          ],
+          "seen": [
+            {
+              "kafka": "exited",
+              "gateway": "exited",
+              "dispatch": "exited"
+            },
+            100
+          ]
+        },
+        {
+          "what": "the frequency follows the reference model in 798 looks",
+          "expected": "within 0.03 Hz",
+          "seen": "0.002 Hz apart"
+        },
+        {
+          "what": "the homes hold it: nobody is cut off",
+          "expected": {
+            "lowest_hz": 49.125,
+            "cut_w": 0
+          },
+          "seen": {
+            "lowest_hz": 49.125,
+            "cut_w": 0
+          }
+        },
+        {
+          "what": "all of the evidence arrives",
+          "expected": 50,
+          "seen": 50
+        },
+        {
+          "what": "and no live reading of the fall ever does",
+          "expected": 0,
+          "seen": 0
+        },
+        {
+          "what": "the event is named all the same, once, after the second in which the model falls below 49.8 Hz",
+          "expected": [
+            "eb6cbc0e70b8d28d"
+          ],
+          "seen": [
+            "eb6cbc0e70b8d28d"
+          ]
+        },
+        {
+          "what": "its depth is the model's",
+          "expected": "49.125 Hz ± 0.03",
+          "seen": "49.128 Hz"
+        },
+        {
+          "what": "one verdict for each home, however often it was told",
+          "expected": {
+            "homes": 50,
+            "verdicts": 50
+          },
+          "seen": {
+            "homes": 50,
+            "verdicts": 50
+          }
+        },
+        {
+          "what": "every honest home delivered",
+          "expected": {
+            "DELIVERED": 50
+          },
+          "seen": {
+            "DELIVERED": 50
+          }
+        },
+        {
+          "what": "each is credited the energy that the physics asks of it",
+          "expected": "110943 J ± 0.5%",
+          "seen": "110875 to 110875 J"
+        },
+        {
+          "what": "one manifest, and it adds up",
+          "expected": [
+            [
+              50,
+              5543750,
+              "035417597797ae4b05e0ad8b86f62f5f2f3d27fbf5b6046fbe155a6c1baa6073"
+            ]
+          ],
+          "seen": [
+            [
+              50,
+              5543750,
+              "035417597797ae4b05e0ad8b86f62f5f2f3d27fbf5b6046fbe155a6c1baa6073"
+            ]
+          ]
+        },
+        {
+          "what": "every one of 52 balances is what the tariff gives, in the ledger and in its topic",
+          "expected": "member 8706938, operator -9674374, platform 967436",
+          "seen": "member 8706938, operator -9674374, platform 967436"
+        },
+        {
+          "what": "the books balance",
+          "expected": [
+            0,
+            0,
+            []
+          ],
+          "seen": [
+            0,
+            0,
+            []
+          ]
+        }
+      ],
+      "seconds": 226
+    },
+    "2": {
+      "name": "The dispatch leader is killed in the middle",
+      "passed": true,
+      "asserted": [
+        {
+          "what": "two dispatches, and no term of office has two leaders",
+          "expected": 1,
+          "seen": 1
+        },
+        {
+          "what": "the leader is killed between its orders and their answers",
+          "expected": "some orders, 0 answers",
+          "seen": "2000 orders, 0 answers"
+        },
+        {
+          "what": "the other one took over, in a term of its own",
+          "expected": "above 1",
+          "seen": 2
+        },
+        {
+          "what": "and still no term has two leaders",
+          "expected": 2,
+          "seen": 2
+        },
+        {
+          "what": "no home was ever ordered to give two different powers",
+          "expected": {
+            "homes": 2000,
+            "powers": 2000
+          },
+          "seen": {
+            "homes": 2000,
+            "powers": 2000
+          }
+        },
+        {
+          "what": "if every order ever sent were obeyed, it would be what was sold",
+          "expected": "7820000 W",
+          "seen": "7820000 W"
+        },
+        {
+          "what": "every home stands ready",
+          "expected": 2000,
+          "seen": 2000
+        },
+        {
+          "what": "one event, named after the second in which most homes were first heard below 49.8 Hz",
+          "expected": [
+            "1e4cef4d57307e42"
+          ],
+          "seen": [
+            "1e4cef4d57307e42"
+          ]
+        },
+        {
+          "what": "it opens when the model falls",
+          "expected": "up to 1 s later",
+          "seen": "-0.07 s later"
+        },
+        {
+          "what": "its depth is the model's",
+          "expected": "49.125 Hz ± 0.03",
+          "seen": "49.125 Hz"
+        },
+        {
+          "what": "the leader is killed inside the transaction that settles; the other one took over",
+          "expected": "epoch 4",
+          "seen": "epoch 4"
+        },
+        {
+          "what": "one verdict for each home, however often it was told",
+          "expected": {
+            "homes": 50,
+            "verdicts": 50
+          },
+          "seen": {
+            "homes": 50,
+            "verdicts": 50
+          }
+        },
+        {
+          "what": "every honest home delivered",
+          "expected": {
+            "DELIVERED": 50
+          },
+          "seen": {
+            "DELIVERED": 50
+          }
+        },
+        {
+          "what": "each is credited the energy that the physics asks of it",
+          "expected": "110943 J ± 0.5%",
+          "seen": "110875 to 110875 J"
+        },
+        {
+          "what": "one manifest, and it adds up",
+          "expected": [
+            [
+              50,
+              5543750,
+              "035417597797ae4b05e0ad8b86f62f5f2f3d27fbf5b6046fbe155a6c1baa6073"
+            ]
+          ],
+          "seen": [
+            [
+              50,
+              5543750,
+              "035417597797ae4b05e0ad8b86f62f5f2f3d27fbf5b6046fbe155a6c1baa6073"
+            ]
+          ]
+        },
+        {
+          "what": "every one of 52 balances is what the tariff gives, in the ledger and in its topic",
+          "expected": "member 8956407, operator -9951561, platform 995154",
+          "seen": "member 8956407, operator -9951561, platform 995154"
+        },
+        {
+          "what": "the books balance",
+          "expected": [
+            0,
+            0,
+            []
+          ],
+          "seen": [
+            0,
+            0,
+            []
+          ]
+        }
+      ],
+      "seconds": 79
+    },
+    "3": {
+      "name": "Kafka is restarted during an event",
+      "passed": true,
+      "asserted": [
+        {
+          "what": "Kafka is dead when the homes hand in their evidence: they keep it, and so do their meters",
+          "expected": "100 messages",
+          "seen": "100 messages"
+        },
+        {
+          "what": "one event, named after the second in which most homes were first heard below 49.8 Hz",
+          "expected": [
+            "8e145acb159c8042"
+          ],
+          "seen": [
+            "8e145acb159c8042"
+          ]
+        },
+        {
+          "what": "it opens when the model falls",
+          "expected": "up to 1 s later",
+          "seen": "-0.05 s later"
+        },
+        {
+          "what": "its depth is the model's",
+          "expected": "49.125 Hz ± 0.03",
+          "seen": "49.125 Hz"
+        },
+        {
+          "what": "one verdict for each home, however often it was told",
+          "expected": {
+            "homes": 50,
+            "verdicts": 50
+          },
+          "seen": {
+            "homes": 50,
+            "verdicts": 50
+          }
+        },
+        {
+          "what": "every honest home delivered",
+          "expected": {
+            "DELIVERED": 50
+          },
+          "seen": {
+            "DELIVERED": 50
+          }
+        },
+        {
+          "what": "each is credited the energy that the physics asks of it",
+          "expected": "110943 J ± 0.5%",
+          "seen": "110875 to 110875 J"
+        },
+        {
+          "what": "one manifest, and it adds up",
+          "expected": [
+            [
+              50,
+              5543750,
+              "035417597797ae4b05e0ad8b86f62f5f2f3d27fbf5b6046fbe155a6c1baa6073"
+            ]
+          ],
+          "seen": [
+            [
+              50,
+              5543750,
+              "035417597797ae4b05e0ad8b86f62f5f2f3d27fbf5b6046fbe155a6c1baa6073"
+            ]
+          ]
+        },
+        {
+          "what": "every one of 52 balances is what the tariff gives, in the ledger and in its topic",
+          "expected": "member 9205876, operator -10228748, platform 1022872",
+          "seen": "member 9205876, operator -10228748, platform 1022872"
+        },
+        {
+          "what": "the books balance",
+          "expected": [
+            0,
+            0,
+            []
+          ],
+          "seen": [
+            0,
+            0,
+            []
+          ]
+        },
+        {
+          "what": "device.evidence.v1 has one of each home",
+          "expected": 50,
+          "seen": 50
+        },
+        {
+          "what": "meter.readings.v1 has one of each home",
+          "expected": 50,
+          "seen": 50
+        },
+        {
+          "what": "kafka away for the whole fall: homes and meters keep what they have signed",
+          "expected": [
+            {
+              "kafka": "exited"
+            },
+            100
+          ],
+          "seen": [
+            {
+              "kafka": "exited"
+            },
+            100
+          ]
+        },
+        {
+          "what": "the frequency follows the reference model in 830 looks",
+          "expected": "within 0.03 Hz",
+          "seen": "0.002 Hz apart"
+        },
+        {
+          "what": "the homes hold it: nobody is cut off",
+          "expected": {
+            "lowest_hz": 49.125,
+            "cut_w": 0
+          },
+          "seen": {
+            "lowest_hz": 49.125,
+            "cut_w": 0
+          }
+        },
+        {
+          "what": "all of the evidence arrives",
+          "expected": 50,
+          "seen": 50
+        },
+        {
+          "what": "and no live reading of the fall ever does",
+          "expected": 0,
+          "seen": 0
+        },
+        {
+          "what": "the event is named all the same, once, after the second in which the model falls below 49.8 Hz",
+          "expected": [
+            "5a32bab5d8c0495a"
+          ],
+          "seen": [
+            "5a32bab5d8c0495a"
+          ]
+        },
+        {
+          "what": "its depth is the model's",
+          "expected": "49.125 Hz ± 0.03",
+          "seen": "49.128 Hz"
+        },
+        {
+          "what": "one verdict for each home, however often it was told",
+          "expected": {
+            "homes": 50,
+            "verdicts": 50
+          },
+          "seen": {
+            "homes": 50,
+            "verdicts": 50
+          }
+        },
+        {
+          "what": "every honest home delivered",
+          "expected": {
+            "DELIVERED": 50
+          },
+          "seen": {
+            "DELIVERED": 50
+          }
+        },
+        {
+          "what": "each is credited the energy that the physics asks of it",
+          "expected": "110943 J ± 0.5%",
+          "seen": "110875 to 110875 J"
+        },
+        {
+          "what": "one manifest, and it adds up",
+          "expected": [
+            [
+              50,
+              5543750,
+              "035417597797ae4b05e0ad8b86f62f5f2f3d27fbf5b6046fbe155a6c1baa6073"
+            ]
+          ],
+          "seen": [
+            [
+              50,
+              5543750,
+              "035417597797ae4b05e0ad8b86f62f5f2f3d27fbf5b6046fbe155a6c1baa6073"
+            ]
+          ]
+        },
+        {
+          "what": "every one of 52 balances is what the tariff gives, in the ledger and in its topic",
+          "expected": "member 9455345, operator -10505935, platform 1050590",
+          "seen": "member 9455345, operator -10505935, platform 1050590"
+        },
+        {
+          "what": "the books balance",
+          "expected": [
+            0,
+            0,
+            []
+          ],
+          "seen": [
+            0,
+            0,
+            []
+          ]
+        }
+      ],
+      "seconds": 155
+    },
+    "4": {
+      "name": "Live telemetry is repeated and out of order",
+      "passed": true,
+      "asserted": [
+        {
+          "what": "one event, named after the second in which most homes were first heard below 49.8 Hz",
+          "expected": [
+            "32027bd4303b17e8"
+          ],
+          "seen": [
+            "32027bd4303b17e8"
+          ]
+        },
+        {
+          "what": "it opens when the model falls",
+          "expected": "up to 1 s later",
+          "seen": "-0.06 s later"
+        },
+        {
+          "what": "its depth is the model's",
+          "expected": "49.125 Hz ± 0.03",
+          "seen": "49.125 Hz"
+        },
+        {
+          "what": "one verdict for each home, however often it was told",
+          "expected": {
+            "homes": 50,
+            "verdicts": 50
+          },
+          "seen": {
+            "homes": 50,
+            "verdicts": 50
+          }
+        },
+        {
+          "what": "every honest home delivered",
+          "expected": {
+            "DELIVERED": 50
+          },
+          "seen": {
+            "DELIVERED": 50
+          }
+        },
+        {
+          "what": "each is credited the energy that the physics asks of it",
+          "expected": "110943 J ± 0.5%",
+          "seen": "110875 to 110875 J"
+        },
+        {
+          "what": "one manifest, and it adds up",
+          "expected": [
+            [
+              50,
+              5543750,
+              "035417597797ae4b05e0ad8b86f62f5f2f3d27fbf5b6046fbe155a6c1baa6073"
+            ]
+          ],
+          "seen": [
+            [
+              50,
+              5543750,
+              "035417597797ae4b05e0ad8b86f62f5f2f3d27fbf5b6046fbe155a6c1baa6073"
+            ]
+          ]
+        },
+        {
+          "what": "every one of 52 balances is what the tariff gives, in the ledger and in its topic",
+          "expected": "member 9704814, operator -10783122, platform 1078308",
+          "seen": "member 9704814, operator -10783122, platform 1078308"
+        },
+        {
+          "what": "the books balance",
+          "expected": [
+            0,
+            0,
+            []
+          ],
+          "seen": [
+            0,
+            0,
+            []
+          ]
+        },
+        {
+          "what": "told again in order, it is the event of the run",
+          "expected": "32027bd4303b17e8",
+          "seen": "32027bd4303b17e8"
+        },
+        {
+          "what": "shuffled by up to 0.9 s, and all of it repeated up to 20 s later: the same event in every field",
+          "expected": {
+            "phase": "CLOSED",
+            "event_id": "32027bd4303b17e8",
+            "opened_at_us": 859300000,
+            "closed_at_us": 929300000,
+            "nadir_uhz": 49124766,
+            "nadir_at_us": 861700000,
+            "rocof_uhz_per_s": -1016680
+          },
+          "seen": {
+            "phase": "CLOSED",
+            "event_id": "32027bd4303b17e8",
+            "opened_at_us": 859300000,
+            "closed_at_us": 929300000,
+            "nadir_uhz": 49124766,
+            "nadir_at_us": 861700000,
+            "rocof_uhz_per_s": -1016680
+          }
+        },
+        {
+          "what": "and nobody was told another name",
+          "expected": [
+            "32027bd4303b17e8"
+          ],
+          "seen": [
+            "32027bd4303b17e8"
+          ]
+        }
+      ],
+      "seconds": 86
+    },
+    "5": {
+      "name": "Two consumers are slow",
+      "passed": true,
+      "asserted": [
+        {
+          "what": "the frequency follows the reference model in 834 looks",
+          "expected": "within 0.03 Hz",
+          "seen": "0.003 Hz apart"
+        },
+        {
+          "what": "the homes hold it: nobody is cut off",
+          "expected": {
+            "lowest_hz": 49.125,
+            "cut_w": 0
+          },
+          "seen": {
+            "lowest_hz": 49.125,
+            "cut_w": 0
+          }
+        },
+        {
+          "what": "every home has handed in its evidence",
+          "expected": "0 messages left",
+          "seen": "0 messages left"
+        },
+        {
+          "what": "and dispatch has read it all, while the two are still frozen",
+          "expected": {
+            "pulse": "paused",
+            "ledger": "paused"
+          },
+          "seen": {
+            "pulse": "paused",
+            "ledger": "paused"
+          }
+        },
+        {
+          "what": "one event, named after the second in which most homes were first heard below 49.8 Hz",
+          "expected": [
+            "39faae6e776a6d6c"
+          ],
+          "seen": [
+            "39faae6e776a6d6c"
+          ]
+        },
+        {
+          "what": "it opens when the model falls",
+          "expected": "up to 1 s later",
+          "seen": "-0.05 s later"
+        },
+        {
+          "what": "its depth is the model's",
+          "expected": "49.125 Hz ± 0.03",
+          "seen": "49.125 Hz"
+        },
+        {
+          "what": "what pulse caught up with is what a reader finds who was never frozen",
+          "expected": {
+            "event_id": "39faae6e776a6d6c",
+            "opened_at_us": 1046300000,
+            "nadir_uhz": 49124760,
+            "nadir_at_us": 1048700000,
+            "closed_at_us": 1116300000
+          },
+          "seen": {
+            "event_id": "39faae6e776a6d6c",
+            "opened_at_us": 1046300000,
+            "nadir_uhz": 49124760,
+            "nadir_at_us": 1048700000,
+            "closed_at_us": 1116300000
+          }
+        },
+        {
+          "what": "dispatch settles while the ledger is still frozen",
+          "expected": "paused",
+          "seen": "paused"
+        },
+        {
+          "what": "one verdict for each home, however often it was told",
+          "expected": {
+            "homes": 50,
+            "verdicts": 50
+          },
+          "seen": {
+            "homes": 50,
+            "verdicts": 50
+          }
+        },
+        {
+          "what": "every honest home delivered",
+          "expected": {
+            "DELIVERED": 50
+          },
+          "seen": {
+            "DELIVERED": 50
+          }
+        },
+        {
+          "what": "each is credited the energy that the physics asks of it",
+          "expected": "110943 J ± 0.5%",
+          "seen": "110875 to 110875 J"
+        },
+        {
+          "what": "one manifest, and it adds up",
+          "expected": [
+            [
+              50,
+              5543750,
+              "035417597797ae4b05e0ad8b86f62f5f2f3d27fbf5b6046fbe155a6c1baa6073"
+            ]
+          ],
+          "seen": [
+            [
+              50,
+              5543750,
+              "035417597797ae4b05e0ad8b86f62f5f2f3d27fbf5b6046fbe155a6c1baa6073"
+            ]
+          ]
+        },
+        {
+          "what": "every one of 52 balances is what the tariff gives, in the ledger and in its topic",
+          "expected": "member 9954283, operator -11060309, platform 1106026",
+          "seen": "member 9954283, operator -11060309, platform 1106026"
+        },
+        {
+          "what": "the books balance",
+          "expected": [
+            0,
+            0,
+            []
+          ],
+          "seen": [
+            0,
+            0,
+            []
+          ]
+        }
+      ],
+      "seconds": 49
+    },
+    "6": {
+      "name": "A home lies",
+      "passed": true,
+      "asserted": [
+        {
+          "what": "one event, named after the second in which most homes were first heard below 49.8 Hz",
+          "expected": [
+            "9180eb2c972a1761"
+          ],
+          "seen": [
+            "9180eb2c972a1761"
+          ]
+        },
+        {
+          "what": "it opens when the model falls",
+          "expected": "up to 1 s later",
+          "seen": "-0.05 s later"
+        },
+        {
+          "what": "its depth is the model's",
+          "expected": "49.125 Hz ± 0.03",
+          "seen": "49.125 Hz"
+        },
+        {
+          "what": "one verdict for each home, however often it was told",
+          "expected": {
+            "homes": 50,
+            "verdicts": 50
+          },
+          "seen": {
+            "homes": 50,
+            "verdicts": 50
+          }
+        },
+        {
+          "what": "every honest home delivered",
+          "expected": {
+            "DELIVERED": 49
+          },
+          "seen": {
+            "DELIVERED": 49
+          }
+        },
+        {
+          "what": "each is credited the energy that the physics asks of it",
+          "expected": "110943 J ± 0.5%",
+          "seen": "110875 to 110875 J"
+        },
+        {
+          "what": "one manifest, and it adds up",
+          "expected": [
+            [
+              50,
+              5432875,
+              "5dde28b4b63606406481269f901b15fbacff222c6f4acceb861e97af62b2002c"
+            ]
+          ],
+          "seen": [
+            [
+              50,
+              5432875,
+              "5dde28b4b63606406481269f901b15fbacff222c6f4acceb861e97af62b2002c"
+            ]
+          ]
+        },
+        {
+          "what": "every one of 53 balances is what the tariff gives, in the ledger and in its topic",
+          "expected": "held 187946, member 10034602, operator -11337498, platform 1114950",
+          "seen": "held 187946, member 10034602, operator -11337498, platform 1114950"
+        },
+        {
+          "what": "the books balance",
+          "expected": [
+            0,
+            0,
+            []
+          ],
+          "seen": [
+            0,
+            0,
+            []
+          ]
+        },
+        {
+          "what": "the liar is named, and nobody else",
+          "expected": [
+            "home-00007"
+          ],
+          "seen": [
+            "home-00007"
+          ]
+        },
+        {
+          "what": "it is paid nothing for the event",
+          "expected": 0,
+          "seen": 0
+        },
+        {
+          "what": "what its meter saw is held back for it, not kept",
+          "expected": "5547 ± 0.5%",
+          "seen": 5546
+        }
+      ],
+      "seconds": 50
+    },
+    "7": {
+      "name": "A home has a wrong clock",
+      "passed": true,
+      "asserted": [
+        {
+          "what": "one event, named after the second in which most homes were first heard below 49.8 Hz",
+          "expected": [
+            "8e6f333eed2c6309"
+          ],
+          "seen": [
+            "8e6f333eed2c6309"
+          ]
+        },
+        {
+          "what": "it opens when the model falls",
+          "expected": "up to 1 s later",
+          "seen": "0.05 s later"
+        },
+        {
+          "what": "its depth is the model's",
+          "expected": "49.125 Hz ± 0.03",
+          "seen": "49.125 Hz"
+        },
+        {
+          "what": "one verdict for each home, however often it was told",
+          "expected": {
+            "homes": 50,
+            "verdicts": 50
+          },
+          "seen": {
+            "homes": 50,
+            "verdicts": 50
+          }
+        },
+        {
+          "what": "every honest home delivered",
+          "expected": {
+            "DELIVERED": 50
+          },
+          "seen": {
+            "DELIVERED": 50
+          }
+        },
+        {
+          "what": "each is credited the energy that the physics asks of it",
+          "expected": "110943 J ± 0.5%",
+          "seen": "110875 to 110875 J"
+        },
+        {
+          "what": "one manifest, and it adds up",
+          "expected": [
+            [
+              50,
+              5543750,
+              "035417597797ae4b05e0ad8b86f62f5f2f3d27fbf5b6046fbe155a6c1baa6073"
+            ]
+          ],
+          "seen": [
+            [
+              50,
+              5543750,
+              "035417597797ae4b05e0ad8b86f62f5f2f3d27fbf5b6046fbe155a6c1baa6073"
+            ]
+          ]
+        },
+        {
+          "what": "every one of 53 balances is what the tariff gives, in the ledger and in its topic",
+          "expected": "held 187946, member 10284071, operator -11614685, platform 1142668",
+          "seen": "held 187946, member 10284071, operator -11614685, platform 1142668"
+        },
+        {
+          "what": "the books balance",
+          "expected": [
+            0,
+            0,
+            []
+          ],
+          "seen": [
+            0,
+            0,
+            []
+          ]
+        },
+        {
+          "what": "home-00012 dates its evidence 30 s after its meter",
+          "expected": 30000000,
+          "seen": 30000000
+        },
+        {
+          "what": "its evidence still overlaps the event, so it counts, and it earns what the others earn",
+          "expected": [
+            "DELIVERED",
+            110875
+          ],
+          "seen": [
+            "DELIVERED",
+            110875
+          ]
+        }
+      ],
+      "seconds": 51
+    },
+    "8": {
+      "name": "The ledger is rebuilt from nothing",
+      "passed": true,
+      "asserted": [
+        {
+          "what": "every one of 53 balances is what the tariff gives, in the ledger and in its topic",
+          "expected": "held 187946, member 10284071, operator -11614685, platform 1142668",
+          "seen": "held 187946, member 10284071, operator -11614685, platform 1142668"
+        },
+        {
+          "what": "the books balance",
+          "expected": [
+            0,
+            0,
+            []
+          ],
+          "seen": [
+            0,
+            0,
+            []
+          ]
+        },
+        {
+          "what": "every one of 53 balances is what the tariff gives, in the ledger and in its topic",
+          "expected": "held 187946, member 10284071, operator -11614685, platform 1142668",
+          "seen": "held 187946, member 10284071, operator -11614685, platform 1142668"
+        },
+        {
+          "what": "the books balance",
+          "expected": [
+            0,
+            0,
+            []
+          ],
+          "seen": [
+            0,
+            0,
+            []
+          ]
+        },
+        {
+          "what": "none of 53 balances has changed",
+          "expected": [
+            "held 187946, member 10284071, operator -11614685, platform 1142668",
+            []
+          ],
+          "seen": [
+            "held 187946, member 10284071, operator -11614685, platform 1142668",
+            []
+          ]
+        },
+        {
+          "what": "no posting id has two contents in the topic",
+          "expected": 0,
+          "seen": 0
+        }
+      ],
+      "seconds": 9
+    }
+  }
+}
