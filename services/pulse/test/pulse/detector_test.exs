@@ -61,8 +61,16 @@ defmodule Pulse.DetectorTest do
 
   test "ten calm seconds must be seen, not assumed" do
     low = {0, 49_000_000}
-    assert [_opened] = events([low, {1_000_000, 50_000_000}, {60_000_000, 50_000_000}])
+    assert [_opened] = events([low, {1_000_000, 50_000_000}, {30_000_000, 50_000_000}])
     assert [_opened, %{closed_at_us: 11_000_000}] = events([low | for(n <- 1..12, do: {n * 1_000_000, 50_000_000})])
+  end
+
+  test "an event that ended in a long silence does not last until somebody is heard again" do
+    low = [{0, 49_000_000}, {1_000_000, 49_500_000}]
+    assert [opened, closed] = events(low ++ [{600_000_000, 50_000_000}, {601_000_000, 50_000_000}])
+    assert closed == %{opened | closed_at_us: 1_100_000, rocof_uhz_per_s: closed.rocof_uhz_per_s}
+    # If the frequency is still low, it may be the same failure, so it stays the same event.
+    assert [_opened] = events(low ++ [{600_000_000, 49_700_000}, {601_000_000, 50_000_000}])
   end
 
   test "a dip starts the calm again, and a later fall is another event" do

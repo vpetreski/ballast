@@ -5,6 +5,9 @@ defmodule Pulse.Detector do
   Time is cut into slots of 100 ms. One *look* is the median frequency of the homes that reported in a slot. If fewer than
   five did, the following slots are added until there are enough, so two broken sensors can never outvote the rest. An event
   opens with the first look below one threshold and closes with the first look that ends ten calm seconds above another.
+
+  If nobody was heard for long and the grid is calm afterwards, the event ended in between, nobody knows when. It closes with
+  the last look before the silence, so that it does not claim the time of another fall in there.
   """
 
   alias Pulse.{Reading, Scenario}
@@ -15,6 +18,8 @@ defmodule Pulse.Detector do
   @slope_us 500_000
   # Nobody can say that the grid was calm while nobody was heard.
   @silence_us 2_000_000
+  # A home ends a piece of evidence after 30 s of calm. A shorter silence cannot hide a fall with evidence of its own.
+  @deaf_us 30_000_000
 
   defstruct event: nil, calm_since_us: nil, looks: [], waiting: %{}
 
@@ -36,6 +41,10 @@ defmodule Pulse.Detector do
   @doc "The slot a moment belongs to, named by its first microsecond."
   @spec slot(integer) :: integer
   def slot(at_us), do: at_us - Integer.mod(at_us, @slot_us)
+
+  @doc "How many homes a look needs."
+  @spec quorum() :: pos_integer
+  def quorum, do: @quorum
 
   @doc "The newest look, `{at_us, frequency_uhz}`."
   @spec latest(t) :: {integer, integer} | nil
@@ -74,6 +83,13 @@ defmodule Pulse.Detector do
     else
       {detector, nil}
     end
+  end
+
+  defp look(%{looks: [{before_us, _f} | _]} = detector, at_us, f, scenario)
+       when at_us - before_us > @deaf_us and f > scenario.close_above_uhz do
+    {detector, _slope} = remember(detector, at_us, f)
+    event = %{detector.event | closed_at_us: before_us + @slot_us}
+    {%{detector | event: event, calm_since_us: nil}, event}
   end
 
   defp look(%{event: event, looks: [{before_us, _f} | _]} = detector, at_us, f, scenario) do
