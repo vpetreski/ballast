@@ -82,4 +82,5 @@ history with half of the homes. Now every `pulse` joins under the same name, so 
 ## What is still open
 
 An outage that reaches over the end of a period leaves the homes with orders that ran out in the middle of the event. They are paid for what they proved, and still judged
-[short](../services/dispatch/README.md). `edge` does not notice when Kafka comes back without its data, and has to be [restarted](runbooks/kafka.md).
+[short](../services/dispatch/README.md). `edge` does not notice when Kafka comes back without its data, and has to be [restarted](runbooks/kafka.md). A `dispatch` that loses its
+database publishes empty lists for events that are already paid. The ledger set them aside and moved no money, but that was seen by hand, and no test covers it.

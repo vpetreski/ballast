@@ -4,7 +4,7 @@
 
 **A power station fails. Ten thousand home batteries have one second to save the grid.**
 
-[Watch it happen](https://ballast-grid.vercel.app) · [How it is designed](docs/system-design.md) · [Run it](#run-it) · [Pick your language](#pick-your-language)
+[Watch it happen](https://ballast-grid.vercel.app) · [Read the article, with a film](https://vanja.io/ballast/) · [How it is designed](docs/system-design.md) · [Run it](#run-it) · [Pick your language](#pick-your-language)
 
 [![Three islands after the same failure: two have lost a fifth of their lights, the one in the middle none](docs/images/three-islands.png)](https://ballast-grid.vercel.app)
 
@@ -31,7 +31,7 @@ You need Docker with 4 GB of memory and Python. No account, no key, no cloud. Th
 ```sh
 git clone https://github.com/vpetreski/ballast && cd ballast
 ./ballast up       # builds and starts everything
-./ballast test     # trips the power station and follows one home from the order to the payment
+./ballast test     # trips the power station and follows one home to its payment
 ```
 
 Then open [localhost:7400](http://localhost:7400) and fail the power station yourself. `./ballast down` removes everything. `./ballast up --observe` adds traces, metrics and
@@ -54,7 +54,7 @@ Each service is small, has one hard problem, and can be read, run and tested alo
 | **Python + Claude** | [copilot](services/copilot) | explains the event, may propose a change | a wrong sentence with the right numbers |
 | **TypeScript** | [control-room](services/control-room) | shows all of it on one page | never show what the physics did not say |
 
-And around them: **TLA+** proves the [protocol for orders](spec), **SQL** guards the [books](services/ledger/src/main/resources/db/migration/V1__books.sql), **HCL** describes the
+And around them: **TLA+** checks the [protocol for orders](spec), **SQL** guards the [books](services/ledger/src/main/resources/db/migration/V1__books.sql), **HCL** describes the
 [clouds](infra/cloud), **Rego** the [rules for them](infra/policy), and **Bash** starts [everything](ballast).
 
 Nine languages for ten services is a showcase and not a recommendation. [Decision 0001](docs/adr/0001-many-languages.md) says what it costs and which four a real team would keep.
@@ -81,6 +81,7 @@ flowchart LR
 
 | If you care about | Start here |
 |---|---|
+| The whole story | [What Not to Send to the Cloud](https://vanja.io/ballast/), the article, with a documentary film |
 | Architecture | [System design](docs/system-design.md): placement by time, ownership, failures, what breaks first at a million homes |
 | Decisions | [Ten decisions](docs/adr/README.md), each with what it costs |
 | Failure | [Eight ways to break it](failures) on the running system with `./ballast break`, and what must still be true |
