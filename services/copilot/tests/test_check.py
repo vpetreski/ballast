@@ -15,7 +15,7 @@ from copilot.evidence import Notebook, Result, Verdict
 from copilot.rules import cited
 from copilot.sentences import sentences
 from evaluation.cases import SCENARIO
-from tests.worlds import everything, good, manifest, notebook, notebooks, pulse
+from tests.worlds import everything, forged_citation, good, manifest, notebook, notebooks, pulse
 
 ROOT = Path(__file__).parents[3]
 sys.path.insert(0, str(ROOT / "conformance/reference"))
@@ -86,6 +86,10 @@ def test_a_true_sentence_needs_its_own_evidence() -> None:
         ([wrong_hash], "cites a hash that the answer does not have"),
         ([never_asked], "cites a question without an answer"),
         ([Citation(query_id=telemetry, result_sha256="0" * 64)], "cites a question without an answer"),  # another time
+        (
+            [forged_citation(book, "event", "event")],
+            "cites a question without an answer",
+        ),  # the right answer to half a question
     ):
         assert fault(Claim(text=nadir.text, citations=citations), book.ask) == why
 

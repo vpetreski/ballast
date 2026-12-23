@@ -7,6 +7,8 @@ COPY services/forecast/pyproject.toml services/forecast/uv.lock ./
 RUN UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy uv sync --locked --no-dev --no-cache --compile-bytecode
 
 FROM python:3.14.11-slim-trixie
+# Nothing is installed here any more, and pip brings an old setuptools with it.
+RUN python -m pip uninstall --yes --root-user-action ignore pip && rm -r /usr/local/lib/python3.14/ensurepip
 WORKDIR /app
 COPY --from=build /app/.venv .venv
 COPY contracts/gen/python contracts

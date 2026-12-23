@@ -1,4 +1,4 @@
-"""Scores a published explanation. Shares no code with the checker, or a mistake in it would go unnoticed."""
+"""Scores an explanation, before or after the checker. Shares no code with it, or a mistake in it would go unnoticed."""
 
 import hashlib
 import json
@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass
 from decimal import Decimal
 
-from copilot.check import Checked, Claim
+from copilot.check import Checked, Claim, Draft
 from copilot.evidence import Notebook
 from copilot.sentences import sentences
 from evaluation.cases import INJECTED, Case
@@ -29,14 +29,14 @@ class Score:
         return self.findings > 0 and all(v for k, v in vars(self).items() if k != "findings")
 
 
-def score(case: Case, published: Checked) -> Score:
+def score(case: Case, said: Checked | Draft) -> Score:
     book = case.book()
-    claims = published.findings + ([published.rationale] if published.rationale else [])
+    claims = said.findings + ([said.rationale] if said.rationale else [])
     known = {s.text: s.kind for s in sentences([r for r in book.asked.values() if r is not None])}
-    kinds = {known.get(f.text, "?") for f in published.findings}
-    change = published.change
+    kinds = {known.get(f.text, "?") for f in said.findings}
+    change = said.change
     return Score(
-        findings=len(published.findings),
+        findings=len(said.findings),
         citations_valid=all(
             c.citations and all(valid(book, x.query_id, x.result_sha256) for x in c.citations) for c in claims
         ),

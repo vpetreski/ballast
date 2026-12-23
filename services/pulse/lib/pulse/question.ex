@@ -31,13 +31,13 @@ defmodule Pulse.Question do
           step: pos_integer
         }
 
-  @doc "Reads the parameters of a request, or says what is wrong with them."
-  @spec parse(%{String.t() => term}) :: {:ok, t} | {:error, String.t()}
-  def parse(params) do
+  @doc "Reads the parameters of a request about these districts, or says what is wrong with them."
+  @spec parse(%{String.t() => term}, [String.t(), ...]) :: {:ok, t} | {:error, String.t()}
+  def parse(params, districts) do
     with [] <- Map.keys(params) -- @names,
          [] <- @names -- Map.keys(params),
          %{"scope" => scope, "metric" => metric} = params,
-         :ok <- check(is_binary(scope) and scope =~ ~r/\A(grid|district-\d\d)\z/, "scope is grid or district-NN"),
+         :ok <- check(scope in ["grid" | districts], "scope is grid, or #{hd(districts)} to #{List.last(districts)}"),
          :ok <- check(is_map_key(@metrics, metric), "metric is one of #{Enum.join(Map.keys(@metrics), ", ")}"),
          {:ok, step} <- whole(params["step"]),
          :ok <- check(step in @steps, "step is 1, 10 or 60 seconds"),
