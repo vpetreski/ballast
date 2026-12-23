@@ -14,7 +14,7 @@ import java.util.stream.Stream;
 
 /** The store's contract in a few lines, so that thousands of random stories run in a second. */
 final class MemoryStore implements LedgerStore {
-  private record Enrolment(String awardId, Map<String, Standing> homes) {}
+  private record Enrolment(String awardId, long armedW, Map<String, Standing> homes) {}
 
   private final Set<Fact> facts = new LinkedHashSet<>();
   private final Map<String, Enrolment> homes = new HashMap<>();
@@ -72,9 +72,19 @@ final class MemoryStore implements LedgerStore {
 
   @Override
   public Optional<String> enrol(
-      String eventId, String awardId, SortedMap<String, Standing> present) {
-    return Optional.ofNullable(homes.put(eventId, new Enrolment(awardId, Map.copyOf(present))))
+      String eventId, String awardId, long armedW, SortedMap<String, Standing> present) {
+    return Optional.ofNullable(
+            homes.put(eventId, new Enrolment(awardId, armedW, Map.copyOf(present))))
         .map(Enrolment::awardId);
+  }
+
+  @Override
+  public long armedW(String awardId) {
+    return homes.values().stream()
+        .filter(e -> e.awardId().equals(awardId))
+        .mapToLong(Enrolment::armedW)
+        .min()
+        .orElse(0);
   }
 
   @Override

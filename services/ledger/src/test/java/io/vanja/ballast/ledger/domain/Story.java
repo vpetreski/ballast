@@ -113,7 +113,7 @@ public final class Story {
   }
 
   public static Manifest manifest(
-      String messageId, String eventId, String awardId, Collection<Delivery> homes) {
+      String messageId, String eventId, String awardId, Collection<Delivery> homes, long armedW) {
     return new Manifest(
         messageId,
         eventId,
@@ -121,11 +121,13 @@ public final class Story {
         0,
         homes.size(),
         homes.stream().mapToLong(Delivery::acceptedJ).sum(),
-        Manifest.hash(List.copyOf(homes)));
+        Manifest.hash(List.copyOf(homes)),
+        armedW);
   }
 
   private Manifest manifest(String eventId, String awardId, Collection<Delivery> homes) {
-    return manifest(messageId(), eventId, awardId, homes);
+    // Sometimes more than was sold, sometimes less.
+    return manifest(messageId(), eventId, awardId, homes, random.nextInt(40_000_000));
   }
 
   /**

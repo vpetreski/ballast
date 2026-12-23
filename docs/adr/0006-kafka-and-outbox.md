@@ -5,7 +5,7 @@
 ## Context
 
 Ten services in nine languages have to agree on what happened, although any of them can be stopped at any moment. Some of them, such as the
-ledger, must be able to start again from nothing and reach the same result.
+ledger, must be able to start again with an empty database and reach the same result.
 
 ## Decision
 
@@ -34,4 +34,5 @@ shared tables would become the real interface, without a contract.
 
 - The state of the system is in many places, and "what happened to this event" needs a trace to answer.
 - Each service carries the code for an outbox and for hearing things twice.
+- Starting again reaches as far back as Kafka does: the ledger's inputs are kept for 90 days. Older results need a backup of its database.
 - Kafka here has one broker and asks nobody for a password. That is fine on one computer and nowhere else.

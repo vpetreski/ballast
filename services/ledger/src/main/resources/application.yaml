@@ -8,7 +8,11 @@ spring:
     url: ${LEDGER_DB_URL:jdbc:postgresql://postgres:5432/ledger}
     username: ledger
     password: ${LEDGER_DB_PASSWORD}
-    hikari.maximum-pool-size: 4
+    hikari:
+      maximum-pool-size: 4
+      # A ledger that freezes in a transaction keeps the writer's lock. PostgreSQL ends it, so that its twin can go on. The
+      # longest honest pause is the outbox waiting for Kafka, 11 s with the limits below.
+      data-source-properties.options: -c idle_in_transaction_session_timeout=15000
   kafka:
     bootstrap-servers: ${KAFKA_BROKERS:kafka:9092}
     consumer:

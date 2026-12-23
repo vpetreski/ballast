@@ -140,10 +140,10 @@ class PostgresStore implements LedgerStore {
   private List<String> keepManifests(List<Manifest> manifests) {
     return jdbc.sql(
             """
-            insert into manifests (message_id, event_id, award_id, event_time_us, deliveries, accepted_j, sha256)
-            select a, b, c, d, e, f, g
-              from unnest(?::text[], ?::text[], ?::text[], ?::bigint[], ?::bigint[], ?::bigint[], ?::text[])
-                   with ordinality as t (a, b, c, d, e, f, g, n)
+            insert into manifests (message_id, event_id, award_id, event_time_us, deliveries, accepted_j, sha256, armed_w)
+            select a, b, c, d, e, f, g, h
+              from unnest(?::text[], ?::text[], ?::text[], ?::bigint[], ?::bigint[], ?::bigint[], ?::text[], ?::bigint[])
+                   with ordinality as t (a, b, c, d, e, f, g, h, n)
              order by n
             on conflict do nothing returning event_id
             """)
@@ -154,7 +154,8 @@ class PostgresStore implements LedgerStore {
             longs(manifests, Manifest::eventTimeUs),
             longs(manifests, m -> (long) m.deliveries()),
             longs(manifests, Manifest::acceptedJ),
-            texts(manifests, Manifest::sha256))
+            texts(manifests, Manifest::sha256),
+            longs(manifests, Manifest::armedW))
         .query(String.class)
         .list();
   }
@@ -188,7 +189,8 @@ class PostgresStore implements LedgerStore {
                 row.getLong("event_time_us"),
                 row.getInt("deliveries"),
                 row.getLong("accepted_j"),
-                row.getString("sha256")))
+                row.getString("sha256"),
+                row.getLong("armed_w")))
         .optional();
   }
 
@@ -238,31 +240,45 @@ class PostgresStore implements LedgerStore {
   }
 
   @Override
-  public Optional<String> enrol(String eventId, String awardId, SortedMap<String, Standing> homes) {
+  public Optional<String> enrol(
+      String eventId, String awardId, long armedW, SortedMap<String, Standing> homes) {
     Optional<String> before =
-        jdbc.sql("select award_id from homes where event_id = ? limit 1")
+        jdbc.sql("select award_id from settlements where event_id = ?")
             .param(eventId)
             .query(String.class)
             .optional();
+    jdbc.sql(
+            """
+            insert into settlements values (?, ?, ?)
+            on conflict (event_id) do update set award_id = excluded.award_id, armed_w = excluded.armed_w
+            """)
+        .params(eventId, awardId, armedW)
+        .update();
     jdbc.sql("delete from homes where event_id = ?").param(eventId).update();
     jdbc.sql(
             """
-            insert into homes (event_id, award_id, device_id, standing)
-            select ?, ?, device_id, standing from unnest(?::text[], ?::text[]) as t (device_id, standing)
+            insert into homes (event_id, device_id, standing)
+            select ?, device_id, standing from unnest(?::text[], ?::text[]) as t (device_id, standing)
             """)
         .params(
-            eventId,
-            awardId,
-            homes.keySet().toArray(String[]::new),
-            texts(homes.values(), Standing::name))
+            eventId, homes.keySet().toArray(String[]::new), texts(homes.values(), Standing::name))
         .update();
     return before;
   }
 
   @Override
+  public long armedW(String awardId) {
+    return jdbc.sql("select coalesce(min(armed_w), 0) from settlements where award_id = ?")
+        .param(awardId)
+        .query(Long.class)
+        .single();
+  }
+
+  @Override
   public SortedMap<String, Standing> homes(String awardId) {
     SortedMap<String, Standing> homes = new TreeMap<>();
-    jdbc.sql("select distinct device_id, standing from homes where award_id = ?")
+    jdbc.sql(
+            "select distinct device_id, standing from homes join settlements using (event_id) where award_id = ?")
         .param(awardId)
         .query(row -> {
           homes.merge(

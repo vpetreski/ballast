@@ -36,7 +36,7 @@ public final class Ledger {
       Award award = store.award(awardId).orElseThrow();
       correct(
           new Scope.OfAward(awardId),
-          Tariff.award(award, store.homes(awardId)),
+          Tariff.award(award, store.armedW(awardId), store.homes(awardId)),
           award.periodEndUs());
     }
   }
@@ -73,7 +73,9 @@ public final class Ledger {
         new Scope.OfEvent(manifest.eventId()),
         Tariff.event(award, manifest, deliveries), // may overflow, so it comes before any write
         manifest.eventTimeUs());
-    store.enrol(manifest.eventId(), award.awardId(), homes).ifPresent(awards::add);
+    store
+        .enrol(manifest.eventId(), award.awardId(), manifest.armedW(), homes)
+        .ifPresent(awards::add);
     awards.add(award.awardId());
   }
 

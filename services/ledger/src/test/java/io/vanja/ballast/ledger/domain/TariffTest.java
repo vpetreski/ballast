@@ -24,7 +24,9 @@ class TariffTest {
   @Test
   void theEvent() {
     Map<Kind, Map<String, Long>> entries =
-        book(Tariff.event(award, Story.manifest("m", "event", "award-1", deliveries), deliveries));
+        book(
+            Tariff.event(
+                award, Story.manifest("m", "event", "award-1", deliveries, 16_000), deliveries));
     assertEquals(
         Map.of(
             "operator",
@@ -46,7 +48,7 @@ class TariffTest {
   void thePeriod() {
     var homes = new TreeMap<String, Standing>();
     deliveries.forEach(d -> homes.put(d.deviceId(), Standing.of(d.verdict())));
-    Map<Kind, Map<String, Long>> entries = book(Tariff.award(award, homes));
+    Map<Kind, Map<String, Long>> entries = book(Tariff.award(award, 16_000, homes));
     assertEquals(
         Map.of(
             "operator",
@@ -65,6 +67,31 @@ class TariffTest {
     assertEquals(
         Map.of("platform", 38_400L, "member:home-1", -19_200L, "member:home-2", -19_200L),
         entries.get(Kind.FEE));
+  }
+
+  /** Two of the four homes that were sold were there when the event began. */
+  @Test
+  void whatWasSoldAndNeverArmedIsNotPaid() {
+    var homes = new TreeMap<>(Map.of("home-1", Standing.GOOD, "home-2", Standing.GOOD));
+    assertEquals(
+        Map.of("operator", -384_000L, "member:home-1", 192_000L, "member:home-2", 192_000L),
+        book(Tariff.award(award, 8_000, homes)).get(Kind.AVAILABILITY));
+    assertEquals(Map.of(), book(Tariff.award(award, 0, homes)));
+    assertEquals(
+        -768_000L, book(Tariff.award(award, 16_800, homes)).get(Kind.AVAILABILITY).get("operator"));
+  }
+
+  /** 105,000 J is all that the honest home could have been paid for. */
+  @Test
+  void aDisputedHomeGetsNoMoreSetAsideThanAnHonestOneCouldEarn() {
+    var both =
+        List.of(
+            delivery("home-1", 100_000, 105_000, 105_000, Verdict.DELIVERED),
+            delivery("home-2", 100_000, 300_000, 0, Verdict.DISPUTED));
+    var manifest = Story.manifest("m", "event", "award-1", both, 8_000);
+    assertEquals(
+        Map.of("operator", -10_500L, "member:home-1", 5_250L, "held:home-2", 5_250L),
+        book(Tariff.event(award, manifest, both)).get(Kind.UTILISATION));
   }
 
   private static Delivery delivery(

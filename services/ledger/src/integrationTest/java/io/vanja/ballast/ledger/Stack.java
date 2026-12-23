@@ -116,6 +116,11 @@ final class Stack {
       process.destroyForcibly().waitFor();
     }
 
+    /** STOP freezes it with every connection open, CONT lets it go on. */
+    void signal(String name) throws IOException, InterruptedException {
+      new ProcessBuilder("kill", "-" + name, "" + process.pid()).start().waitFor();
+    }
+
     String logs() {
       try {
         return Files.readString(log);
@@ -314,6 +319,7 @@ final class Stack {
         .setDeliveries(m.deliveries())
         .setAcceptedJ(m.acceptedJ())
         .setDeliveriesSha256(m.sha256())
+        .setArmedW(m.armedW())
         .build();
   }
 

@@ -143,7 +143,7 @@ class LedgerIntegrationTest {
     stack.until(app, "parked", () -> app.get("/v1/books").get("parked_events").size() == 1);
     assertEquals(4 * HOMES + 4, app.get("/v1/books").get("postings").asLong());
 
-    stack.send(Story.manifest("late", EVENT, "award-1", deliveries));
+    stack.send(Story.manifest("late", EVENT, "award-1", deliveries, 4_000 * HOMES));
     // Utilisation and its fee change: each is reversed and booked again. Availability stays.
     settled(app, 4 * HOMES + 4 + 4 * (HOMES + 1));
     assertEquals(
@@ -216,6 +216,26 @@ class LedgerIntegrationTest {
                     r -> r.key(), Collectors.mapping(r -> r.value(), Collectors.toList())));
     assertEquals(4 * HOMES + 4, byKey.size());
     byKey.forEach((key, twice) -> assertTrue(Arrays.equals(twice.get(0), twice.get(1)), key));
+    assertEquals(stack.balances(stack.database), stack.publishedBalances());
+  }
+
+  /**
+   * A frozen process keeps its connections and with them the writer's lock, unlike a killed one.
+   */
+  @Test
+  void aLedgerThatFreezesInATransactionDoesNotStopItsTwin() throws Exception {
+    Stack.App frozen = stack.start();
+    try (Connection gate = pauseAt("after insert on outbox")) {
+      trip(100_000).forEach(stack::send);
+      stack.until(frozen, "booking", this::paused);
+      frozen.signal("STOP");
+      open(gate);
+    }
+    Stack.App twin = stack.start();
+    settled(twin, 4 * HOMES + 4);
+    frozen.signal("CONT");
+    stack.until(frozen, "awake", () -> frozen.logs().contains("failed and will be tried again"));
+    settled(twin, 4 * HOMES + 4);
     assertEquals(stack.balances(stack.database), stack.publishedBalances());
   }
 
@@ -362,7 +382,8 @@ class LedgerIntegrationTest {
               joules,
               Verdict.DELIVERED));
     }
-    facts.add(Story.manifest("manifest-" + EVENT, EVENT, "award-1", deliveries(facts)));
+    facts.add(
+        Story.manifest("manifest-" + EVENT, EVENT, "award-1", deliveries(facts), 4_000 * HOMES));
     facts.add(AWARD); // last, although it was first: a delivery waits for its award
     return facts;
   }

@@ -8,7 +8,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/** The list of deliveries that dispatch says it sent for an event, as a count, a sum and a hash. */
+/**
+ * The list of deliveries that dispatch says it sent for an event, as a count, a sum and a hash. And
+ * the power that stood ready when the event began.
+ */
 public record Manifest(
     String messageId,
     String eventId,
@@ -16,13 +19,14 @@ public record Manifest(
     long eventTimeUs,
     int deliveries,
     long acceptedJ,
-    String sha256)
+    String sha256,
+    long armedW)
     implements Fact {
   public Manifest {
     requireId("message_id", messageId);
     requireId("event_id", eventId);
     requireId("award_id", awardId);
-    require(deliveries >= 0 && acceptedJ >= 0, "a total is negative");
+    require(deliveries >= 0 && acceptedJ >= 0 && armedW >= 0, "a total is negative");
     require(sha256.matches("[0-9a-f]{64}"), "deliveries_sha256 is not a lowercase SHA-256");
   }
 
