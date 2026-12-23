@@ -2,7 +2,7 @@
 # `from` lists the numbers of a sentence in the order in which they stand there.
 
 # Words with a number in them that measure nothing.
-not_a_measurement = ["localhost:7400", "Decision 0001"]
+not_a_measurement = ["localhost:7400", "4 GB of memory", "Decision 0001"]
 
 [[claim]]
 page = "README.md"

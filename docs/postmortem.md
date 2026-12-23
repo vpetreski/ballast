@@ -49,3 +49,33 @@ The same lesson in other clothes: each of these was green everywhere it was test
 | The copilot proposed a steeper curve after an event in which it would have done harm | The telemetry in the tests was invented and too clean | Recordings of the real system |
 
 Each now has a test that fails on the old code. The rule that came out of it: a part is finished when the real thing next to it has used it.
+
+## What only doing it found
+
+By then every service was real and every test was green. We found the rest by using the thing as somebody else would.
+
+**We played the runbooks.** Each page was followed on a running system that we had broken on purpose. That showed five faults in services whose tests were green:
+
+| The trouble | What happened | Now |
+|---|---|---|
+| Nobody saw the event live | Every home had acted and handed in its evidence. Without an event nobody was paid, for ever | The event is named from the signed evidence, and everybody is paid once |
+| The homes do not get their orders | Whoever had not answered after 35 seconds counted as failed. If the connection was away for longer, the award stayed unarmed for its whole period | Silence is no answer. Silent homes are asked again |
+| The ledger loses its database | Kafka still said that everything had been read, so an empty database stayed empty | The position is stored with the books, and is lost with them |
+| Kafka is replaced by an empty one | The gateway held on to topics that no longer existed, and said it was healthy | It says why, ends itself and starts again |
+| The watcher of the grid loses its database | It went on with the newest reading, and the fall it had not finished naming was gone | It reads again what Kafka still has, and names the same event |
+
+**We started it on a clean machine.** The first start failed four times out of five. Two services built an image with the same name at the same moment, and one of them lost. On our own machine
+the image was always there already.
+
+**We let others read it.** Independent reviewers read the code and ran nothing. Among what they found, and no test had asked: one hostile home could stop the payment for everybody with a
+single impossible number. The operator paid for power that no home had ever been armed for. And after a crash, the service that watches the grid could write down its history from a sixth of
+the homes. Each has a test now.
+
+**We planted faults in the checks.** Two of the rules for the cloud had never been able to refuse anything. A rule that has never said no has not been tested.
+
+**We ran it on a small machine.** Two of our checks asked for four processors. The machines of GitHub have two, and refused.
+
+## What is still open
+
+An outage that reaches over the end of a period leaves the homes with orders that ran out in the middle of the event. They are paid for what they proved, and still judged
+[short](../services/dispatch/README.md). `edge` does not notice when Kafka comes back without its data, and has to be [restarted](runbooks/kafka.md).

@@ -26,7 +26,7 @@ same physics in your browser, and the map below the islands shows where the clai
 
 ## Run it
 
-You need Docker and Python. No account, no key, no cloud.
+You need Docker with 4 GB of memory and Python. No account, no key, no cloud. The first start builds everything, which takes a few minutes; after that it is quick.
 
 ```sh
 git clone https://github.com/vpetreski/ballast && cd ballast
@@ -83,13 +83,13 @@ flowchart LR
 |---|---|
 | Architecture | [System design](docs/system-design.md): placement by time, ownership, failures, what breaks first at a million homes |
 | Decisions | [Ten decisions](docs/adr/README.md), each with what it costs |
-| Failure | [Eight ways to break it](failures) on the running system, and what must still be true |
+| Failure | [Eight ways to break it](failures) on the running system with `./ballast break`, and what must still be true |
 | Security | [Threat model](docs/threat-model.md): what stops whom, what was tried, what is open |
 | Operations | [Runbooks](docs/runbooks/README.md), [dashboards and alerts](infra/observability) |
 | Cloud | [Terraform for AWS, Azure and Google Cloud](infra/cloud), tested and **never applied**; a [Helm chart](infra/kubernetes) tested in a local cluster |
 | AI | [An assistant that cannot invent](services/copilot#the-hard-part-a-wrong-sentence-with-the-right-numbers), with an [evaluation](services/copilot#evaluation) and an MCP server |
 | Data science | [The forecast](services/forecast#the-hard-part-homes-fail-together) and its [model card](services/forecast/MODEL_CARD.md) |
-| Formal methods | [The model of the protocol](spec/Dispatch.tla), with two broken versions that must fail |
+| Formal methods | [The model of the protocol](spec/Dispatch.tla), with three broken versions that must fail |
 | Product | [Who it is for, what was left out](docs/product.md), with a red row in the table |
 | Ideas in the code | [An index](docs/arsenal.md), each with its code, its test, and when to leave it out |
 | A real mistake | [Postmortem](docs/postmortem.md): every service was green, and nothing worked |
