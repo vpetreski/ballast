@@ -102,9 +102,10 @@ class Stack:
 
     def kafka(self, order: str, **arguments):
         if self._probe is None:
+            client = docker("inspect", "--format={{.Config.Image}}", self.container("topics"))  # it has a Kafka client in it
             self._probe = subprocess.Popen(
                 ["docker", "run", "--rm", "-i", "--memory=256m", f"--network={self.project}_default", f"--volume={ROOT}:/ballast:ro",
-                 "--entrypoint=python", "ballast-standin", "/ballast/failures/probe.py"],
+                 "--entrypoint=python", client, "/ballast/failures/probe.py"],
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)  # fmt: skip
         self._probe.stdin.write(json.dumps([order, arguments]) + "\n")
         self._probe.stdin.flush()
