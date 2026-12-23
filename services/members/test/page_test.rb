@@ -18,6 +18,14 @@ class PageTest < Minitest::Test
       .each { |device, words| words.each { |text| assert_includes page(device), text, device } }
   end
 
+  def test_power_that_was_sold_and_not_there_is_named
+    refute_includes page("home-1"), "Only"
+    @ledger.settle("event-1", Story.homes, at_us: 86_000_000, armed_w: 12_000)
+
+    assert_includes page("home-1"), "bought 16 kW of help"
+    assert_includes page("home-1"), "Only 12 kW of it stood ready when the grid needed help, and only that is paid."
+  end
+
   def test_the_grid_event_is_told_in_words
     text = page("home-1")
 

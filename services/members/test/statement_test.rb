@@ -28,6 +28,26 @@ class StatementTest < Minitest::Test
                  calculations("home-3"))
   end
 
+  def test_standing_ready_is_explained_by_the_least_power_that_was_armed
+    @ledger.settle("event-1", Story.homes, at_us: 86_000_000, armed_w: 12_000)
+    @ledger.settle("event-2", Story.homes, at_us: 90_000_000, armed_w: 8_000)
+    ready = statement("home-1").periods.first.ready
+    earned = ready.paid.postings.select { it.kind == :availability && it.money.micros.positive? }.sort_by { -it.money.micros }
+    told = earned.map { [ready.calculation(it).factors.first.text, it.money.micros, ready.paid.cancelled?(it)] }
+
+    assert_equal [["16 kW", 192_000, true], ["12 kW", 144_000, true], ["8 kW", 96_000, false]], told
+    assert_nil Story.statement("home-1", @ledger, [@award], manifests: []).periods.first.ready
+                    .calculation(ready.paid.standing.find { it.kind == :availability })
+  end
+
+  def test_what_is_set_aside_has_a_limit
+    @ledger.settle("event-1", [Story.home("home-4", :disputed, 0, evidence: 900_000, metered: 300_000)], at_us: 86_000_000)
+    section = statement("home-4").periods.first.events.first
+
+    assert_equal 5_250, section.held.total.micros
+    assert_equal "105,000 J ÷ 3,600,000 J per kWh × 0.18 ISL per kWh", section.calculation(section.held.standing.first).to_s
+  end
+
   def test_a_disputed_home_is_explained_by_its_meter
     section = statement("home-4").periods.first.events.first
 

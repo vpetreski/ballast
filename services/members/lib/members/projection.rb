@@ -31,6 +31,9 @@ module Members
                               accepted_j, verdict)
       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) on conflict do nothing
     SQL
+    MANIFEST = <<~SQL
+      insert into manifests (message_id, event_id, award_id, armed_w) values ($1, $2, $3, $4) on conflict do nothing
+    SQL
     # A closed event stays closed when its opening arrives again.
     GRID_EVENT = <<~SQL
       insert into grid_events as e (event_id, opened_at_us, closed_at_us, nadir_uhz) values ($1, $2, $3, $4)
@@ -43,8 +46,8 @@ module Members
       insert into offsets values ($1, $2, $3)
       on conflict (topic, kafka_partition) do update set next_offset = excluded.next_offset
     SQL
-    STATEMENTS = { posting: POSTING, award: AWARD, delivery: DELIVERY, grid_event: GRID_EVENT, reject: REJECT,
-                   advance: ADVANCE }.freeze
+    STATEMENTS = { posting: POSTING, award: AWARD, delivery: DELIVERY, manifest: MANIFEST, grid_event: GRID_EVENT,
+                   reject: REJECT, advance: ADVANCE }.freeze
 
     def initialize(connection)
       @connection = connection
@@ -70,6 +73,7 @@ module Members
         raise Unusable, "this posting_id already says something else" if run(:posting, columns).zero?
       in Award then run(:award, record.to_h.values)
       in Delivery then run(:delivery, record.to_h.values)
+      in Manifest then run(:manifest, record.to_h.values)
       in GridEvent then run(:grid_event, record.to_h.values)
       end
     end

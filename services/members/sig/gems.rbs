@@ -7,6 +7,7 @@ module Ballast
   end
   module Dispatch
     module V1
+      DeliveryManifest: untyped
       DeliveryVerified: untyped
     end
   end
