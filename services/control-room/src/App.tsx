@@ -34,6 +34,8 @@ export function App() {
     init().then(
       () => {
         setPhysics("ready");
+        // Loading takes a while on a slow line. Whoever moved the controls meanwhile keeps the moment they chose.
+        if (player.time !== START_S) return;
         // Someone who asked for less motion gets the result, and can still play it.
         if (matchMedia("(prefers-reduced-motion: reduce)").matches) player.seek(END_S);
         else player.play();
