@@ -74,6 +74,7 @@ jobs:
         with: {fetch-depth: 0, persist-credentials: false} # secrets are looked for in the whole history
       - run: python3 checks/clocks.py
       - run: python3 checks/topics.py
+      - run: python3 checks/ports.py
       - run: python3 checks/links.py
       - run: python3 checks/claims.py
       - run: python3 checks/arsenal.py
