@@ -5,25 +5,28 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
-# By hand, Dependabot does not read scripts.
-readonly URL=https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar
-readonly SHA256=b6cd3c359d6b9f5ee8af6699fb8e0e87606cbbff644954fbe79fd8f4b68da6f7
+# By hand, Dependabot does not read scripts. Not 1.8.0: that release is built again under the same address
+# while TLA+ changes, so no hash of it lasts.
+readonly VERSION=1.7.4
+readonly SHA256=936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88
+readonly URL=https://github.com/tlaplus/tlaplus/releases/download/v$VERSION/tla2tools.jar
+readonly JAR=.tools/tla2tools-$VERSION.jar
 readonly IMAGE=eclipse-temurin:25.0.5.1_2-jre-noble
 
 mkdir -p .tools
-[[ -f .tools/tla2tools.jar ]] || curl -fsSL "$URL" -o .tools/tla2tools.jar
-echo "$SHA256  .tools/tla2tools.jar" | shasum -a 256 --check --quiet
+[[ -f $JAR ]] || curl -fsSL "$URL" -o "$JAR"
+echo "$SHA256  $JAR" | shasum -a 256 --check --quiet
 
 tlc() { # everything TLC writes goes to /tmp of a container that is thrown away; the repository is read-only
   docker run --rm --memory 2g --read-only --tmpfs /tmp:rw,size=1g --user 1000:1000 --volume "$PWD:/spec:ro" --workdir /tmp \
-    "$IMAGE" sh -c 'cp /spec/*.tla /spec/*.cfg . && exec java -XX:+UseParallelGC -Xmx1200m -cp /spec/.tools/tla2tools.jar tlc2.TLC -deadlock -noGenerateSpecTE "$@"' tlc "$@"
+    --env JAR="$JAR" "$IMAGE" sh -c 'cp /spec/*.tla /spec/*.cfg . && exec java -XX:+UseParallelGC -Xmx1200m -cp "/spec/$JAR" tlc2.TLC -deadlock "$@"' tlc "$@"
 }
 
 if [[ ${1:-} == traces ]]; then
   # One line per step: name, home, watts, then epoch version asked held may failed of h1, h2 and h3.
-  docker run --rm --cpus 1 --memory 1g --read-only --tmpfs /tmp --user 1000:1000 --volume "$PWD:/spec:ro" --workdir /tmp "$IMAGE" sh -c '
+  docker run --rm --cpus 1 --memory 1g --read-only --tmpfs /tmp --user 1000:1000 --volume "$PWD:/spec:ro" --workdir /tmp --env JAR="$JAR" "$IMAGE" sh -c '
     cp /spec/*.tla /spec/*.cfg . && mkdir out
-    java -cp /spec/.tools/tla2tools.jar tlc2.TLC -workers 1 -deadlock -seed 7 -simulate file=out/t,num=300 -depth 60 -config Trace.cfg DispatchTrace.tla >log || { cat log >&2; exit 1; }
+    java -cp "/spec/$JAR" tlc2.TLC -workers 1 -deadlock -seed 7 -simulate file=out/t,num=300 -depth 60 -config Trace.cfg DispatchTrace.tla >log || { cat log >&2; exit 1; }
     for n in $(seq 0 299); do tr -d "\n" <out/t_0_$n | grep -oE "step = <<[^>]*>>"; done' |
     sed -E 's/step = <<|>>|"//g; s/, */,/g' >traces.txt
   echo "$(grep -c '^Init' traces.txt) traces, $(grep -vc '^Init' traces.txt) steps"
@@ -45,7 +48,7 @@ check() { # config, what must happen, the text that proves it
 check Safety "the design holds" "No error has been found"
 check Liveness "when the period is over, every award is released" "No error has been found"
 check Arming "one home may refuse or break, all may be late, one leader may crash, and the award is still armed in the end" "No error has been found"
-check NoAnswers "without the answers of the homes, nothing is ever armed" "Temporal property ArmedForGood was violated"
+check NoAnswers "without the answers of the homes, nothing is ever armed" "Temporal properties were violated" # its only one is ArmedForGood; TLC 1.7.4 gives no name
 check NoFence "without the fence in the database, the homes together hold more than the ceiling" "Invariant CommitmentBounded is violated"
 check NoEpochAnywhere "without any epoch, a home obeys the old leader over the new one" "property NeverOlder is violated"
 check NoEpochAtHome "behind the fence, the version alone already protects a home" "No error has been found"
