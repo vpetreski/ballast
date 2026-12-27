@@ -71,7 +71,7 @@ The number after a check is the decision it follows from. A check without one fo
 | **5** draft → proposal | nothing | size, citations, every sentence, the limits of a change: [`check.py`](../services/copilot/src/copilot/check.py) ([0009](adr/0009-proved-sentences.md)) | [`test_a_model_that_obeys…`](../services/copilot/tests/test_claude.py), [`test_check.py`](../services/copilot/tests/test_check.py) |
 | **5** network of the writer | Docker | no password, no Kafka in it: [`compose.yaml`](../services/copilot/compose.yaml) ([0009](adr/0009-proved-sentences.md)) | no test |
 
-Every port is published on 127.0.0.1 only ([0010](adr/0010-one-computer.md)): no test.
+Every port is published on 127.0.0.1 only ([0010](adr/0010-one-computer.md)): [`ports.py`](../checks/ports.py) reads every Compose file.
 
 ## 4. Known gaps
 
