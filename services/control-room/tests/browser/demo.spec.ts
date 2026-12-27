@@ -29,6 +29,23 @@ test("the page plays the event by itself, and ends with 2,000 lights out on A an
   await expect(page.getByText("Simulation of a fictional island")).toBeInViewport();
 });
 
+test("a visitor who moves the slider before the physics is there keeps the chosen moment", async ({
+  page,
+  demo,
+}) => {
+  const visitorMoved = Promise.withResolvers<void>();
+  await page.route("**/*.wasm", async (route) => {
+    await visitorMoved.promise;
+    await route.continue();
+  });
+  await page.goto(demo.url);
+  await moveTo(page, MOMENT, 1.32);
+  visitorMoved.resolve();
+  await expect(island(page, "A").locator(".out dd")).toHaveText(/^500 /); // the physics is there
+  await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
+  await expect(page.getByRole("slider", { name: MOMENT })).toHaveValue("1.32");
+});
+
 test("the lights go out stage by stage, at the moments the physics gives", async ({ page, demo }) => {
   await page.goto(demo.url);
   for (const [at, out] of [
