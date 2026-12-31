@@ -105,8 +105,7 @@ flowchart LR
 
 ## How it was made
 
-I set the goal, the limits and the standard. Claude Code wrote the code and the documents inside my own harness: one session that owned the contracts and every merge, and
-agents that built the services side by side, each in its own worktree, against a skeleton that ran from the first hour. Independent reviewers then looked for faults. The commits carry their
-co-author. What went wrong on the way is in the [postmortem](docs/postmortem.md).
+A skeleton ran from the first hour: one stand-in program played all ten services. Then each service was built against it, in its own worktree. Independent AI reviewers then looked for faults.
+What went wrong on the way is in the [postmortem](docs/postmortem.md).
 
 [MIT License](LICENSE) · Vanja Petreski · [vanja.io](https://vanja.io)
