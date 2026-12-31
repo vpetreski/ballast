@@ -53,7 +53,10 @@ application { mainClass = "io.vanja.ballast.dispatch.MainKt" }
 tasks.test {
     useJUnitPlatform()
     inputs.files("../../spec/traces.txt", "../../conformance/vectors", "../../scenario/island.toml")
-    testLogging { events("passed", "failed", "skipped") }
+    testLogging {
+        events("passed", "failed", "skipped")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
 }
 
 fun ktlint(
