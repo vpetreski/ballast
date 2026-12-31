@@ -105,7 +105,7 @@ flowchart LR
 
 ## How it was made
 
-A skeleton ran from the first hour: one stand-in program played all ten services. Then each service was built against it, in its own worktree. Independent reviewers then looked for faults.
+A skeleton ran from the first hour: one stand-in program played all ten services. Then each service was built against it, in its own worktree. Independent AI reviewers then looked for faults.
 What went wrong on the way is in the [postmortem](docs/postmortem.md).
 
 [MIT License](LICENSE) · Vanja Petreski · [vanja.io](https://vanja.io)
