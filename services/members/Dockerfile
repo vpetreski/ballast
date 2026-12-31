@@ -16,6 +16,8 @@ RUN bundle install --jobs 4
 WORKDIR /ballast/services/members
 
 FROM base
+# Ruby brings a debugger that nobody starts here, and its version has CVE-2026-162279 and CVE-2026-162280.
+RUN gem uninstall --install-dir "$(ruby -e 'puts Gem.default_dir')" --executables debug
 COPY --from=compiler /gems /gems
 COPY contracts/gen/ruby contracts
 COPY services/members/Gemfile services/members/Gemfile.lock ./
