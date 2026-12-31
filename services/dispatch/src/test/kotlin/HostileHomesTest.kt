@@ -36,10 +36,14 @@ import org.apache.kafka.clients.producer.ProducerRecord
 import kotlin.random.Random
 
 private const val ROUNDS = 30
+
+/** Chance decides what the hostile homes send. If a verdict was still missing after this many rounds, something is wrong. */
+private const val MOST_ROUNDS = 300
 private const val SECOND = 1_000_000L
 private const val HOUR = 3600 * SECOND
 private val HONEST = listOf("honest-1", "honest-2")
 private val HOSTILE = List(8) { "hostile-$it" }
+private val WANTED = DeliveryVerdict.entries.filter { it.name.matches(Regex(".*(DELIVERED|SHORT|DISPUTED|ABSENT)")) }
 
 /** Values that a field of a message can have although no sane home would send them. */
 private val NUMBERS =
@@ -326,7 +330,9 @@ class HostileHomesTest :
             Siege(Random(seed)).use { siege ->
                 val seen = HashSet<DeliveryVerdict>()
                 var judged = 0
-                for (number in 1..ROUNDS) {
+                var number = 0
+                while (number < ROUNDS || (number < MOST_ROUNDS && !seen.containsAll(WANTED))) {
+                    number++
                     withClue("seed $seed, round $number") {
                         siege.round(number)
                         for (home in HONEST) siege.verdicts[home] shouldBe DeliveryVerdict.DELIVERY_VERDICT_DELIVERED
@@ -335,8 +341,7 @@ class HostileHomesTest :
                     judged += siege.verdicts.keys.count { it in HOSTILE }
                 }
                 // Not everything they sent was refused at the door.
-                seen shouldContainAll
-                    DeliveryVerdict.entries.filter { it.name.matches(Regex(".*(DELIVERED|SHORT|DISPUTED|ABSENT)")) }
+                withClue("seed $seed, $number rounds") { seen shouldContainAll WANTED }
                 judged shouldBeGreaterThan ROUNDS
                 val expected =
                     listOf(
