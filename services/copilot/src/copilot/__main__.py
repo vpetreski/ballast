@@ -34,6 +34,7 @@ def main() -> None:
     )
     sign_in = SignIn(env.get("COPILOT_OPERATOR_PASSWORD", ""))
     stop_telemetry = telemetry.start()
+    telemetry.gauge("copilot.messages.rejected", "{message}", lambda: service.rejected)
     telemetry.log("info", "starting", writer="claude" if service.claude_url else "rules")
     host, port = "0.0.0.0", int(env.get("PORT", "7460"))  # noqa: S104 - in a container
     uvicorn.run(http(service, sign_in, stop_telemetry), host=host, port=port, log_level="warning", access_log=False)

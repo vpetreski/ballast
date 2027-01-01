@@ -27,6 +27,8 @@ from confluent_kafka import Consumer, KafkaException, Producer, TopicPartition
 from confluent_kafka.admin import AdminClient
 from confluent_kafka.cimpl import NewTopic
 from fastapi import FastAPI
+from fastapi import Request as Received
+from opentelemetry.proto.collector.metrics.v1.metrics_service_pb2 import ExportMetricsServiceRequest
 
 from copilot.clock import stopwatch_s, wall_us
 from copilot.decisions import DECISIONS
@@ -172,7 +174,9 @@ def pulse() -> Iterator[str]:
 class Process:
     """The service, as the container starts it."""
 
-    def __init__(self, brokers: str = BROKERS, pulse: str = "http://127.0.0.1:1", claude: str = "") -> None:
+    def __init__(
+        self, brokers: str = BROKERS, pulse: str = "http://127.0.0.1:1", claude: str = "", collector: str = ""
+    ) -> None:
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0))
             self.port = s.getsockname()[1]
@@ -183,6 +187,8 @@ class Process:
             "SCENARIO": str(ROOT / "scenario/island.toml"),
             "COPILOT_OPERATOR_PASSWORD": PASSWORD,
             "PORT": str(self.port),
+            "OTEL_EXPORTER_OTLP_ENDPOINT": collector,
+            "OTEL_METRIC_EXPORT_INTERVAL": "500",
         }
         self.process = subprocess.Popen([sys.executable, "-m", "copilot"], cwd=ROOT / "services/copilot", env=env)
 
@@ -227,6 +233,21 @@ class Process:
             self.process.wait(20)
         except subprocess.TimeoutExpired:
             self.kill()
+
+
+@pytest.fixture
+def reported() -> Iterator[tuple[str, dict[str, float]]]:
+    """A collector, and the last value of every gauge that it was told."""
+    app, last = FastAPI(), dict[str, float]()
+
+    @app.post("/v1/metrics")
+    async def _(request: Received) -> None:
+        told = ExportMetricsServiceRequest.FromString(await request.body())
+        metrics = [m for r in told.resource_metrics for s in r.scope_metrics for m in s.metrics]
+        last.update({m.name: p.as_int or p.as_double for m in metrics for p in m.gauge.data_points})
+
+    with served(app) as url:
+        yield url, last
 
 
 @pytest.fixture
@@ -301,8 +322,11 @@ def test_two_instances_explain_each_event_once(run: Callable[..., Process], puls
     assert len(published(PROPOSALS)) == 20
 
 
-def test_it_waits_for_the_whole_story_and_survives_nonsense(run: Callable[..., Process]) -> None:
-    p = run()
+def test_it_waits_for_the_whole_story_and_survives_nonsense(
+    run: Callable[..., Process], reported: tuple[str, dict[str, float]]
+) -> None:
+    collector, gauges = reported
+    p = run(collector=collector)
     story = Story("event-1", [good(n) for n in range(1, 11)])
     *most, last = story.deliveries()
     wrong = Story("event-1", [*story.verdicts[:-1], Verdict("home-00010", "SHORT", 100_000, 5, 5, 5)])
@@ -321,6 +345,8 @@ def test_it_waits_for_the_whole_story_and_survives_nonsense(run: Callable[..., P
     assert proposal["change"] is None  # this pulse cannot be asked, so nobody knows whether the homes were in time
     with psycopg.connect(DSN) as db:
         assert db.execute("select count(*) from rejected").fetchone() == (4,)
+    # The alert MessageRefused reads this one.
+    eventually("four refusals", lambda: True if gauges.get("copilot.messages.rejected") == 4 else None)
 
     # What was cited stays as it was, whatever arrives now, and leads to the same answer when it is asked again.
     send([*wrong.deliveries(), wrong.manifest()])
