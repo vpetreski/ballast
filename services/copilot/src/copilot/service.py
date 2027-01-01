@@ -25,6 +25,7 @@ class Service:
     def __init__(self, dsn: str, brokers: str, scenario: Scenario, ask_pulse: AskPulse, claude_url: str) -> None:
         """Without a claude_url the rules write everything."""
         self.dsn, self.scenario, self.ask_pulse, self.claude_url = dsn, scenario, ask_pulse, claude_url
+        self.rejected = 0  # since the start; the table `rejected` keeps each one
         self.kafka: dict[str, Any] = {"bootstrap.servers": brokers, "log_level": 2}
         self._stop = threading.Event()
         self._well_s: dict[str, float] = {}
@@ -101,6 +102,7 @@ class Service:
             except Exception as e:  # noqa: BLE001 - a message that cannot be read must not stop those behind it
                 why, partition, offset = telemetry.reason(e), m.partition() or 0, m.offset() or 0
                 store.reject(db, topic=topic, partition=partition, offset=offset, reason=why, value=m.value())
+                self.rejected += 1
                 telemetry.log("warn", "message rejected", topic=topic, offset=offset, reason=why)
                 continue
             if found is not None:
