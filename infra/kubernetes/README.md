@@ -37,7 +37,7 @@ copilot:
 | Devices | a TCP load balancer in front of `gateway` | `edge` calls `gateway` directly |
 | Values | [`production.example.yaml`](production.example.yaml) shows what has to be given | [`kind.yaml`](kind.yaml) |
 
-A service that does not exist yet is played by the stand-in: `kind.sh` looks for `services/<name>/Dockerfile`, exactly like `./ballast up`. When it is there, it is used.
+A service that does not exist yet is played by the stand-in: `kind.sh` looks for `services/<name>/Dockerfile`, `./ballast up` for `services/<name>/compose.yaml`. When it is there, the service itself runs.
 A new service or a telemetry collector joins by values: an entry in the list, or `telemetry.endpoint` and `outside.telemetry.peers`.
 
 The chart carries no secret. It expects these to exist: `<service>-db` for the six services with a database and `copilot-operator`, each with the key `password`; `keys-dispatch`,

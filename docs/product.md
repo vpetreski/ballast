@@ -63,5 +63,5 @@ nothing, and a test shows it*, and *every number comes from a command written ne
 |---|---|
 | Nine languages, nobody can review all of it equally well | shared examples that every copy of a rule must reproduce, independent reviews, and [0001](adr/0001-many-languages.md), which says what a real team should do |
 | A nice picture that is wrong | two physics models that share no code; the page draws only what the model says |
-| Numbers that flatter | every published number is checked against a report by [`checks/`](../checks) |
+| Numbers that flatter | every number on the front page, and some on other pages, are checked against their source by [`checks/`](../checks) |
 | The assistant says something false in good English | it cannot write facts |
