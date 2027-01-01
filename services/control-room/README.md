@@ -89,7 +89,7 @@ When `scenario/island.toml` changes: `npm run island && node scripts/scenario.ts
 | The two fonts                                      | 34 KB                    | `ls -l dist/demo/assets/*.woff2` |
 | Distance to the Python reference, cases A, B and C | under 2 mHz, 0.2 MW      | `npm test`                       |
 
-The article about the project is not published yet. [`links.ts`](src/links.ts) holds its address and the switch that shows it.
+The page links to the article about the project. [`links.ts`](src/links.ts) holds its address.
 
 The typeface is [B612](https://github.com/polarsys/b612), drawn for cockpit displays, under the SIL Open Font License
 ([`B612-OFL.txt`](public/B612-OFL.txt)).

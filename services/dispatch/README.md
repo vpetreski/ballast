@@ -79,7 +79,7 @@ evidence, meters and acknowledgements has been read.
 **What a home can send.** Anything: a signature says who spoke, not that it makes sense. One message that fails the transaction
 would come back for ever and stop dispatch for the whole island, and one verdict that the ledger refuses would leave an event
 unpaid for everybody. So whatever cannot be true, such as a negative energy or a window that does not fit 64 bits, goes to `set_aside`.
-`HostileHomesTest` lets eight homes sign absurd values through 30 awards, and has the ledger's own code settle every event.
+`HostileHomesTest` lets eight homes sign absurd values through at least 30 awards, until every kind of verdict was seen, and has the ledger's own code settle every event.
 
 **The curve.** An approved change from the operator shapes the next award that is planned, once; the one after it has the
 standard curve again. Outside 10 to 50 mHz of deadband and 200 to 800 mHz to full power it is refused, whoever approved it.
